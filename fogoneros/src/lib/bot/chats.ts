@@ -1,4 +1,5 @@
 import 'server-only';
+import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { Autor, Chat, EstadoMensaje } from '@/lib/tipos';
 import type { MensajeEntrante } from './parseo';
@@ -52,7 +53,7 @@ export async function resolverChat(m: MensajeEntrante): Promise<Chat> {
       telefono: m.telefono,
       nombre: m.nombre,
       origen: m.origen,
-      bot_activo: !m.fromMe,
+      bot_activo: !SOLO_ESCUCHAR && !m.fromMe,
     })
     .select('*')
     .single();
@@ -77,7 +78,17 @@ export async function guardarEntrante({ chatId, autor, estado, m }: NuevoMensaje
   const { data, error } = await supabaseAdmin()
     .from('fg_mensajes')
     .upsert(
-      { chat_id: chatId, wa_id: m.waId, autor, tipo: m.tipo, texto: m.texto, estado, media_mime: m.mime, media_nombre: m.nombreArchivo },
+      {
+        chat_id: chatId,
+        wa_id: m.waId,
+        autor,
+        tipo: m.tipo,
+        texto: m.texto,
+        estado,
+        media_mime: m.mime,
+        media_nombre: m.nombreArchivo,
+        wa_at: m.enviadoAt ?? null,
+      },
       { onConflict: 'wa_id', ignoreDuplicates: true },
     )
     .select('id');

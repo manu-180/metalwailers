@@ -17,6 +17,7 @@ class Consulta {
   private filtros: Filtro[] = [];
   private orden: { col: string; asc: boolean }[] = [];
   private tope: number | null = null;
+  private salto = 0;
   private accion: 'select' | 'update' | 'insert' | 'upsert' = 'select';
   private datos: Fila | Fila[] | null = null;
   private opciones: { onConflict?: string; ignoreDuplicates?: boolean } = {};
@@ -85,6 +86,11 @@ class Consulta {
     this.tope = n;
     return this;
   }
+  range(desde: number, hasta: number) {
+    this.salto = desde;
+    this.tope = hasta - desde + 1;
+    return this;
+  }
   single() {
     this.uno = 'single';
     return this;
@@ -121,7 +127,7 @@ class Consulta {
       afectadas = [...afectadas].sort((a, b) => (String(a[col]) < String(b[col]) ? -1 : String(a[col]) > String(b[col]) ? 1 : 0) * (asc ? 1 : -1));
     }
     if (this.soloCuenta) return { data: null, error: null, count: afectadas.length };
-    if (this.tope !== null) afectadas = afectadas.slice(0, this.tope);
+    if (this.tope !== null) afectadas = afectadas.slice(this.salto, this.salto + this.tope);
     afectadas = afectadas.map((f) => ({ ...f }));
     if (this.uno) return { data: afectadas[0] ?? null, error: afectadas[0] || this.uno === 'maybe' ? null : { code: 'PGRST116' } };
     return { data: afectadas, error: null };

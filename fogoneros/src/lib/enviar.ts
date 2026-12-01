@@ -1,4 +1,5 @@
 import 'server-only';
+import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { Autor, Chat, TipoMensaje } from '@/lib/tipos';
 import { detalleError, enviarAudio, enviarTexto, mensajeDeEnvio } from '@/lib/evolution';
@@ -20,6 +21,10 @@ export type ResultadoEnvio = { ok: true; id: string } | { ok: false; error: stri
 // Se guarda antes de enviar: cuando vuelve el eco por el webhook, la fila ya existe y
 // un mensaje propio no se puede confundir con Claudia escribiendo desde el teléfono.
 export async function registrarYEnviar(chat: Destino, saliente: Saliente): Promise<ResultadoEnvio> {
+  if (saliente.autor === 'bot' && SOLO_ESCUCHAR) {
+    console.error('[enviar] se frenó un envío del bot: el número está en solo escuchar', { chatId: chat.id });
+    return { ok: false, error: 'El bot está en solo escuchar' };
+  }
   const db = supabaseAdmin();
   const { data, error } = await db
     .from('fg_mensajes')

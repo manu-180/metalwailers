@@ -1,6 +1,7 @@
 'use server';
 
 import { z } from 'zod';
+import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { enviarComoHumano } from '@/lib/enviar';
 import { firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
 import { exigirEquipo } from '@/lib/sesion';
@@ -78,6 +79,7 @@ export async function marcarLeido(chatId: string) {
 export async function cambiarBotDelChat(chatId: string, activo: boolean) {
   const valor = z.boolean().safeParse(activo);
   if (!valor.success) return { ok: false as const, error: 'No entendimos el pedido.' };
+  if (valor.data && SOLO_ESCUCHAR) return { ok: false as const, error: 'Las respuestas automáticas todavía no están activadas.' };
   return actualizarChat(chatId, { bot_activo: valor.data });
 }
 

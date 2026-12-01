@@ -5,6 +5,7 @@ import type { MensajeEntrante } from '../parseo';
 const h = vi.hoisted(() => ({ doble: null as unknown, procesarMedia: vi.fn(), programarTurno: vi.fn() }));
 
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: () => h.doble }));
+vi.mock('@/lib/bot/modo', () => ({ SOLO_ESCUCHAR: false }));
 vi.mock('@/lib/media', () => ({
   esMedia: (t: string) => t !== 'texto' && t !== 'otro',
   procesarMedia: h.procesarMedia,

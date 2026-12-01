@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: () => h.doble }));
+vi.mock('@/lib/bot/modo', () => ({ SOLO_ESCUCHAR: false }));
 vi.mock('@/lib/evolution', async (original) => ({
   ...(await original<typeof import('@/lib/evolution')>()),
   enviarTexto: h.enviarTexto,

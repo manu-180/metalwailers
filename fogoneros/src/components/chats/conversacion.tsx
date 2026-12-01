@@ -16,6 +16,7 @@ import { Boton } from '@/components/ui/boton';
 import { IconoAtencion, IconoCopiar, IconoEnviar, IconoTilde, IconoVolver } from '@/components/ui/iconos';
 import { Interruptor } from '@/components/ui/interruptor';
 import { useCanal } from '@/components/ui/tiempo-real';
+import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import type { ChatVista, MensajeVista, NotaVista, UrlsFirmadas } from '@/lib/queries';
 import { Burbuja, type MensajeLocal } from './burbuja';
 import { ProveedorEnsenar } from './ensenar';
@@ -313,9 +314,11 @@ function Encabezado({
         )}
       </div>
 
-      <div className="border-t border-linea/70 px-4 py-1">
-        <Interruptor activo={chat.bot_activo} onCambio={onBot} etiqueta="El bot contesta en este chat" />
-      </div>
+      {!SOLO_ESCUCHAR && (
+        <div className="border-t border-linea/70 px-4 py-1">
+          <Interruptor activo={chat.bot_activo} onCambio={onBot} etiqueta="El bot contesta en este chat" />
+        </div>
+      )}
 
       {chat.atencion && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-brasa/40 bg-brasa-fondo px-4 py-2.5">
