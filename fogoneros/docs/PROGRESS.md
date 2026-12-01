@@ -1,5 +1,13 @@
 # Progreso
 
+## 2026-12-01: solo escuchar y medición
+
+Manuel quiere mostrarle a Santi con números cuánto tarda Claudia en responder antes de venderle el bot.
+El bot quedó apagado por código (`SOLO_ESCUCHAR`), la base con `bot_activo = false` y `fg_mensajes.wa_at`
+(hora real de WhatsApp). APEX lee `/api/metricas/respuesta` y lo muestra en Estudio → Respuestas.
+
+Pendiente de Claudia: escanear el QR del 11 7107-0390 desde el panel (WhatsApp). Recién ahí entran datos.
+
 ## 2026-11-03: primera versión
 
 Pedido en el chat de Manuel con Santi del 1 al 3/11. Santi pagó la primera de 3 cuotas de $200.000.

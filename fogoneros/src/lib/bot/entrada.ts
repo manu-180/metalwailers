@@ -1,6 +1,7 @@
 import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { apagarBotPorHumano } from '@/lib/enviar';
+import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { detalleError } from '@/lib/evolution';
 import { esMedia, procesarMedia } from '@/lib/media';
 import type { Chat, Config, TipoMensaje } from '@/lib/tipos';
@@ -67,9 +68,20 @@ async function registrarAtrasado(m: MensajeEntrante): Promise<Tarea | null> {
   return media ? { tipo: 'media', destino: { id: mensajeId, chat_id: chat.id, tipo: m.tipo }, m } : null;
 }
 
+// Sin bot, lo atrasado también se guarda: con `wa_at` cuenta en la medición igual que lo
+// que llega en el momento, y no hay ningún turno que se pueda disparar tarde.
+async function escuchar(m: MensajeEntrante): Promise<Tarea | null> {
+  if (m.fromMe) return registrarDeClaudia(m);
+  const chat = await resolverChat(m);
+  const media = esMedia(m.tipo);
+  const mensajeId = await guardarEntrante({ chatId: chat.id, autor: 'cliente', estado: media ? 'enviando' : 'ok', m });
+  return mensajeId && media ? { tipo: 'media', destino: { id: mensajeId, chat_id: chat.id, tipo: m.tipo }, m } : null;
+}
+
 // Corre antes de responder el 200: si la base falla, Evolution reintenta el webhook y
 // el mensaje no se pierde. Lo lento queda para la tarea que devuelve.
 export async function registrarEntrante(m: MensajeEntrante, inicioMs: number): Promise<Tarea | null> {
+  if (SOLO_ESCUCHAR) return escuchar(m);
   if (m.fromMe) return m.atrasado ? null : registrarDeClaudia(m);
   if (m.atrasado) return registrarAtrasado(m);
 

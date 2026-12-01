@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: () => h.doble }));
+vi.mock('@/lib/bot/modo', () => ({ SOLO_ESCUCHAR: false }));
 vi.mock('../turno', () => ({ procesarChat: h.procesarChat }));
 vi.mock('@/lib/vinculacion', () => ({ refrescarEstado: h.refrescarEstado }));
 vi.mock('@/lib/media', () => ({ repararMedia: h.repararMedia }));

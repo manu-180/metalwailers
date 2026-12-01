@@ -15,6 +15,7 @@ export type MensajeEntrante = {
   tamano: number | null;
   origen: string | null;
   atrasado: boolean;
+  enviadoAt?: string | null;
   crudo: unknown;
 };
 
@@ -160,6 +161,7 @@ function parsearMensaje(item: unknown, ahoraMs: number): MensajeEntrante | null 
     nombre: fromMe ? null : textoNoVacio(item.pushName)?.trim() ?? null,
     origen: origenDe(item, mensaje),
     atrasado: edadMs > VENTANA_MS,
+    enviadoAt: segundos === null ? null : new Date(segundos * 1000).toISOString(),
     crudo: item,
     ...contenido,
     texto: fromMe || !contenido.texto ? contenido.texto : recortar(contenido.texto),

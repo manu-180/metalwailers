@@ -1,4 +1,5 @@
 import 'server-only';
+import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { detalleError } from '@/lib/evolution';
 import { repararMedia, type FilaColgada } from '@/lib/media';
@@ -44,8 +45,9 @@ async function repararColgadas(): Promise<void> {
 export async function correrCron(inicioMs: number): Promise<number> {
   // Primero el estado, para que los turnos de abajo vean si hay WhatsApp.
   await refrescarEstado().catch((error) => console.error('[cron] no pude refrescar el estado', detalleError(error)));
-  await avisarDemorados();
   await repararColgadas();
+  if (SOLO_ESCUCHAR) return 0;
+  await avisarDemorados();
 
   const { data, error } = await supabaseAdmin()
     .from('fg_chats')

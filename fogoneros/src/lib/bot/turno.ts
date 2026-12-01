@@ -1,4 +1,5 @@
 import 'server-only';
+import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { esErrorPermanente, pedirRespuesta } from '@/lib/anthropic';
 import { enviarAudioDelBot, enviarTextoDelBot } from '@/lib/enviar';
@@ -62,6 +63,7 @@ export async function programarTurno(chatId: string, mensajeId: string, inicioMs
 }
 
 export async function procesarChat(chatId: string, inicioMs = Date.now()): Promise<void> {
+  if (SOLO_ESCUCHAR) return;
   const fin = await unTurno(chatId, inicioMs, true);
   if (fin === 'otra_vez') await unTurno(chatId, inicioMs, false);
 }
