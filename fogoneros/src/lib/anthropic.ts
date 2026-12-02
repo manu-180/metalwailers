@@ -1,7 +1,7 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 
-const MODELO_POR_DEFECTO = 'claude-opus-5-5';
+const MODELO_POR_DEFECTO = 'claude-haiku-5-5';
 const PRINCIPAL_AFUERA_MS = 30 * 60 * 1000;
 const MAX_TOKENS = 4000;
 
@@ -44,13 +44,23 @@ type Pedido = {
   tools: Anthropic.Beta.BetaTool[];
 };
 
+export function modeloDelBot(): string {
+  return process.env.BOT_MODELO?.trim() || MODELO_POR_DEFECTO;
+}
+
+// Haiku no tiene fallback del lado del servidor: un rechazo queda rechazado y lo
+// atiende interpretarRespuesta pasándole la charla a Claudia.
+export function conRespaldoDelServidor(modelo: string): boolean {
+  return !modelo.startsWith('claude-haiku');
+}
+
 function llamar(apiKey: string, pedido: Pedido) {
+  const modelo = modeloDelBot();
   return cliente(apiKey).beta.messages.create({
-    model: process.env.BOT_MODELO || MODELO_POR_DEFECTO,
+    model: modelo,
     max_tokens: MAX_TOKENS,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    output_config: { effort: 'low' },
+    ...(conRespaldoDelServidor(modelo) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
+    output_config: { effort: 'medium' },
     tool_choice: { type: 'auto' },
     ...pedido,
   });
