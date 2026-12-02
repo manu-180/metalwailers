@@ -1,7 +1,9 @@
 import 'server-only';
 
 // El servidor de Evolution es compartido con otras instancias en producción: todo
-// lo que sale de acá va atado a EVOLUTION_INSTANCE y no hay forma de nombrar otra.
+// lo que sale de acá va atado a EVOLUTION_INSTANCE. La única excepción es el aviso de
+// leads, que sale del bot de Insights (AVISOS_INSTANCE) con su propia clave del gateway,
+// limitada a esa instancia (AVISOS_API_KEY).
 
 const TIMEOUT_MS = 15_000;
 // Evolution retiene el POST mientras dura `delay` y además convierte el audio con
@@ -29,14 +31,14 @@ function instancia(): string {
   return encodeURIComponent(nombre);
 }
 
-type Opciones = { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown; timeoutMs?: number };
+type Opciones = { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown; timeoutMs?: number; apikey?: string };
 
-async function evoFetch(ruta: string, { method = 'GET', body, timeoutMs = TIMEOUT_MS }: Opciones = {}): Promise<unknown> {
+async function evoFetch(ruta: string, { method = 'GET', body, timeoutMs = TIMEOUT_MS, apikey }: Opciones = {}): Promise<unknown> {
   const base = (process.env.EVOLUTION_API_URL ?? '').replace(/\/+$/, '');
   const respuesta = await fetch(`${base}${ruta}`, {
     method,
     headers: {
-      apikey: process.env.EVOLUTION_API_KEY ?? '',
+      apikey: apikey ?? process.env.EVOLUTION_API_KEY ?? '',
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -65,6 +67,18 @@ export async function enviarTexto(numero: string, texto: string, delayMs = 0): P
     timeoutMs: TIMEOUT_ENVIO_MS,
   });
   return waIdDe(cuerpo);
+}
+
+export async function enviarAviso(numero: string, texto: string): Promise<void> {
+  const nombre = process.env.AVISOS_INSTANCE;
+  const clave = process.env.AVISOS_API_KEY;
+  if (!nombre || !clave) throw new Error('Falta AVISOS_INSTANCE o AVISOS_API_KEY');
+  await evoFetch(`/message/sendText/${encodeURIComponent(nombre)}`, {
+    method: 'POST',
+    body: { number: numero, text: texto },
+    timeoutMs: TIMEOUT_ENVIO_MS,
+    apikey: clave,
+  });
 }
 
 export async function enviarAudio(numero: string, base64: string, delayMs = 0): Promise<string | null> {

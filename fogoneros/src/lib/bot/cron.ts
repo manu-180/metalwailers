@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { detalleError } from '@/lib/evolution';
 import { repararMedia, type FilaColgada } from '@/lib/media';
 import { refrescarEstado } from '@/lib/vinculacion';
+import { avisarLeadsAtrasados, seguirLeads } from './leads';
 import { procesarChat } from './turno';
 
 const TOPE_POR_CORRIDA = 5;
@@ -62,5 +63,9 @@ export async function correrCron(inicioMs: number): Promise<number> {
   resultados.forEach((resultado, i) => {
     if (resultado.status === 'rejected') console.error('[cron] falló un chat', { chatId: data?.[i].id, ...detalleError(resultado.reason) });
   });
+
+  // Después de los turnos: el aviso dice si el bot tomó la charla.
+  await avisarLeadsAtrasados();
+  await seguirLeads().catch((error) => console.error('[cron] falló el seguimiento', detalleError(error)));
   return resultados.length;
 }

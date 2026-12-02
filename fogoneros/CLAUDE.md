@@ -20,7 +20,8 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 - `/api/metricas/respuesta` (Bearer `METRICAS_TOKEN`) le da a APEX la medición de tiempos de respuesta: sin teléfonos ni nombres.
 
 - El proyecto de Supabase lo comparten otras apps con signups abiertos: tener sesión no alcanza, todo pasa por `fg_es_equipo()`. Nunca un `using (true)` ni una tabla sin prefijo `fg_`.
-- En el Evolution compartido sólo se toca `EVOLUTION_INSTANCE`.
+- En el Evolution compartido sólo se toca `EVOLUTION_INSTANCE`. Única excepción: el aviso de lead nuevo sale de `insights-bot` (el 11 6117-5853) con `AVISOS_API_KEY`, una clave del gateway limitada a esa instancia; la de Fogoneros no puede tocar otra.
+- Leads (`src/lib/bot/leads.ts`): aviso a `AVISOS_LEADS_A` (Santi y Manuel, coma separados; sacar a alguien es cambiar esa variable) una vez por chat (`aviso_lead_at`). Seguimiento sólo a chats con `origen`: día siguiente, +2 y +4 días, de 10 a 20; 3 días después del tercero queda `no_responde`. Si el cliente escribe, `seguimientos` vuelve a 0 (trigger).
 - `after()` y el debounce de 7 s responden; el cron de 5 min levanta lo que quedó `pendiente`. Un turno por chat con `fg_tomar_turno`.
 - Si Claudia escribe desde el teléfono o el panel, el bot se calla en ese chat hasta que lo reactiven.
 - El bot nunca inventa precios, medidas, stock ni plazos: lo que no está en `fg_contexto` pasa a Claudia.

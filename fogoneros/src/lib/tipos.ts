@@ -1,6 +1,17 @@
 export type Autor = 'cliente' | 'bot' | 'humano';
 export type TipoMensaje = 'texto' | 'audio' | 'imagen' | 'documento' | 'video' | 'sticker' | 'otro';
 export type EstadoMensaje = 'ok' | 'enviando' | 'error';
+export type Etiqueta = 'interesado' | 'presupuesto' | 'coordinando' | 'vendido' | 'no_responde' | 'descartado';
+
+export const ETIQUETAS: { valor: Etiqueta; nombre: string }[] = [
+  { valor: 'interesado', nombre: 'Interesado' },
+  { valor: 'presupuesto', nombre: 'Presupuesto enviado' },
+  { valor: 'coordinando', nombre: 'Coordinando entrega' },
+  { valor: 'vendido', nombre: 'Vendido' },
+  { valor: 'no_responde', nombre: 'No responde' },
+  { valor: 'descartado', nombre: 'Descartado' },
+];
+
 export type EstadoWhatsapp = 'sin_vincular' | 'conectando' | 'conectado' | 'desconectado';
 
 export type Config = {
@@ -47,6 +58,9 @@ export type Chat = {
   ultimo_at: string | null;
   ultimo_preview: string | null;
   ultimo_autor: Autor | null;
+  aviso_lead_at: string | null;
+  etiqueta: Etiqueta | null;
+  seguimientos: number;
   creado: string;
 };
 

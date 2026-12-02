@@ -1,0 +1,232 @@
+import 'server-only';
+import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+import { enviarTextoDelBot } from '@/lib/enviar';
+import { detalleError, enviarAviso } from '@/lib/evolution';
+import type { Chat, Config, Etiqueta } from '@/lib/tipos';
+import { delayHumano, primerNombre } from './salida';
+
+const ZONA = 'America/Argentina/Buenos_Aires';
+const PANEL_URL = 'https://app.metalwailers.com';
+
+const MIN = 60 * 1000;
+const HORA = 60 * MIN;
+const DIA = 24 * HORA;
+
+// El webhook avisa apenas el bot respondió; si no pudo, el cron avisa pasados 3 minutos.
+const AVISO_TARDIO_MS = 3 * MIN;
+// Más viejo que esto no se avisa: un aviso de un lead de ayer ya no sirve.
+const AVISO_VENTANA_MS = 6 * HORA;
+const AVISOS_POR_CORRIDA = 10;
+
+// Espera desde nuestro último mensaje para el seguimiento n (0, 1, 2) y, después del
+// tercero, para darlo por perdido.
+const ESPERAS_MS = [18 * HORA, 2 * DIA, 4 * DIA];
+const ESPERA_PERDIDO_MS = 3 * DIA;
+const SEGUIMIENTO_VENTANA_MS = 30 * DIA;
+const SEGUIMIENTOS_POR_CORRIDA = 5;
+const HORA_DESDE = 10;
+const HORA_HASTA = 20;
+const SIN_SEGUIMIENTO: Etiqueta[] = ['coordinando', 'vendido', 'no_responde', 'descartado'];
+
+export const MOTIVO_SEGUIMIENTO_FALLIDO = 'No salió el mensaje de seguimiento';
+
+const fHora = new Intl.DateTimeFormat('en-US', { timeZone: ZONA, hour: 'numeric', hour12: false });
+const fDia = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export function telefonoLegible(telefono: string | null): string | null {
+  const digitos = (telefono ?? '').replace(/\D/g, '');
+  if (!digitos) return null;
+  const amba = /^5491(1\d{4})(\d{4})$/.exec(digitos);
+  if (amba) return `+54 9 11 ${amba[1].slice(1)}-${amba[2]}`;
+  if (digitos.startsWith('549') && digitos.length === 13) return `+54 9 ${digitos.slice(3, 6)} ${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+  return `+${digitos}`;
+}
+
+export type EstadoDelBot = { estado: 'respondiendo' } | { estado: 'pasado'; motivo: string | null } | { estado: 'sin_tomar' };
+
+export function estadoDelBot(chat: Pick<Chat, 'bot_activo' | 'atencion_motivo'>, botRespondio: boolean): EstadoDelBot {
+  if (!botRespondio) return { estado: 'sin_tomar' };
+  return chat.bot_activo ? { estado: 'respondiendo' } : { estado: 'pasado', motivo: chat.atencion_motivo };
+}
+
+export function armarAviso(chat: Pick<Chat, 'id' | 'nombre' | 'telefono' | 'origen'>, bot: EstadoDelBot): string {
+  const titulo = chat.origen ? '👤 *Contacto nuevo desde la campaña de MW* 🍻' : '👤 *Contacto nuevo por WhatsApp* 🍻';
+  const quien = [chat.nombre?.trim(), telefonoLegible(chat.telefono)].filter(Boolean).join('\n') || 'Sin nombre ni teléfono';
+  const lineaBot =
+    bot.estado === 'respondiendo'
+      ? '🤖 El bot ya tomó la charla y le está respondiendo'
+      : bot.estado === 'pasado'
+        ? `🤖 El bot lo atendió y se lo pasó a Claudia${bot.motivo ? `: ${bot.motivo}` : ''}`
+        : '⚠️ El bot no pudo tomar la charla, hay que escribirle a mano';
+  return `${titulo}\n${quien}\n\n${lineaBot}\n\n${PANEL_URL}/chats/${chat.id}`;
+}
+
+function destinosDelAviso(): string[] {
+  return (process.env.AVISOS_LEADS_A ?? '')
+    .split(',')
+    .map((n) => n.replace(/\D/g, ''))
+    .filter(Boolean);
+}
+
+async function hayMensaje(chatId: string, autor: 'cliente' | 'bot'): Promise<boolean> {
+  let consulta = supabaseAdmin().from('fg_mensajes').select('id').eq('chat_id', chatId).eq('autor', autor);
+  if (autor === 'bot') consulta = consulta.eq('estado', 'ok');
+  const { data, error } = await consulta.limit(1);
+  if (error) throw new Error(`No pude leer los mensajes del lead: ${error.code}`);
+  return (data?.length ?? 0) > 0;
+}
+
+async function marcarAvisado(chatId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin()
+    .from('fg_chats')
+    .update({ aviso_lead_at: new Date().toISOString() })
+    .eq('id', chatId)
+    .is('aviso_lead_at', null)
+    .select('id');
+  if (error) throw new Error(`No pude marcar el aviso: ${error.code}`);
+  return (data?.length ?? 0) > 0;
+}
+
+// `tardio` lo pasa el cron: avisa aunque el bot no haya respondido, porque ya tuvo tiempo.
+export async function avisarLead(chatId: string, tardio: boolean): Promise<void> {
+  const destinos = destinosDelAviso();
+  if (destinos.length === 0) return;
+
+  const db = supabaseAdmin();
+  const [chatR, configR] = await Promise.all([
+    db.from('fg_chats').select('*').eq('id', chatId).maybeSingle(),
+    db.from('fg_config').select('wa_numero').eq('id', 1).maybeSingle(),
+  ]);
+  if (chatR.error) throw new Error(`No pude leer el lead: ${chatR.error.code}`);
+  const chat = chatR.data as Chat | null;
+  if (!chat || chat.aviso_lead_at) return;
+
+  const propio = (configR.data as Pick<Config, 'wa_numero'> | null)?.wa_numero?.replace(/\D/g, '');
+  const esPropio = !!propio && chat.telefono?.replace(/\D/g, '') === propio;
+  // Un chat que abrió Claudia o el propio número no es un lead.
+  if (esPropio || !(await hayMensaje(chat.id, 'cliente'))) {
+    await marcarAvisado(chat.id);
+    return;
+  }
+
+  const botRespondio = await hayMensaje(chat.id, 'bot');
+  if (!tardio && !botRespondio && chat.pendiente) return;
+  if (!(await marcarAvisado(chat.id))) return;
+
+  const texto = armarAviso(chat, estadoDelBot(chat, botRespondio));
+  const resultados = await Promise.allSettled(destinos.map((numero) => enviarAviso(numero, texto)));
+  const fallas = resultados.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
+  fallas.forEach((f) => console.error('[leads] no salió un aviso', detalleError(f.reason)));
+  if (fallas.length === resultados.length) {
+    // Que lo reintente el cron mientras siga dentro de la ventana.
+    const { error } = await db.from('fg_chats').update({ aviso_lead_at: null }).eq('id', chat.id);
+    if (error) console.error('[leads] no pude liberar el aviso', { chatId, codigo: error.code });
+  }
+}
+
+export async function avisarLeadsAtrasados(): Promise<void> {
+  const ahora = Date.now();
+  const { data, error } = await supabaseAdmin()
+    .from('fg_chats')
+    .select('id')
+    .is('aviso_lead_at', null)
+    .lt('creado', new Date(ahora - AVISO_TARDIO_MS).toISOString())
+    .gte('creado', new Date(ahora - AVISO_VENTANA_MS).toISOString())
+    .order('creado', { ascending: true })
+    .limit(AVISOS_POR_CORRIDA);
+  if (error) {
+    console.error('[leads] no pude leer los avisos pendientes', { codigo: error.code });
+    return;
+  }
+  for (const { id } of data ?? []) {
+    await avisarLead(id, true).catch((falla) => console.error('[leads] falló un aviso', { chatId: id, ...detalleError(falla) }));
+  }
+}
+
+export function textoSeguimiento(n: number, pushName: string | null): string {
+  const nombre = primerNombre(pushName);
+  const hola = nombre ? `Hola ${nombre}` : 'Hola';
+  if (n === 0) return `${hola}, cómo va? Te escribo por los fogoneros. Si te quedó alguna duda con las medidas o los precios decime y lo vemos`;
+  if (n === 1) return `${nombre ? `${nombre}, s` : 'S'}eguís buscando fogonero? Si me contás dónde lo vas a usar te digo qué medida te conviene`;
+  return `${hola}, no te quiero llenar de mensajes. Si más adelante te interesa escribime por acá y lo retomamos`;
+}
+
+export function enHorario(ahora: Date): boolean {
+  const hora = Number(fHora.format(ahora)) % 24;
+  return hora >= HORA_DESDE && hora < HORA_HASTA;
+}
+
+type ParaSeguir = Pick<Chat, 'ultimo_at' | 'ultimo_autor' | 'pendiente' | 'atencion' | 'origen' | 'etiqueta' | 'seguimientos'>;
+
+export function queSeguimiento(chat: ParaSeguir, ahora: Date): 'mandar' | 'perdido' | null {
+  if (!chat.origen || chat.pendiente || chat.atencion || !chat.ultimo_at) return null;
+  if (chat.ultimo_autor !== 'bot' && chat.ultimo_autor !== 'humano') return null;
+  if (chat.etiqueta && SIN_SEGUIMIENTO.includes(chat.etiqueta)) return null;
+
+  const ultimo = new Date(chat.ultimo_at);
+  const pasado = ahora.getTime() - ultimo.getTime();
+  if (chat.seguimientos >= ESPERAS_MS.length) return pasado >= ESPERA_PERDIDO_MS ? 'perdido' : null;
+  if (pasado < ESPERAS_MS[chat.seguimientos]) return null;
+  // "Al día siguiente": el primero nunca sale el mismo día de la charla.
+  if (chat.seguimientos === 0 && fDia.format(ultimo) === fDia.format(ahora)) return null;
+  return enHorario(ahora) ? 'mandar' : null;
+}
+
+async function marcarPerdido(chat: Chat): Promise<void> {
+  const { error } = await supabaseAdmin()
+    .from('fg_chats')
+    .update({ etiqueta: 'no_responde' })
+    .eq('id', chat.id)
+    .eq('seguimientos', chat.seguimientos);
+  if (error) console.error('[leads] no pude marcar el perdido', { chatId: chat.id, codigo: error.code });
+}
+
+async function mandarSeguimiento(chat: Chat): Promise<boolean> {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from('fg_chats')
+    .update({ seguimientos: chat.seguimientos + 1 })
+    .eq('id', chat.id)
+    .eq('seguimientos', chat.seguimientos)
+    .select('id');
+  if (error) throw new Error(`No pude reclamar el seguimiento: ${error.code}`);
+  if (!data?.length) return false;
+
+  const texto = textoSeguimiento(chat.seguimientos, chat.nombre);
+  const envio = await enviarTextoDelBot(chat, texto, delayHumano(texto));
+  if (!envio.ok) {
+    const { error: errorAviso } = await db.from('fg_chats').update({ atencion: true, atencion_motivo: MOTIVO_SEGUIMIENTO_FALLIDO }).eq('id', chat.id);
+    if (errorAviso) console.error('[leads] no pude marcar el seguimiento fallido', { chatId: chat.id, codigo: errorAviso.code });
+  }
+  return true;
+}
+
+export async function seguirLeads(ahora = new Date()): Promise<number> {
+  if (SOLO_ESCUCHAR) return 0;
+  const db = supabaseAdmin();
+  const { data: config, error: errorConfig } = await db.from('fg_config').select('bot_activo, wa_estado').eq('id', 1).single();
+  if (errorConfig || !config) throw new Error(`No pude leer la config: ${errorConfig?.code}`);
+  if (!config.bot_activo || config.wa_estado !== 'conectado') return 0;
+
+  const { data, error } = await db
+    .from('fg_chats')
+    .select('*')
+    .eq('pendiente', false)
+    .eq('atencion', false)
+    .in('ultimo_autor', ['bot', 'humano'])
+    .lt('ultimo_at', new Date(ahora.getTime() - ESPERAS_MS[0]).toISOString())
+    .gte('ultimo_at', new Date(ahora.getTime() - SEGUIMIENTO_VENTANA_MS).toISOString())
+    .order('ultimo_at', { ascending: true })
+    .limit(200);
+  if (error) throw new Error(`No pude leer los leads para seguir: ${error.code}`);
+
+  let mandados = 0;
+  for (const chat of (data ?? []) as Chat[]) {
+    if (mandados >= SEGUIMIENTOS_POR_CORRIDA) break;
+    const accion = queSeguimiento(chat, ahora);
+    if (accion === 'perdido') await marcarPerdido(chat);
+    if (accion === 'mandar' && (await mandarSeguimiento(chat))) mandados++;
+  }
+  return mandados;
+}

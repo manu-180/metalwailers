@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition, type FormEvent, type KeyboardEvent } from 'react';
 import {
   cambiarBotDelChat,
+  cambiarEtiqueta,
   enviarMensaje,
   marcarAtendido,
   marcarLeido,
@@ -18,8 +19,10 @@ import { Interruptor } from '@/components/ui/interruptor';
 import { useCanal } from '@/components/ui/tiempo-real';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import type { ChatVista, MensajeVista, NotaVista, UrlsFirmadas } from '@/lib/queries';
+import { ETIQUETAS, type Etiqueta } from '@/lib/tipos';
 import { Burbuja, type MensajeLocal } from './burbuja';
 import { ProveedorEnsenar } from './ensenar';
+import { COLOR_ETIQUETA } from './etiqueta';
 import { useChats } from './marco';
 
 function unir(base: MensajeLocal[], nuevos: MensajeVista[]) {
@@ -109,6 +112,17 @@ export function Conversacion({ chat: chatInicial, mensajes, urls: urlsIniciales,
     });
   }
 
+  function etiquetar(etiqueta: Etiqueta | null) {
+    const previa = chat.etiqueta;
+    if (etiqueta === previa) return;
+    cambiar({ etiqueta }, () => cambiarEtiqueta(id, etiqueta));
+    const nombre = ETIQUETAS.find((e) => e.valor === etiqueta)?.nombre;
+    avisar('ok', nombre ? `Quedó como ${nombre}.` : 'Le sacamos la etiqueta.', {
+      texto: 'Deshacer',
+      alHacer: () => cambiar({ etiqueta: previa }, () => cambiarEtiqueta(id, previa)),
+    });
+  }
+
   function mandar(contenido: string) {
     const temporal: MensajeLocal = {
       id: `temp-${crypto.randomUUID()}`,
@@ -192,6 +206,7 @@ export function Conversacion({ chat: chatInicial, mensajes, urls: urlsIniciales,
           chat={chat}
           onBot={(activo) => cambiar({ bot_activo: activo }, () => cambiarBotDelChat(id, activo))}
           onAtendido={() => cambiar({ atencion: false, atencion_motivo: null }, () => marcarAtendido(id))}
+          onEtiqueta={etiquetar}
         />
 
         <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-3 py-4 md:px-5">
@@ -267,10 +282,12 @@ function Encabezado({
   chat,
   onBot,
   onAtendido,
+  onEtiqueta,
 }: {
   chat: ChatVista;
   onBot: (activo: boolean) => void;
   onAtendido: () => void;
+  onEtiqueta: (etiqueta: Etiqueta | null) => void;
 }) {
   const avisar = useAviso();
   const [copiado, setCopiado] = useState(false);
@@ -319,6 +336,25 @@ function Encabezado({
           <Interruptor activo={chat.bot_activo} onCambio={onBot} etiqueta="El bot contesta en este chat" />
         </div>
       )}
+
+      <div role="group" aria-label="Etiqueta de la charla" className="flex gap-2 overflow-x-auto border-t border-linea/70 px-4 py-2 [scrollbar-width:none]">
+        {ETIQUETAS.map((e) => {
+          const puesta = chat.etiqueta === e.valor;
+          return (
+            <button
+              key={e.valor}
+              type="button"
+              aria-pressed={puesta}
+              onClick={() => onEtiqueta(puesta ? null : e.valor)}
+              className={`min-h-11 shrink-0 rounded-full border px-4 font-semibold whitespace-nowrap transition-colors duration-150 ${
+                puesta ? `${COLOR_ETIQUETA[e.valor]} border-transparent` : 'border-control text-tinta-2 hover:text-tinta'
+              }`}
+            >
+              {e.nombre}
+            </button>
+          );
+        })}
+      </div>
 
       {chat.atencion && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-brasa/40 bg-brasa-fondo px-4 py-2.5">
