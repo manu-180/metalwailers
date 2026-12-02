@@ -12,7 +12,7 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 | Base | Supabase `ktmbtpuhqqofdkisqseq`, compartido: tablas `fg_*`, bucket privado `fogoneros` |
 | WhatsApp | Instancia `fogoneros-mw` del Evolution compartido con los closers |
 | Secretos | envkit `fogoneros-mw` (`.envkit` en esta carpeta). En local: `envkit run -- npx next dev` |
-| Modelo | `claude-opus-5-5`, effort low; override con `BOT_MODELO` |
+| Modelo | `claude-haiku-5-5`, effort medium; override con `BOT_MODELO`. Haiku sin fallback del servidor (`conRespaldoDelServidor`) |
 
 ## Invariantes
 
@@ -31,3 +31,4 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 ## Comandos
 
 `npx vitest run` · `npx tsc --noEmit` · `npx eslint src` · `envkit run -- npx next build`
+Antes de publicar un cambio del prompt o del modelo: `envkit run -- npx -y tsx scripts/eval-bot.mts` (charlas reales de hoy contra el prompt nuevo, con juez; centavos con Haiku).
