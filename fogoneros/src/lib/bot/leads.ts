@@ -78,7 +78,7 @@ export function armarAviso(chat: Pick<Chat, 'id' | 'nombre' | 'telefono' | 'orig
   return `${titulo}\n${quien}\n\n${lineaBot}\n\n${PANEL_URL}/chats/${chat.id}`;
 }
 
-function destinosDelAviso(): string[] {
+export function destinosDelAviso(): string[] {
   return (process.env.AVISOS_LEADS_A ?? '')
     .split(',')
     .map((n) => n.replace(/\D/g, ''))
