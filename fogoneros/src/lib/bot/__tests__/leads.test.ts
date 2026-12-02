@@ -56,6 +56,13 @@ describe('armarAviso', () => {
     expect(aviso).toContain('Claudia: a b');
   });
 
+  it('no deja dominios sueltos que WhatsApp convierta en link', () => {
+    for (const nombre of ['malo.com/x', 'www.malo.com', 'wa.me/123']) {
+      const aviso = armarAviso({ ...chat, nombre }, { estado: 'respondiendo' });
+      expect(aviso.split('\n')[1]).not.toMatch(/[\p{L}\p{N}]\.[\p{L}\p{N}]/u);
+    }
+  });
+
   it('formatea teléfonos', () => {
     expect(telefonoLegible('5493415551234')).toBe('+54 9 341 555-1234');
     expect(telefonoLegible(null)).toBeNull();

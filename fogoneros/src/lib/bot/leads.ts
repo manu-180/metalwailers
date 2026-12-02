@@ -57,6 +57,7 @@ function enLinea(texto: string | null | undefined, max: number): string | null {
     .replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ')
     .replace(/[*_~`]/g, '')
     .replace(/https?:\/\/\S+/gi, '')
+    .replace(/(?<=[\p{L}\p{N}])[.。](?=[\p{L}\p{N}])/gu, ' ')
     .trim();
   if (!limpio) return null;
   return [...limpio].length > max ? `${[...limpio].slice(0, max - 1).join('')}…` : limpio;
