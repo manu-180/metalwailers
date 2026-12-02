@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: () => h.doble }));
+vi.mock('@/lib/bot/modo', () => ({ SOLO_ESCUCHAR: true }));
 vi.mock('@/lib/media', () => ({
   esMedia: (t: string) => t !== 'texto' && t !== 'otro',
   procesarMedia: h.procesarMedia,
