@@ -7,6 +7,7 @@ import { esMedia, procesarMedia } from '@/lib/media';
 import type { Chat, Config, TipoMensaje } from '@/lib/tipos';
 import { guardarEntrante, resolverChat } from './chats';
 import type { MensajeEntrante } from './parseo';
+import { avisarLead } from './leads';
 import { programarTurno } from './turno';
 
 const VENTANA_SINCRONIZACION_MS = 5 * 60 * 1000;
@@ -98,6 +99,7 @@ export async function ejecutarTarea(tarea: Tarea): Promise<void> {
     }
     if (esMedia(tarea.m.tipo)) await procesarMedia({ id: tarea.mensajeId, chat_id: tarea.chatId, tipo: tarea.m.tipo }, tarea.m);
     await programarTurno(tarea.chatId, tarea.mensajeId, tarea.inicioMs);
+    await avisarLead(tarea.chatId, false);
   } catch (error) {
     console.error('[entrada] falló una tarea del webhook', { tipo: tarea.tipo, ...detalleError(error) });
   }

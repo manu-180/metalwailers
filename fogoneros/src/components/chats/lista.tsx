@@ -9,6 +9,8 @@ import { useAviso } from '@/components/ui/avisos';
 import { Boton } from '@/components/ui/boton';
 import { useCanal } from '@/components/ui/tiempo-real';
 import type { ChatVista } from '@/lib/queries';
+import { ETIQUETAS } from '@/lib/tipos';
+import { COLOR_ETIQUETA } from './etiqueta';
 import { useChats } from './marco';
 
 type Filtro = 'todos' | 'atencion';
@@ -146,9 +148,18 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
                       </span>
                     )}
                   </span>
-                  {c.atencion && (
-                    <span className="mt-1.5 inline-flex rounded-md bg-brasa-fondo px-2 py-0.5 text-base font-semibold text-brasa-texto">
-                      Para Claudia
+                  {(c.atencion || c.etiqueta) && (
+                    <span className="mt-1.5 flex flex-wrap gap-1.5">
+                      {c.atencion && (
+                        <span className="inline-flex rounded-md bg-brasa-fondo px-2 py-0.5 text-base font-semibold text-brasa-texto">
+                          Para Claudia
+                        </span>
+                      )}
+                      {c.etiqueta && (
+                        <span className={`inline-flex rounded-md px-2 py-0.5 text-base font-semibold ${COLOR_ETIQUETA[c.etiqueta]}`}>
+                          {ETIQUETAS.find((e) => e.valor === c.etiqueta)?.nombre}
+                        </span>
+                      )}
                     </span>
                   )}
                 </Link>

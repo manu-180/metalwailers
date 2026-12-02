@@ -168,6 +168,9 @@ export function crearDoble() {
         pendiente_desde: null,
         procesando_hasta: null,
         atendido_hasta: null,
+        aviso_lead_at: null,
+        etiqueta: null,
+        seguimientos: 0,
       },
       fg_mensajes: {
         wa_id: null,

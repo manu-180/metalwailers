@@ -4,8 +4,9 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { IconoCruz } from '@/components/ui/iconos';
 
 type Tono = 'ok' | 'error';
-type Aviso = { id: number; tono: Tono; texto: string };
-type Avisar = (tono: Tono, texto: string) => void;
+type Accion = { texto: string; alHacer: () => void };
+type Aviso = { id: number; tono: Tono; texto: string; accion?: Accion };
+type Avisar = (tono: Tono, texto: string, accion?: Accion) => void;
 
 const Ctx = createContext<Avisar>(() => {});
 
@@ -18,10 +19,10 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
   const sacar = useCallback((id: number) => setAvisos((a) => a.filter((x) => x.id !== id)), []);
 
   const avisar = useCallback<Avisar>(
-    (tono, texto) => {
+    (tono, texto, accion) => {
       const id = siguiente.current++;
-      setAvisos((a) => [...a.slice(-2), { id, tono, texto }]);
-      setTimeout(() => sacar(id), tono === 'error' ? 8000 : 5000);
+      setAvisos((a) => [...a.slice(-2), { id, tono, texto, accion }]);
+      setTimeout(() => sacar(id), tono === 'error' || accion ? 8000 : 5000);
     },
     [sacar],
   );
@@ -46,6 +47,18 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
             }`}
           >
             <p className="flex-1">{a.texto}</p>
+            {a.accion && (
+              <button
+                type="button"
+                onClick={() => {
+                  a.accion?.alHacer();
+                  sacar(a.id);
+                }}
+                className="-my-2 min-h-11 shrink-0 rounded-lg px-3 font-semibold text-brasa-texto hover:bg-fondo/40"
+              >
+                {a.accion.texto}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => sacar(a.id)}

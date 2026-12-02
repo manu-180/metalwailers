@@ -5,6 +5,7 @@ import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { enviarComoHumano } from '@/lib/enviar';
 import { firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
 import { exigirEquipo } from '@/lib/sesion';
+import { ETIQUETAS } from '@/lib/tipos';
 import type { Resultado } from '../acciones';
 
 const Id = z.uuid();
@@ -85,6 +86,16 @@ export async function cambiarBotDelChat(chatId: string, activo: boolean) {
 
 export async function marcarAtendido(chatId: string) {
   return actualizarChat(chatId, { atencion: false, atencion_motivo: null });
+}
+
+const EtiquetaEntrada = z.enum(ETIQUETAS.map((e) => e.valor) as [string, ...string[]]).nullable();
+
+// Una etiqueta puesta a mano reinicia la cuenta de seguimientos: si se le mandó el
+// presupuesto, el próximo seguimiento vuelve a ser al día siguiente.
+export async function cambiarEtiqueta(chatId: string, etiqueta: string | null) {
+  const valor = EtiquetaEntrada.safeParse(etiqueta);
+  if (!valor.success) return { ok: false as const, error: 'No entendimos el pedido.' };
+  return actualizarChat(chatId, { etiqueta: valor.data, seguimientos: 0 });
 }
 
 export async function enviarMensaje(chatId: string, texto: string): Promise<Resultado> {

@@ -1,5 +1,10 @@
 # Progreso
 
+## 2026-12-02: aviso de leads, seguimiento y etiquetas
+
+Cada contacto nuevo le llega a Santi (11 6291-3437) y a Manuel (11 3427-2488) desde el bot de Insights (5853): quién es, el teléfono, si el bot tomó la charla y el link al chat. Manuel se va a sacar más adelante: es `AVISOS_LEADS_A` en Vercel.
+El bot sigue a los leads de la campaña que no contestan (día siguiente, +2, +4 días) y después los marca "No responde". Etiquetas en el chat: Interesado, Presupuesto enviado, Coordinando entrega, Vendido, No responde, Descartado; las tres últimas y "Coordinando" cortan el seguimiento.
+
 ## 2026-12-01 noche: bot prendido
 
 Manuel lo prendió con la campaña de WhatsApp andando (`SOLO_ESCUCHAR = false`). Chats nuevos arrancan con el bot; los viejos (Cris, el propio 7107) siguen en manos de Claudia.
