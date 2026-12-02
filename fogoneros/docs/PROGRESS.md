@@ -1,5 +1,11 @@
 # Progreso
 
+## 2026-12-01 noche: bot prendido
+
+Manuel lo prendió con la campaña de WhatsApp andando (`SOLO_ESCUCHAR = false`). Chats nuevos arrancan con el bot; los viejos (Cris, el propio 7107) siguen en manos de Claudia.
+Contexto cargado con lo publicado en Instagram: medidas 60/80/100/120, combos Clásico, Fogón y Ranchada y Full con precios de "noviembre 2026" (el bot aclara que Claudia confirma el vigente), cuotas 3/6/12 con Mercado Pago, extensiones 20/40 cm, showroom en Benavídez. Pendiente de Clau: precios vigentes de diciembre, dirección y horario del showroom.
+Las claves de Anthropic de Vercel estaban vencidas (401): se cargaron las de envkit `fogoneros-mw` (la de respaldo es `ANTHROPIC_API_KEY_OTROS`).
+
 ## 2026-12-01: solo escuchar y medición
 
 Manuel quiere mostrarle a Santi con números cuánto tarda Claudia en responder antes de venderle el bot.
