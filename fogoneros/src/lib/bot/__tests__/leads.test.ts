@@ -49,6 +49,13 @@ describe('armarAviso', () => {
     expect(armarAviso(chat, { estado: 'pasado', motivo: 'Quiere el de 100' })).toContain('se lo pasó a Claudia: Quiere el de 100');
   });
 
+  it('no deja que el nombre arme líneas ni links propios', () => {
+    const aviso = armarAviso({ ...chat, nombre: 'Juan\n\n*Pagó* https://malo.com/x' }, { estado: 'pasado', motivo: 'a\nb' });
+    expect(aviso).toContain('\nJuan Pagó\n');
+    expect(aviso).not.toContain('malo.com');
+    expect(aviso).toContain('Claudia: a b');
+  });
+
   it('formatea teléfonos', () => {
     expect(telefonoLegible('5493415551234')).toBe('+54 9 341 555-1234');
     expect(telefonoLegible(null)).toBeNull();
