@@ -51,13 +51,15 @@ export function estadoDelBot(chat: Pick<Chat, 'bot_activo' | 'atencion_motivo'>,
 }
 
 // El nombre lo elige el cliente y el motivo sale del modelo: una sola línea, sin formato
-// de WhatsApp ni links, para que no puedan armar un aviso falso.
+// de WhatsApp ni links, para que no puedan armar un aviso falso. Lista de lo permitido y
+// sin puntos: cualquier punto, también los de ancho completo, deja armar un dominio.
+const NO_PERMITIDO = /[^\p{L}\p{M}\p{N} ,:;()?!$%'’-]+/gu;
+
 function enLinea(texto: string | null | undefined, max: number): string | null {
   const limpio = (texto ?? '')
-    .replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ')
-    .replace(/[*_~`]/g, '')
-    .replace(/https?:\/\/\S+/gi, '')
-    .replace(/(?<=[\p{L}\p{N}])[.。](?=[\p{L}\p{N}])/gu, ' ')
+    .normalize('NFKC')
+    .replace(NO_PERMITIDO, ' ')
+    .replace(/ {2,}/g, ' ')
     .trim();
   if (!limpio) return null;
   return [...limpio].length > max ? `${[...limpio].slice(0, max - 1).join('')}…` : limpio;

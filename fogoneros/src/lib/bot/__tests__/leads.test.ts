@@ -51,16 +51,18 @@ describe('armarAviso', () => {
 
   it('no deja que el nombre arme líneas ni links propios', () => {
     const aviso = armarAviso({ ...chat, nombre: 'Juan\n\n*Pagó* https://malo.com/x' }, { estado: 'pasado', motivo: 'a\nb' });
-    expect(aviso).toContain('\nJuan Pagó\n');
+    expect(aviso.split('\n')[1]).toMatch(/^Juan Pagó/);
+    expect(aviso.split('\n')[2]).toBe('+54 9 11 6617-1756');
     expect(aviso).not.toContain('malo.com');
     expect(aviso).toContain('Claudia: a b');
   });
 
   it('no deja dominios sueltos que WhatsApp convierta en link', () => {
-    for (const nombre of ['malo.com/x', 'www.malo.com', 'wa.me/123']) {
+    for (const nombre of ['malo.com/x', 'www.malo.com', 'wa.me/123', 'malo．com', 'malo｡com', 'malo。com']) {
       const aviso = armarAviso({ ...chat, nombre }, { estado: 'respondiendo' });
-      expect(aviso.split('\n')[1]).not.toMatch(/[\p{L}\p{N}]\.[\p{L}\p{N}]/u);
+      expect(aviso.split('\n')[1]).not.toMatch(/[.．｡。/]/u);
     }
+    expect(armarAviso({ ...chat, nombre: "José O'Neill-Pérez" }, { estado: 'respondiendo' })).toContain("José O'Neill-Pérez");
   });
 
   it('formatea teléfonos', () => {
