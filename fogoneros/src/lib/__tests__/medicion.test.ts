@@ -27,7 +27,7 @@ describe('leerParaMedir', () => {
     expect(r.chats).toEqual([{ id: chat.id, origen: 'instagram', primer_texto: 'Hola, quiero info del fogonero' }]);
     expect(JSON.stringify(r)).not.toContain('5491155550000');
     expect(JSON.stringify(r)).not.toContain('Juan');
-    expect(r.estado.solo_escuchar).toBe(true);
+    expect(r.estado.solo_escuchar).toBe(false);
   });
 
   it('deja afuera lo de hace más de 30 días y recorta el primer texto', async () => {

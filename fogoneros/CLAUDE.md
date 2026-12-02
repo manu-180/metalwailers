@@ -16,7 +16,7 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 
 ## Invariantes
 
-- **Solo escuchar** (01/12): las respuestas automáticas no están vendidas. `SOLO_ESCUCHAR` en `src/lib/bot/modo.ts` frena todo envío del bot en `registrarYEnviar`, el turno y el cron; sólo se guardan los mensajes (cliente y lo que Claudia manda desde el celular). Prenderlo es un commit, nunca una variable ni un botón.
+- **Solo escuchar**: `SOLO_ESCUCHAR` en `src/lib/bot/modo.ts` frena todo envío del bot en `registrarYEnviar`, el turno y el cron; sólo se guardan los mensajes. Está en `false` desde el 01/12 a la noche (Manuel prendió el bot con la campaña andando). Cambiarlo es un commit, nunca una variable ni un botón; el corte por chat es `bot_activo`.
 - `/api/metricas/respuesta` (Bearer `METRICAS_TOKEN`) le da a APEX la medición de tiempos de respuesta: sin teléfonos ni nombres.
 
 - El proyecto de Supabase lo comparten otras apps con signups abiertos: tener sesión no alcanza, todo pasa por `fg_es_equipo()`. Nunca un `using (true)` ni una tabla sin prefijo `fg_`.
