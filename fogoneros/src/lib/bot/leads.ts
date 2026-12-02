@@ -50,14 +50,27 @@ export function estadoDelBot(chat: Pick<Chat, 'bot_activo' | 'atencion_motivo'>,
   return chat.bot_activo ? { estado: 'respondiendo' } : { estado: 'pasado', motivo: chat.atencion_motivo };
 }
 
+// El nombre lo elige el cliente y el motivo sale del modelo: una sola línea, sin formato
+// de WhatsApp ni links, para que no puedan armar un aviso falso.
+function enLinea(texto: string | null | undefined, max: number): string | null {
+  const limpio = (texto ?? '')
+    .replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ')
+    .replace(/[*_~`]/g, '')
+    .replace(/https?:\/\/\S+/gi, '')
+    .trim();
+  if (!limpio) return null;
+  return [...limpio].length > max ? `${[...limpio].slice(0, max - 1).join('')}…` : limpio;
+}
+
 export function armarAviso(chat: Pick<Chat, 'id' | 'nombre' | 'telefono' | 'origen'>, bot: EstadoDelBot): string {
   const titulo = chat.origen ? '👤 *Contacto nuevo desde la campaña de MW* 🍻' : '👤 *Contacto nuevo por WhatsApp* 🍻';
-  const quien = [chat.nombre?.trim(), telefonoLegible(chat.telefono)].filter(Boolean).join('\n') || 'Sin nombre ni teléfono';
+  const motivo = bot.estado === 'pasado' ? enLinea(bot.motivo, 160) : null;
+  const quien = [enLinea(chat.nombre, 60), telefonoLegible(chat.telefono)].filter(Boolean).join('\n') || 'Sin nombre ni teléfono';
   const lineaBot =
     bot.estado === 'respondiendo'
       ? '🤖 El bot ya tomó la charla y le está respondiendo'
       : bot.estado === 'pasado'
-        ? `🤖 El bot lo atendió y se lo pasó a Claudia${bot.motivo ? `: ${bot.motivo}` : ''}`
+        ? `🤖 El bot lo atendió y se lo pasó a Claudia${motivo ? `: ${motivo}` : ''}`
         : '⚠️ El bot no pudo tomar la charla, hay que escribirle a mano';
   return `${titulo}\n${quien}\n\n${lineaBot}\n\n${PANEL_URL}/chats/${chat.id}`;
 }
