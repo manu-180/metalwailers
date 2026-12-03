@@ -1,5 +1,11 @@
 # Progreso
 
+## 2026-12-02 tarde: el bot pasa a Haiku 5.5
+
+Manuel pidió bajar el gasto de la API: Opus 5.5 costaba ~US$ 0,009 por respuesta y Haiku 5.5 ~US$ 0,0003, unas 28 veces menos. Para que venda igual, el prompt suma "Lo clave para vender" (8 reglas al final de `REGLAS`) y el bot va con effort medium, sin fallback del servidor (Haiku no lo tiene; un rechazo pasa a Claudia como antes).
+Medido con `scripts/eval-bot.mts` sobre 12 charlas reales del día: el juez puntuó la venta 3,7/5 con Haiku y el instructivo, contra 3,7/5 de Opus. Lo que el instructivo arregló: antes de pasar a Claudia contesta lo que sí está en el contexto (precio publicado de la medida, envíos) y no pasa la charla sólo porque preguntan por envío.
+El instructivo mejora con las correcciones de Claudia (`fg_notas`, ya entran al prompt) y, cuando se toca el prompt, se vuelve a correr la eval antes de publicar. `BOT_MODELO` en Vercel vuelve a Opus sin cambiar código.
+
 ## 2026-12-02: aviso de leads, seguimiento y etiquetas
 
 Cada contacto nuevo le llega a Santi (11 6291-3437) y a Manuel (11 3427-2488) desde el bot de Insights (5853): quién es, el teléfono, si el bot tomó la charla y el link al chat. Manuel se va a sacar más adelante: es `AVISOS_LEADS_A` en Vercel.
