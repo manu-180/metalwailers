@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 describe('armarAvisoVenta', () => {
-  const chat = { id: 'abc', nombre: 'Ariel Maudet', telefono: '5491166171756', origen: 'instagram', venta_monto: 185000, venta_por: 'Claudia' };
+  const chat = { id: 'abc', nombre: 'Ariel Maudet', telefono: '5491166171756', origen: 'instagram', desde_web: false, venta_monto: 185000, venta_por: 'Claudia' };
 
   it('dice quién compró, por cuánto, de dónde vino y quién la anotó', () => {
     expect(armarAvisoVenta(chat)).toBe(
@@ -34,6 +34,10 @@ describe('armarAvisoVenta', () => {
     const texto = armarAvisoVenta({ ...chat, origen: null, venta_monto: null });
     expect(texto).not.toContain('💰');
     expect(texto).not.toContain('📣');
+  });
+
+  it('dice si llegó desde la web', () => {
+    expect(armarAvisoVenta({ ...chat, origen: null, desde_web: true })).toContain('🌐 Llegó desde la web');
   });
 
   it('un nombre con link o formato no arma un aviso falso', () => {
