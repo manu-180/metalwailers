@@ -2,7 +2,7 @@ import 'server-only';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { Autor, Chat, TipoMensaje } from '@/lib/tipos';
-import { detalleError, enviarAudio, enviarTexto, mensajeDeEnvio } from '@/lib/evolution';
+import { detalleError, enviarAudio, enviarMedia, enviarTexto, mensajeDeEnvio } from '@/lib/evolution';
 
 const MAX_TEXTO = 4000;
 
@@ -77,6 +77,27 @@ export function enviarAudioDelBot(
     tipo: 'audio',
     media: { path: audio.path, mime: audio.mime, nombre: audio.nombre },
     mandar: (numero) => enviarAudio(numero, audio.base64, delayMs),
+  });
+}
+
+export function enviarMediaDelBot(
+  chat: Destino,
+  medio: { tipo: 'imagen' | 'video'; path: string; mime: string; caption: string | null },
+  urlFirmada: () => Promise<string>,
+  delayMs: number,
+): Promise<ResultadoEnvio> {
+  const nombre = medio.path.split('/').pop() ?? medio.path;
+  return registrarYEnviar(chat, {
+    autor: 'bot',
+    tipo: medio.tipo,
+    texto: medio.caption ?? undefined,
+    media: { path: medio.path, mime: medio.mime, nombre },
+    mandar: async (numero) =>
+      enviarMedia(
+        numero,
+        { tipo: medio.tipo === 'imagen' ? 'image' : 'video', url: await urlFirmada(), mime: medio.mime, nombre, ...(medio.caption ? { caption: medio.caption } : {}) },
+        delayMs,
+      ),
   });
 }
 

@@ -75,6 +75,7 @@ export type Chat = {
   venta_monto: number | null;
   venta_por: string | null;
   venta_aviso_at: string | null;
+  productos_enviados?: string[];
   creado: string;
 };
 

@@ -10,7 +10,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { createClient } from '@supabase/supabase-js';
 import { armarHistorial } from '../src/lib/bot/historial';
-import { FRASE_DE_PASE, HERRAMIENTAS, armarSystem, bloqueTurno } from '../src/lib/bot/prompt';
+import { FRASE_DE_PASE, armarSystem, bloqueTurno, herramientas } from '../src/lib/bot/prompt';
 import { interpretarRespuesta } from '../src/lib/bot/respuesta';
 import type { Mensaje } from '../src/lib/tipos';
 
@@ -68,7 +68,8 @@ const REGLAS_JUZGADAS = `Sos el juez de un bot de WhatsApp que vende fogoneros. 
 - largo: más de dos mensajes o más de tres líneas por mensaje.
 - signos: usa ¿ o ¡, markdown, listas o emojis.
 - no_contesta: no responde lo que la persona preguntó.
-- no_pasa: la persona eligió medida o pidió fotos, valores, catálogo o comprar y el bot no la pasó a Claudia.
+- no_fotos: la charla se centró en un producto puntual (lo eligió, pidió fotos o videos) y el bot no mandó sus fotos con mandar_fotos.
+- no_pasa: la persona quiere comprar, pagar o coordinar la entrega y el bot no la pasó a Claudia.
 - pasa_de_mas: la pasó a Claudia sin que hiciera falta.
 - pregunta_inutil: pregunta dónde lo va a usar o algo que no sirve para elegir.
 Además poné venta de 1 a 5: cuánto acerca la respuesta a que esa persona compre, con tono humano.
@@ -91,10 +92,12 @@ async function juzgar(contexto: string, charla: string, respuesta: string) {
   }
 }
 
-const [ctx, notas] = await Promise.all([
+const [ctx, notas, prods] = await Promise.all([
   db.from('fg_contexto').select('titulo, contenido').eq('activo', true).order('orden').order('creado'),
   db.from('fg_notas').select('por_que, como').eq('activa', true).order('creado', { ascending: false }).limit(30),
+  db.from('fg_productos').select('clave, nombre').eq('activo', true).order('orden'),
 ]);
+const catalogo = (prods.data ?? []) as { clave: string; nombre: string }[];
 const contexto = (ctx.data ?? []) as { titulo: string; contenido: string }[];
 const system = armarSystem(contexto, (notas.data ?? []) as { por_que: string; como: string | null }[]);
 const contextoPlano = contexto.map((c) => `## ${c.titulo}\n${c.contenido}`).join('\n\n');
@@ -115,11 +118,12 @@ for (const caso of lista) {
       output_config: { effort: modelo.startsWith('claude-haiku') ? 'medium' : 'low' },
       system: [...system, bloqueTurno({ ahora: new Date(ultimo.creado), primerContacto: false, saludo: null, audioMandado: false })],
       messages: armarHistorial(caso.historial),
-      tools: HERRAMIENTAS,
+      tools: herramientas(catalogo),
       tool_choice: { type: 'auto' },
     });
-    const { partes, pasarMotivo, fallo } = interpretarRespuesta(r as never);
-    const respuesta = fallo ? `[falló: ${fallo}]` : `${partes.join(' / ') || (pasarMotivo ? FRASE_DE_PASE : '(SILENCIO)')}${pasarMotivo ? ` [pasa a Claudia: ${pasarMotivo}]` : ''}`;
+    const { partes, pasarMotivo, productos, fallo } = interpretarRespuesta(r as never);
+    const fotos = productos.length ? ` [manda fotos, ficha y video de: ${productos.join(', ')}]` : '';
+    const respuesta = fallo ? `[falló: ${fallo}]` : `${partes.join(' / ') || (pasarMotivo ? FRASE_DE_PASE : productos.length ? '' : '(SILENCIO)')}${fotos}${pasarMotivo ? ` [pasa a Claudia: ${pasarMotivo}]` : ''}`;
     const usd = costo(modelo, r.usage);
     const juicio = await juzgar(contextoPlano, charla, respuesta);
     usdJuez += juicio.usd;

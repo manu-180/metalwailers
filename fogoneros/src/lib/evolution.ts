@@ -90,6 +90,26 @@ export async function enviarAudio(numero: string, base64: string, delayMs = 0): 
   return waIdDe(cuerpo);
 }
 
+export type MediaSaliente = { tipo: 'image' | 'video'; url: string; mime: string; nombre: string; caption?: string };
+
+// El gateway baja la URL él mismo (hasta 32 MB): se le pasa una URL firmada del bucket.
+export async function enviarMedia(numero: string, media: MediaSaliente, delayMs = 0): Promise<string | null> {
+  const cuerpo = await evoFetch(`/message/sendMedia/${instancia()}`, {
+    method: 'POST',
+    body: {
+      number: numero,
+      mediatype: media.tipo,
+      media: media.url,
+      mimetype: media.mime,
+      fileName: media.nombre,
+      ...(media.caption ? { caption: media.caption } : {}),
+      ...(delayMs ? { delay: delayMs } : {}),
+    },
+    timeoutMs: TIMEOUT_ENVIO_MS,
+  });
+  return waIdDe(cuerpo);
+}
+
 export async function bajarMedia(crudo: unknown, timeoutMs = TIMEOUT_MEDIA_MS): Promise<{ base64: string; mimetype: string | null } | null> {
   const cuerpo = (await evoFetch(`/chat/getBase64FromMediaMessage/${instancia()}`, {
     method: 'POST',

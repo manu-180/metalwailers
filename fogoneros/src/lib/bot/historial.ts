@@ -120,6 +120,8 @@ function bloquesPropios(m: Mensaje): Bloque[] {
     if (m.transcripcion) return [texto(`[Audio enviado, transcripto] ${neutralizar(m.transcripcion)}`)];
     return [texto(m.autor === 'bot' ? '[Audio de bienvenida enviado]' : '[Audio enviado]')];
   }
+  if (m.tipo === 'imagen') return notaConPie('[Foto enviada]', m);
+  if (m.tipo === 'video') return notaConPie('[Video enviado]', m);
   return notaConPie('[Archivo enviado]', m);
 }
 

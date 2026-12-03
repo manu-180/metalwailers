@@ -10,7 +10,7 @@ describe('interpretarRespuesta', () => {
         { type: 'text', text: 'Para donde lo queres?' },
       ],
     });
-    expect(r).toEqual({ partes: ['Para donde lo queres?'], pasarMotivo: null, fallo: null });
+    expect(r).toEqual({ partes: ['Para donde lo queres?'], pasarMotivo: null, productos: [], fallo: null });
   });
 
   it('toma pasar_a_claudia con su motivo', () => {
@@ -21,7 +21,7 @@ describe('interpretarRespuesta', () => {
         { type: 'tool_use', name: 'pasar_a_claudia', input: { motivo: 'pide precio' } },
       ],
     });
-    expect(r).toEqual({ partes: ['Eso te lo confirma Claudia, ya te escribe'], pasarMotivo: 'pide precio', fallo: null });
+    expect(r).toEqual({ partes: ['Eso te lo confirma Claudia, ya te escribe'], pasarMotivo: 'pide precio', productos: [], fallo: null });
   });
 
   it('una tool con motivo vacío igual pasa', () => {
@@ -51,6 +51,30 @@ describe('interpretarRespuesta', () => {
 
   it('SILENCIO es no responder', () => {
     const r = interpretarRespuesta({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'SILENCIO' }] });
-    expect(r).toEqual({ partes: [], pasarMotivo: null, fallo: null });
+    expect(r).toEqual({ partes: [], pasarMotivo: null, productos: [], fallo: null });
+  });
+
+  it('lee los productos de mandar_fotos, sin repetir y con tope de dos', () => {
+    const r = interpretarRespuesta({
+      stop_reason: 'tool_use',
+      content: [
+        { type: 'text', text: 'Te paso fotos del Combo Full 80' },
+        { type: 'tool_use', name: 'mandar_fotos', input: { producto: 'full-80' } },
+        { type: 'tool_use', name: 'mandar_fotos', input: { producto: 'full-80' } },
+        { type: 'tool_use', name: 'mandar_fotos', input: { producto: 'carreton-100' } },
+        { type: 'tool_use', name: 'mandar_fotos', input: { producto: 'clasico-60' } },
+        { type: 'tool_use', name: 'mandar_fotos', input: { producto: '../x' } },
+      ],
+    });
+    expect(r.productos).toEqual(['full-80', 'carreton-100']);
+    expect(r.pasarMotivo).toBeNull();
+  });
+
+  it('sólo fotos sin texto no se toma como respuesta perdida', () => {
+    const r = interpretarRespuesta({
+      stop_reason: 'tool_use',
+      content: [{ type: 'tool_use', name: 'mandar_fotos', input: { producto: 'full-80' } }],
+    });
+    expect(r).toEqual({ partes: [], pasarMotivo: null, productos: ['full-80'], fallo: null });
   });
 });
