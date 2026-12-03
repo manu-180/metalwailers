@@ -93,13 +93,13 @@ export type Nota = {
   desactivada: string | null;
 };
 
-export type Metricas = {
-  charlas_hoy: number;
-  charlas_7d: number;
-  respuestas_7d: number;
-  contactos: number;
-  atencion: number;
-  por_dia: { dia: string; charlas: number; respuestas: number }[];
+export type Totales = { leads: number; campana: number; charlas: number; claudia: number };
+
+export type Panel = {
+  actual: Totales;
+  anterior: Totales;
+  // `inicio` es AAAA-MM-DD, o AAAA-MM-DDTHH cuando el período es de un solo día.
+  serie: { inicio: string; leads: number }[];
 };
 
 export const BUCKET = 'fogoneros';

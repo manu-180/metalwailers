@@ -1,7 +1,8 @@
 import 'server-only';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { BUCKET, type Chat, type Config, type Mensaje, type Metricas, type Nota } from '@/lib/tipos';
+import { ventana, type Rango } from '@/lib/periodo';
+import { BUCKET, type Chat, type Config, type Mensaje, type Panel, type Nota } from '@/lib/tipos';
 
 export const POR_PAGINA_CHATS = 50;
 export const POR_PAGINA_MENSAJES = 60;
@@ -37,9 +38,12 @@ export async function leerConfig() {
   return firme(await supabase.from('fg_config').select(COL_CONFIG).eq('id', 1).single()) as ConfigVista;
 }
 
-export async function leerMetricas() {
+export async function leerPanel(rango: Rango) {
   const supabase = await supabaseServidor();
-  return firme(await supabase.rpc('fg_metricas')) as Metricas;
+  const v = ventana(rango);
+  return firme(
+    await supabase.rpc('fg_panel', { p_desde: v.desde, p_hasta: v.hasta, p_por_hora: v.porHora, p_ant_desde: v.antDesde }),
+  ) as Panel;
 }
 
 export async function leerChats(antesDe?: string | null, soloAtencion = false) {
