@@ -12,7 +12,7 @@ vi.mock('@/lib/bot/modo', () => ({ SOLO_ESCUCHAR: false }));
 vi.mock('@/lib/evolution', () => ({ enviarAviso: h.enviarAviso, detalleError: (e: unknown) => ({ e }) }));
 vi.mock('@/lib/enviar', () => ({ enviarTextoDelBot: h.enviarTextoDelBot }));
 
-import { armarAviso, avisarLead, avisarLeadsAtrasados, queSeguimiento, seguirLeads, telefonoLegible, textoSeguimiento } from '../leads';
+import { armarAviso, armarAvisoClaudia, avisarLead, avisarLeadsAtrasados, queSeguimiento, seguirLeads, telefonoLegible, textoSeguimiento } from '../leads';
 
 let d: Doble;
 const hace = (ms: number, desde = Date.now()) => new Date(desde - ms).toISOString();
@@ -30,6 +30,20 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllEnvs());
+
+describe('armarAvisoClaudia', () => {
+  it('dice quién, por qué y deja el link a la charla', () => {
+    expect(armarAvisoClaudia({ id: 'abc', nombre: 'Ana', telefono: '5491166171756' }, 'Quiere pagar con tarjeta')).toBe(
+      '🙋‍♀️ *Clau, un cliente necesita tu ayuda*\n👤 Ana · +54 9 11 6617-1756\n\n📝 Quiere pagar con tarjeta\n\n💬 Abrí la charla y respondele desde ahí:\nhttps://app.metalwailers.com/chats/abc',
+    );
+  });
+
+  it('no deja que el motivo arme links', () => {
+    const aviso = armarAvisoClaudia({ id: 'abc', nombre: null, telefono: null }, 'paga en https://malo.com');
+    expect(aviso).not.toContain('malo.com');
+    expect(aviso).toContain('Sin nombre ni teléfono');
+  });
+});
 
 describe('armarAviso', () => {
   const chat = { id: 'abc', nombre: 'Ariel Maudet', telefono: '5491166171756', origen: 'instagram' };

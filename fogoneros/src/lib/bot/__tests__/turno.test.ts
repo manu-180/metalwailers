@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   doble: null as unknown,
   enviarTexto: vi.fn(),
   enviarAudio: vi.fn(),
+  enviarAviso: vi.fn(),
   pedirRespuesta: vi.fn(),
   esErrorPermanente: vi.fn(() => false),
 }));
@@ -15,6 +16,7 @@ vi.mock('@/lib/evolution', async (original) => ({
   ...(await original<typeof import('@/lib/evolution')>()),
   enviarTexto: h.enviarTexto,
   enviarAudio: h.enviarAudio,
+  enviarAviso: h.enviarAviso,
 }));
 vi.mock('@/lib/anthropic', () => ({ pedirRespuesta: h.pedirRespuesta, esErrorPermanente: h.esErrorPermanente }));
 vi.mock('@/lib/media', () => ({
@@ -217,6 +219,33 @@ describe('Claudia y el bot apagado', () => {
     await procesarChat(chat.id as string);
     expect(h.enviarTexto.mock.calls[0][1]).toBe('Eso te lo confirma Claudia, ya te escribe');
     expect(chat).toMatchObject({ atencion: true, atencion_motivo: 'pide precio', bot_activo: false });
+  });
+
+  it('al pasarle la charla le avisa a Claudia por WhatsApp una sola vez', async () => {
+    vi.stubEnv('AVISOS_CLAUDIA_A', '+54 9 11 2192-1813');
+    h.enviarAviso.mockResolvedValue(undefined);
+    const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z', nombre: 'Ana', telefono: '5491166171756' });
+    d.mensaje(chat.id as string, { texto: 'tengo un problema con mi pedido' });
+    h.pedirRespuesta.mockResolvedValueOnce(pasar(null, 'Tiene un reclamo por su pedido'));
+    await procesarChat(chat.id as string);
+    expect(h.enviarAviso).toHaveBeenCalledTimes(1);
+    expect(h.enviarAviso.mock.calls[0][0]).toBe('5491121921813');
+    expect(h.enviarAviso.mock.calls[0][1]).toContain('📝 Tiene un reclamo por su pedido');
+    expect(h.enviarAviso.mock.calls[0][1]).toContain(`/chats/${chat.id}`);
+    vi.unstubAllEnvs();
+  });
+
+  it('si Claudia ya tenía la charla no le vuelve a avisar', async () => {
+    vi.stubEnv('AVISOS_CLAUDIA_A', '5491121921813');
+    const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
+    d.mensaje(chat.id as string, { texto: 'cuanto sale?' });
+    h.pedirRespuesta.mockImplementationOnce(async () => {
+      chat.bot_activo = false;
+      return pasar('Te escribe Claudia', 'pide precio');
+    });
+    await procesarChat(chat.id as string);
+    expect(h.enviarAviso).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 
   it('si el mensaje de pase no sale, la charla igual queda en manos de Claudia', async () => {

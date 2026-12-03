@@ -8,6 +8,7 @@ import { leerAdjunto, leerDelBucket } from '@/lib/media';
 import type { Chat, Config, EntradaContexto, Mensaje, Nota } from '@/lib/tipos';
 import { adjuntosParaCargar, armarHistorial, esPosterior, sinAtender, type Adjunto } from './historial';
 import { armarSystem, bloqueTurno, FRASE_DE_PASE, FRASE_DE_TOPE, HERRAMIENTAS } from './prompt';
+import { avisarAClaudiaPorWhatsApp } from './leads';
 import { interpretarRespuesta } from './respuesta';
 import { armarSaludo, delayHumano } from './salida';
 
@@ -75,17 +76,26 @@ async function actualizarChat(chatId: string, cambios: Record<string, unknown>):
 
 // Siempre con bot_activo=true en el filtro: si Claudia ya entró, la charla es de ella y
 // un aviso del bot no le puede volver a prender la alerta.
-async function avisarAClaudia(chatId: string, cambios: Record<string, unknown>): Promise<void> {
-  const { error } = await supabaseAdmin().from('fg_chats').update(cambios).eq('id', chatId).eq('bot_activo', true);
+async function avisarAClaudia(chatId: string, cambios: Record<string, unknown>): Promise<Pick<Chat, 'id' | 'nombre' | 'telefono'> | null> {
+  const { data, error } = await supabaseAdmin()
+    .from('fg_chats')
+    .update(cambios)
+    .eq('id', chatId)
+    .eq('bot_activo', true)
+    .select('id,nombre,telefono');
   if (error) console.error('[turno] no pude avisarle a Claudia', { chatId, codigo: error.code });
+  return (data?.[0] as Pick<Chat, 'id' | 'nombre' | 'telefono'> | undefined) ?? null;
 }
 
-function marcarAtencion(chatId: string, motivo: string): Promise<void> {
-  return avisarAClaudia(chatId, { atencion: true, atencion_motivo: motivo });
+async function marcarAtencion(chatId: string, motivo: string): Promise<void> {
+  await avisarAClaudia(chatId, { atencion: true, atencion_motivo: motivo });
 }
 
-function pasarAClaudia(chatId: string, motivo: string): Promise<void> {
-  return avisarAClaudia(chatId, { atencion: true, atencion_motivo: motivo, bot_activo: false });
+// El WhatsApp a Claudia sale sólo si este pase apagó el bot: si ya lo había tomado ella,
+// el filtro de bot_activo no devuelve fila y no se repite.
+async function pasarAClaudia(chatId: string, motivo: string): Promise<void> {
+  const chat = await avisarAClaudia(chatId, { atencion: true, atencion_motivo: motivo, bot_activo: false });
+  if (chat) await avisarAClaudiaPorWhatsApp(chat, motivo);
 }
 
 async function marcarAtendido(chatId: string, hasta: string): Promise<void> {

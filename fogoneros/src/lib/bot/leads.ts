@@ -78,11 +78,33 @@ export function armarAviso(chat: Pick<Chat, 'id' | 'nombre' | 'telefono' | 'orig
   return `${titulo}\n${quien}\n\n${lineaBot}\n\n${PANEL_URL}/chats/${chat.id}`;
 }
 
-export function destinosDelAviso(): string[] {
-  return (process.env.AVISOS_LEADS_A ?? '')
+function numerosDe(variable: string | undefined): string[] {
+  return (variable ?? '')
     .split(',')
     .map((n) => n.replace(/\D/g, ''))
     .filter(Boolean);
+}
+
+export function destinosDelAviso(): string[] {
+  return numerosDe(process.env.AVISOS_LEADS_A);
+}
+
+// Sólo el link al panel, no un wa.me: desde el panel Claudia contesta por el número de
+// Fogoneros y el bot se entera; desde su WhatsApp personal el cliente vería otro número.
+export function armarAvisoClaudia(chat: Pick<Chat, 'id' | 'nombre' | 'telefono'>, motivo: string | null): string {
+  const quien = [enLinea(chat.nombre, 60), telefonoLegible(chat.telefono)].filter(Boolean).join(' · ') || 'Sin nombre ni teléfono';
+  const porQue = enLinea(motivo, 200) ?? 'El bot no supo cómo seguir';
+  return `🙋‍♀️ *Clau, un cliente necesita tu ayuda*\n👤 ${quien}\n\n📝 ${porQue}\n\n💬 Abrí la charla y respondele desde ahí:\n${PANEL_URL}/chats/${chat.id}`;
+}
+
+export async function avisarAClaudiaPorWhatsApp(chat: Pick<Chat, 'id' | 'nombre' | 'telefono'>, motivo: string | null): Promise<void> {
+  const destinos = numerosDe(process.env.AVISOS_CLAUDIA_A);
+  if (destinos.length === 0) return;
+  const texto = armarAvisoClaudia(chat, motivo);
+  const resultados = await Promise.allSettled(destinos.map((numero) => enviarAviso(numero, texto)));
+  resultados.forEach((r) => {
+    if (r.status === 'rejected') console.error('[leads] no salió el aviso a Claudia', { chatId: chat.id, ...detalleError(r.reason) });
+  });
 }
 
 async function hayMensaje(chatId: string, autor: 'cliente' | 'bot'): Promise<boolean> {
