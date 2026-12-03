@@ -26,6 +26,7 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 - `after()` y el debounce de 7 s responden; el cron de 5 min levanta lo que quedó `pendiente`. Un turno por chat con `fg_tomar_turno`.
 - Si Claudia escribe desde el teléfono o el panel, el bot se calla en ese chat hasta que lo reactiven.
 - El bot nunca inventa precios, medidas, stock ni plazos: lo que no está en `fg_contexto` pasa a Claudia.
+- Catálogo (`bot/catalogo.ts`, `fg_productos` + `fg_producto_medios`, archivos en `fogoneros/catalogo/` del bucket): la herramienta `mandar_fotos` manda ficha, fotos y video de un producto una sola vez por chat (`fg_reclamar_producto` sobre `productos_enviados`), por URL firmada al `sendMedia` del gateway. Cada envío tarda ~5 s: con dos productos se recorta a 3 archivos. El link de compra sale sólo si `fg_productos.link` tiene valor (hoy null: los precios de la web están viejos).
 - Webhook autenticado sólo por el header `x-fg-token`. `webhookByEvents`/`webhookBase64` no existen en 2.3.7: son `byEvents`/`base64`.
 - Venta (`chats/acciones.ts`, `bot/ventas.ts`): la marca quien atiende, con o sin monto, y se puede deshacer. El aviso a `AVISOS_VENTAS_A` (si no existe, `AVISOS_LEADS_A`) sale una sola vez por venta (`venta_aviso_at`), 12 s después para que el Deshacer llegue antes; el cron levanta el que no salió. Deshacer una venta ya avisada manda la corrección.
 - Interés (`bot/interes.ts`): el cron relee las charlas quietas hace 20 min y anota `interesado` o `negociando`. Nunca baja: una señal ya mandada no se retira.

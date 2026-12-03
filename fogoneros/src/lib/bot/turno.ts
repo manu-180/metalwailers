@@ -7,7 +7,8 @@ import { detalleError } from '@/lib/evolution';
 import { leerAdjunto, leerDelBucket } from '@/lib/media';
 import type { Chat, Config, EntradaContexto, Mensaje, Nota } from '@/lib/tipos';
 import { adjuntosParaCargar, armarHistorial, esPosterior, sinAtender, type Adjunto } from './historial';
-import { armarSystem, bloqueTurno, FRASE_DE_PASE, FRASE_DE_TOPE, HERRAMIENTAS } from './prompt';
+import { armarSystem, bloqueTurno, FRASE_DE_PASE, FRASE_DE_TOPE, herramientas } from './prompt';
+import { cargarCatalogo, mandarProducto, type Producto } from './catalogo';
 import { avisarAClaudiaPorWhatsApp } from './leads';
 import { interpretarRespuesta } from './respuesta';
 import { armarSaludo, delayHumano } from './salida';
@@ -23,6 +24,7 @@ const DELAY_AUDIO_MS = 3000;
 const PLAZO_PARA_ENVIAR_MS = 80_000;
 const TOPE_TURNOS_POR_HORA = 15;
 const TOPE_TURNOS_POR_DIA = 500;
+const MEDIOS_CON_DOS_PRODUCTOS = 3;
 
 type Fin = 'listo' | 'otra_vez';
 type Situacion = 'responde' | 'apagado' | 'sin_whatsapp';
@@ -290,16 +292,25 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
   const historial = armarHistorial(mensajes, { atendidoHasta: chat.atendido_hasta, adjuntos });
   if (historial.at(-1)?.role !== 'user') return 'listo';
 
+  const catalogo = await cargarCatalogoSinRomper(chat.id);
+  const enviados = (chat.productos_enviados ?? []).map((c) => catalogo.find((p) => p.clave === c)?.nombre ?? c);
+
   await anotarTurno(chat.id);
   const respuesta = await pedirRespuesta({
     system: [
       ...armarSystem(contexto, notas),
-      bloqueTurno({ ahora: new Date(), primerContacto: saludo !== null, saludo: saludo?.texto ?? null, audioMandado: saludo?.audioMandado ?? false }),
+      bloqueTurno({
+        ahora: new Date(),
+        primerContacto: saludo !== null,
+        saludo: saludo?.texto ?? null,
+        audioMandado: saludo?.audioMandado ?? false,
+        productosEnviados: enviados,
+      }),
     ],
     messages: historial,
-    tools: HERRAMIENTAS,
+    tools: herramientas(catalogo),
   });
-  const { partes, pasarMotivo, fallo } = interpretarRespuesta(respuesta);
+  const { partes, pasarMotivo, productos, fallo } = interpretarRespuesta(respuesta);
 
   await exigirQueSiga(chat.id);
   exigirPlazo(turno);
@@ -311,7 +322,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
     return 'listo';
   }
 
-  if (!pasarMotivo && turno.puedeDescartar) {
+  if (!pasarMotivo && productos.length === 0 && turno.puedeDescartar) {
     const ultimo = await ultimoDelCliente(chat.id);
     if (ultimo && esPosterior(ultimo.creado, corte)) return 'otra_vez';
   }
@@ -320,9 +331,41 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
   // repetiría lo que ya salió, y duplicar es peor que dejar una parte sin mandar.
   await marcarAtendido(chat.id, corte);
 
+  if (productos.length > 0) {
+    for (const parte of partes) await enviarSiSigue(chat, parte);
+    await mandarProductos(chat, turno, productos.map((c) => catalogo.find((p) => p.clave === c)));
+    if (pasarMotivo) await pasarAClaudia(chat.id, pasarMotivo);
+    return 'listo';
+  }
   if (pasarMotivo) await enviarConPase(chat, partes.length > 0 ? partes : [FRASE_DE_PASE], pasarMotivo);
   else for (const parte of partes) await enviarSiSigue(chat, parte);
   return 'listo';
+}
+
+// Sin catálogo el bot sigue andando como antes: sólo pierde la herramienta de fotos.
+async function cargarCatalogoSinRomper(chatId: string): Promise<Producto[]> {
+  try {
+    return await cargarCatalogo();
+  } catch (error) {
+    console.error('[turno] no pude leer el catálogo', { chatId, ...detalleError(error) });
+    return [];
+  }
+}
+
+async function mandarProductos(chat: Chat, turno: Turno, productos: (Producto | undefined)[]): Promise<void> {
+  for (const producto of productos) {
+    const resultado = await mandarProducto(
+      chat,
+      producto,
+      async () => {
+        exigirPlazo(turno);
+        await exigirQueSiga(chat.id);
+      },
+      productos.length > 1 ? MEDIOS_CON_DOS_PRODUCTOS : Infinity,
+    );
+    if (resultado === 'fallo') throw new EnvioFallido(`No salieron las fotos de ${producto?.nombre ?? 'un producto'}`);
+    if (resultado === 'desconocido') console.error('[turno] el modelo pidió un producto que no está', { chatId: chat.id });
+  }
 }
 
 // La frase sale antes de apagar el bot, porque cada envío exige que siga prendido.

@@ -33,3 +33,12 @@ Cada vez que el bot le pasa la charla a Claudia, a ella le llega un WhatsApp del
 ## Orden
 
 Precios en la web → material de Claudia → Mercado Pago confirmado y prendido → catálogo, medios, prompt y prueba → producción.
+
+## Hecho el 03/12 (tarde)
+
+Clau mandó por WhatsApp los 13 combos con 44 fotos, 11 videos y las fichas de precios. Quedó:
+
+- 14 productos en `fg_productos` (Clásico, Full y Fogón y Ranchada por medida, Campero 100, Carretón 100 y 120, parrilla rectangular móvil) con sus fotos y videos comprimidos en el bucket.
+- El bot manda ficha, fotos y video con `mandar_fotos` y ya no pasa a Claudia por pedir fotos o precios: la pasa cuando quiere comprar, pagar o coordinar la entrega.
+- `fg_contexto` "Modelos, medidas y precios" con los precios de las fichas, cuotas incluidas.
+- Falta: el link de compra (cargar `fg_productos.link` cuando la web tenga precios al día) y confirmar con Clau lo que no cierra (Clásico 120 $760.000 vs $776.000 publicado, rodado de Campero y Carretón, el Clásico 100 con estaca, Fogón y Ranchada 100 sin ficha).
