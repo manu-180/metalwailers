@@ -1,5 +1,9 @@
 # Progreso
 
+## 2026-12-03: aviso a Clau y plan de catálogo
+
+Cada vez que el bot le pasa una charla a Claudia (reclamo, quiere pagar, algo que no sabe), a ella le llega un WhatsApp desde `insights-bot` (`AVISOS_CLAUDIA_A` en Vercel). Plan siguiente: que el bot mande los medios y el link de compra de cada producto, en `docs/plan-catalogo-bot.md`. La tienda tiene clave REST de WooCommerce en envkit.
+
 ## 2026-12-02 noche: la API sale de la cuenta personal
 
 El bot consume de la key `metalwailers_claude_personal` de la cuenta personal de Manuel (envkit `_global` `ANTHROPIC_API_KEY_METALWAILERS_PERSONAL`, copiada a `ANTHROPIC_API_KEY` de `fogoneros-mw` y de Vercel `fogoneros-app`). El respaldo sigue en la cuenta de trabajo. Cambiar sólo la variable no publica: el `ignoreCommand` de `vercel.json` cancela todo deploy que no toque esta carpeta.

@@ -26,6 +26,10 @@ Cuando en una charla se habla de un fogonero puntual, el bot:
 3. **Prompt**: cuando la charla se centra en un producto, mandar sus medios una sola vez por charla y después el link. Hay que respetar lo ya acordado con Clau: el bot le pasa el chat a ella cuando la persona pide fotos o valores. Ese punto hay que revisarlo con este cambio.
 4. Probarlo con charlas reales antes de prenderlo.
 
+## Aviso a Clau (hecho el 03/12)
+
+Cada vez que el bot le pasa la charla a Claudia, a ella le llega un WhatsApp del bot de Insights al +54 9 11 2192-1813. Pasa cuando el bot no sabe qué responder, cuando el cliente tiene un reclamo o cuando quiere pagar o comprar. El mensaje dice quién es, qué necesita y trae el link a la charla en el panel. Va al panel y no a un wa.me para que ella conteste desde el número de Fogoneros. Para cambiar a quién llega, se edita `AVISOS_CLAUDIA_A` en Vercel.
+
 ## Orden
 
 Precios en la web → material de Claudia → Mercado Pago confirmado y prendido → catálogo, medios, prompt y prueba → producción.
