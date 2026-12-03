@@ -30,6 +30,8 @@ function cambiosDeChat(chat: Chat, m: MensajeEntrante): Partial<Chat> {
   if (chat.jid.endsWith('@lid') && m.jid.endsWith('@s.whatsapp.net')) cambios.jid = m.jid;
   if (m.nombre && m.nombre !== chat.nombre) cambios.nombre = m.nombre;
   if (m.origen && !chat.origen) cambios.origen = m.origen;
+  if (m.anuncioId && !chat.anuncio_id) cambios.anuncio_id = m.anuncioId;
+  if (m.ctwaClid && !chat.ctwa_clid) cambios.ctwa_clid = m.ctwaClid;
   return cambios;
 }
 
@@ -53,6 +55,8 @@ export async function resolverChat(m: MensajeEntrante): Promise<Chat> {
       telefono: m.telefono,
       nombre: m.nombre,
       origen: m.origen,
+      anuncio_id: m.anuncioId,
+      ctwa_clid: m.ctwaClid,
       bot_activo: !SOLO_ESCUCHAR && !m.fromMe,
     })
     .select('*')

@@ -3,6 +3,8 @@ export type DatosDelDia = {
   deLaCampana: number;
   respuestasDelBot: number;
   charlasDeClaudia: number;
+  ventas: number;
+  ventasMonto: number;
 };
 
 const HORA = 3600_000;
@@ -33,5 +35,9 @@ export function armarReporte(fecha: string, d: DatosDelDia): string {
   if (d.contactosNuevos > 0) lineas.push(`📣 ${d.deLaCampana} ${d.deLaCampana === 1 ? 'vino' : 'vinieron'} de la campaña`);
   lineas.push(`🤖 ${plural(d.respuestasDelBot, 'respuesta del bot', 'respuestas del bot')}`);
   lineas.push(`🙋‍♀️ Claudia atendió ${plural(d.charlasDeClaudia, 'charla', 'charlas')}`);
+  if (d.ventas > 0) {
+    const monto = d.ventasMonto > 0 ? ` por $ ${new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(d.ventasMonto)}` : '';
+    lineas.unshift(`💰 ${plural(d.ventas, 'venta', 'ventas')}${monto}`);
+  }
   return `🔥 *Resumen del día de Fogoneros MW*\n📅 ${fecha}\n\n${lineas.join('\n')}\n\nhttps://app.metalwailers.com`;
 }

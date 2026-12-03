@@ -14,6 +14,8 @@ export type MensajeEntrante = {
   nombreArchivo: string | null;
   tamano: number | null;
   origen: string | null;
+  anuncioId: string | null;
+  ctwaClid: string | null;
   atrasado: boolean;
   enviadoAt?: string | null;
   crudo: unknown;
@@ -82,12 +84,29 @@ function esDeAnuncio(ctx: unknown): boolean {
   return Object.keys(ctx).some((k) => /externalAdReply|conversionSource|ctwa/i.test(k));
 }
 
+function contextos(item: Objeto, mensaje: Objeto): Objeto[] {
+  const lista = [item.contextInfo, ...Object.values(mensaje).map((v) => (esObjeto(v) ? v.contextInfo : null))];
+  return lista.filter(esObjeto);
+}
+
 function origenDe(item: Objeto, mensaje: Objeto): string | null {
-  if (esDeAnuncio(item.contextInfo)) return 'instagram';
-  for (const valor of Object.values(mensaje)) {
-    if (esObjeto(valor) && esDeAnuncio(valor.contextInfo)) return 'instagram';
+  return contextos(item, mensaje).some(esDeAnuncio) ? 'instagram' : null;
+}
+
+// De qué anuncio vino: Meta lo manda en el primer mensaje del chat (externalAdReply).
+// sourceId es el id del anuncio sólo cuando sourceType es "ad"; un post compartido trae otro id.
+export function anuncioDe(item: Objeto, mensaje: Objeto): { anuncioId: string | null; ctwaClid: string | null } {
+  let anuncioId: string | null = null;
+  let ctwaClid: string | null = null;
+  for (const ctx of contextos(item, mensaje)) {
+    const ad = esObjeto(ctx.externalAdReply) ? ctx.externalAdReply : {};
+    const tipo = textoNoVacio(ad.sourceType)?.toLowerCase();
+    const id = textoNoVacio(ad.sourceId)?.trim();
+    if (!anuncioId && id && /^[0-9]{5,25}$/.test(id) && (!tipo || tipo === 'ad')) anuncioId = id;
+    const clid = textoNoVacio(ad.ctwaClid) ?? textoNoVacio(ctx.ctwaClid);
+    if (!ctwaClid && clid && clid.length <= 512) ctwaClid = clid.trim();
   }
-  return null;
+  return { anuncioId, ctwaClid };
 }
 
 type Contenido = Pick<MensajeEntrante, 'tipo' | 'texto' | 'mime' | 'nombreArchivo' | 'tamano'>;
@@ -160,6 +179,7 @@ function parsearMensaje(item: unknown, ahoraMs: number): MensajeEntrante | null 
     telefono: telefono?.digitos ?? null,
     nombre: fromMe ? null : textoNoVacio(item.pushName)?.trim() ?? null,
     origen: origenDe(item, mensaje),
+    ...anuncioDe(item, mensaje),
     atrasado: edadMs > VENTANA_MS,
     enviadoAt: segundos === null ? null : new Date(segundos * 1000).toISOString(),
     crudo: item,

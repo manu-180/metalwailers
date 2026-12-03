@@ -149,6 +149,21 @@ describe('interpretarEvento', () => {
     for (const over of casos) expect(uno(evento(mensaje(over))).origen).toBe('instagram');
   });
 
+  it('guarda de qué anuncio vino y el ctwa_clid', () => {
+    const ad = { contextInfo: { externalAdReply: { sourceType: 'ad', sourceId: '120252308243270171', ctwaClid: 'Afc123' } } };
+    expect(uno(evento(mensaje(ad)))).toMatchObject({ anuncioId: '120252308243270171', ctwaClid: 'Afc123' });
+    const anidado = { message: { extendedTextMessage: { text: 'hola', contextInfo: { externalAdReply: { sourceId: '120252308244010171' } } } } };
+    expect(uno(evento(mensaje(anidado))).anuncioId).toBe('120252308244010171');
+  });
+
+  it('un post compartido o un id raro no cuentan como anuncio', () => {
+    const post = { contextInfo: { externalAdReply: { sourceType: 'post', sourceId: '120252308243270171' } } };
+    expect(uno(evento(mensaje(post)))).toMatchObject({ origen: 'instagram', anuncioId: null, ctwaClid: null });
+    const raro = { contextInfo: { externalAdReply: { sourceType: 'ad', sourceId: 'https://x.test/1' } } };
+    expect(uno(evento(mensaje(raro))).anuncioId).toBeNull();
+    expect(uno(evento(mensaje({})))).toMatchObject({ anuncioId: null, ctwaClid: null });
+  });
+
   it('clasifica los tipos de media y toma el pie', () => {
     expect(uno(evento(mensaje({ message: { audioMessage: { mimetype: 'audio/ogg; codecs=opus', ptt: true } } })))).toMatchObject({
       tipo: 'audio',

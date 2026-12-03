@@ -12,6 +12,9 @@ export const ETIQUETAS: { valor: Etiqueta; nombre: string }[] = [
   { valor: 'descartado', nombre: 'Descartado' },
 ];
 
+export type Interes = 'interesado' | 'negociando';
+export type EtapaSenal = 'interesado' | 'negociando' | 'compro';
+
 export type EstadoWhatsapp = 'sin_vincular' | 'conectando' | 'conectado' | 'desconectado';
 
 export type Config = {
@@ -61,6 +64,17 @@ export type Chat = {
   aviso_lead_at: string | null;
   etiqueta: Etiqueta | null;
   seguimientos: number;
+  anuncio_id: string | null;
+  ctwa_clid: string | null;
+  etiqueta_at: string | null;
+  interes: Interes | null;
+  interes_motivo: string | null;
+  interes_at: string | null;
+  interes_hasta: string | null;
+  venta_at: string | null;
+  venta_monto: number | null;
+  venta_por: string | null;
+  venta_aviso_at: string | null;
   creado: string;
 };
 
@@ -93,7 +107,7 @@ export type Nota = {
   desactivada: string | null;
 };
 
-export type Totales = { leads: number; campana: number; charlas: number; claudia: number };
+export type Totales = { leads: number; campana: number; charlas: number; claudia: number; ventas: number; ventas_monto: number };
 
 export type Panel = {
   actual: Totales;

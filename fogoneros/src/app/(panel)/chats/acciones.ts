@@ -1,8 +1,11 @@
 'use server';
 
+import { after } from 'next/server';
 import { z } from 'zod';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
+import { avisarCorreccion, avisarVenta } from '@/lib/bot/ventas';
 import { enviarComoHumano } from '@/lib/enviar';
+import { detalleError } from '@/lib/evolution';
 import { firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
 import { exigirEquipo } from '@/lib/sesion';
 import { ETIQUETAS } from '@/lib/tipos';
@@ -96,6 +99,73 @@ export async function cambiarEtiqueta(chatId: string, etiqueta: string | null) {
   const valor = EtiquetaEntrada.safeParse(etiqueta);
   if (!valor.success) return { ok: false as const, error: 'No entendimos el pedido.' };
   return actualizarChat(chatId, { etiqueta: valor.data, seguimientos: 0 });
+}
+
+const Monto = z.number().finite().positive().max(100_000_000_000).nullable();
+// El aviso a Santi espera a que se vaya el "Deshacer" de la pantalla (8 s).
+const ESPERA_AVISO_MS = 12_000;
+
+// La venta queda con quién la anotó y deja la charla como Vendido. Si ya estaba anotada,
+// sólo corrige el monto: la fecha y el aviso que ya salió no se tocan.
+export async function marcarVenta(chatId: string, monto: number | null): Promise<Resultado> {
+  const datos = z.object({ chatId: Id, monto: Monto }).safeParse({ chatId, monto });
+  if (!datos.success) return { ok: false, error: 'Revisá el monto: tiene que ser un número mayor a cero.' };
+  const sesion = await exigirEquipo();
+  if (!sesion.ok) return sesion;
+  const { supabase, nombre } = sesion;
+
+  const { data: nueva, error } = await supabase
+    .from('fg_chats')
+    .update({
+      venta_at: new Date().toISOString(),
+      venta_monto: datos.data.monto,
+      venta_por: nombre.slice(0, 80),
+      venta_aviso_at: null,
+      etiqueta: 'vendido',
+      seguimientos: 0,
+    })
+    .eq('id', datos.data.chatId)
+    .is('venta_at', null)
+    .select('id');
+  if (error) return { ok: false, error: 'No pudimos anotar la venta. Probá de nuevo.' };
+
+  if (!nueva?.length) {
+    const { error: errorMonto } = await supabase.from('fg_chats').update({ venta_monto: datos.data.monto }).eq('id', datos.data.chatId);
+    if (errorMonto) return { ok: false, error: 'No pudimos corregir el monto. Probá de nuevo.' };
+    return { ok: true };
+  }
+
+  const id = datos.data.chatId;
+  after(async () => {
+    await new Promise((listo) => setTimeout(listo, ESPERA_AVISO_MS));
+    await avisarVenta(id).catch((falla) => console.error('[ventas] falló el aviso de venta', { chatId: id, ...detalleError(falla) }));
+  });
+  return { ok: true };
+}
+
+export async function desmarcarVenta(chatId: string): Promise<Resultado> {
+  const id = Id.safeParse(chatId);
+  if (!id.success) return MAL_ID;
+  const sesion = await exigirEquipo();
+  if (!sesion.ok) return sesion;
+  const { data: previo, error: errorLee } = await sesion.supabase
+    .from('fg_chats')
+    .select('id, nombre, telefono, venta_aviso_at')
+    .eq('id', id.data)
+    .maybeSingle();
+  if (errorLee || !previo) return MAL_ID;
+
+  const { error } = await sesion.supabase
+    .from('fg_chats')
+    .update({ venta_at: null, venta_monto: null, venta_por: null, venta_aviso_at: null, etiqueta: null })
+    .eq('id', id.data);
+  if (error) return { ok: false, error: 'No pudimos sacar la venta. Probá de nuevo.' };
+
+  // Si Santi ya recibió el aviso, se entera también de que fue un error.
+  if (previo.venta_aviso_at) {
+    after(() => avisarCorreccion(previo).catch((falla) => console.error('[ventas] falló la corrección', { chatId: id.data, ...detalleError(falla) })));
+  }
+  return { ok: true };
 }
 
 export async function enviarMensaje(chatId: string, texto: string): Promise<Resultado> {

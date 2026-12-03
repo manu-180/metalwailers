@@ -1,0 +1,155 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { fechaConHora } from "@/components/formato";
+import { Boton } from "@/components/ui/boton";
+import { Dialogo } from "@/components/ui/dialogo";
+import { IconoTilde } from "@/components/ui/iconos";
+import type { ChatVista } from "@/lib/queries";
+
+const fMiles = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+const soloDigitos = (texto: string) =>
+  texto.replace(/\D/g, "").replace(/^0+/, "").slice(0, 11);
+const conPuntos = (digitos: string) =>
+  digitos ? fMiles.format(Number(digitos)) : "";
+
+export function BotonVenta({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-exito pr-4 pl-3 font-bold whitespace-nowrap text-fondo transition-[transform,filter] duration-150 ease-salida hover:brightness-110 active:scale-[0.97]"
+    >
+      <IconoTilde tam={20} strokeWidth={2.4} />
+      Marcar venta
+    </button>
+  );
+}
+
+type PropsBanda = {
+  chat: Pick<ChatVista, "venta_at" | "venta_monto" | "venta_por">;
+  onCorregir: () => void;
+};
+
+export function BandaVenta({ chat, onCorregir }: PropsBanda) {
+  if (!chat.venta_at) return null;
+  const monto = chat.venta_monto ? Number(chat.venta_monto) : null;
+  return (
+    <div className="banda-venta flex items-center gap-3 border-t border-exito/30 px-4 py-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-exito text-fondo">
+        <IconoTilde tam={22} strokeWidth={2.6} />
+      </span>
+      <p className="min-w-0 flex-1">
+        <span className="block font-bold text-exito">Venta concretada</span>
+        {monto ? (
+          <span className="block font-titulo text-4xl leading-tight font-bold tabular-nums">
+            $ {fMiles.format(monto)}
+          </span>
+        ) : (
+          <span className="block text-tinta-2">Falta cargar el monto</span>
+        )}
+        <span suppressHydrationWarning className="block text-base text-tinta-2">
+          {chat.venta_por ? `La anotó ${chat.venta_por} · ` : ""}
+          {fechaConHora(chat.venta_at)}
+        </span>
+      </p>
+      <Boton variante="secundario" onClick={onCorregir}>
+        {monto ? "Corregir" : "Cargar monto"}
+      </Boton>
+    </div>
+  );
+}
+
+type PropsDialogo = {
+  abierto: boolean;
+  // Con venta ya anotada el diálogo corrige el monto y deja sacarla.
+  vendida: boolean;
+  montoInicial: number | null;
+  onCerrar: () => void;
+  onGuardar: (monto: number | null) => void;
+  onSacar: () => void;
+};
+
+export function DialogoVenta({
+  abierto,
+  vendida,
+  montoInicial,
+  onCerrar,
+  onGuardar,
+  onSacar,
+}: PropsDialogo) {
+  const [digitos, setDigitos] = useState("");
+  const [previo, setPrevio] = useState(false);
+  if (abierto !== previo) {
+    setPrevio(abierto);
+    if (abierto)
+      setDigitos(montoInicial ? String(Math.round(montoInicial)) : "");
+  }
+
+  function alGuardar(e: FormEvent) {
+    e.preventDefault();
+    onGuardar(digitos ? Number(digitos) : null);
+  }
+
+  return (
+    <Dialogo
+      abierto={abierto}
+      onCerrar={onCerrar}
+      titulo={vendida ? "Corregir la venta" : "¿Se concretó la venta?"}
+      descripcion={
+        vendida
+          ? undefined
+          : "Queda anotada en esta charla y le avisamos a Santi por WhatsApp."
+      }
+    >
+      <form onSubmit={alGuardar} className="flex flex-col gap-5">
+        <label className="block">
+          <span className="mb-1.5 block font-semibold">¿Por cuánto fue?</span>
+          <span className="flex items-center gap-2 rounded-xl border border-control bg-fondo/60 px-4 transition-shadow focus-within:border-exito focus-within:shadow-[0_0_0_3px_rgb(255_255_255/0.08)]">
+            <span
+              aria-hidden="true"
+              className="font-titulo text-4xl font-bold text-tinta-3"
+            >
+              $
+            </span>
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus
+              value={conPuntos(digitos)}
+              onChange={(e) => setDigitos(soloDigitos(e.target.value))}
+              placeholder="0"
+              style={{ outline: "none" }}
+              className="min-h-16 w-full min-w-0 bg-transparent font-titulo text-5xl font-bold tabular-nums outline-none placeholder:text-tinta-3"
+            />
+          </span>
+          <span className="mt-1.5 block text-base text-tinta-2">
+            Si todavía no lo sabés, dejalo vacío y lo cargás después.
+          </span>
+        </label>
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {vendida && (
+            <Boton
+              variante="fantasma"
+              className="mr-auto text-peligro"
+              onClick={onSacar}
+            >
+              No fue una venta
+            </Boton>
+          )}
+          <Boton variante="secundario" onClick={onCerrar}>
+            Cancelar
+          </Boton>
+          <button
+            type="submit"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-exito px-5 font-bold text-fondo transition-[transform,filter] duration-150 ease-salida hover:brightness-110 active:scale-[0.98]"
+          >
+            <IconoTilde tam={20} strokeWidth={2.4} />
+            {vendida ? "Guardar" : "Anotar venta"}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
