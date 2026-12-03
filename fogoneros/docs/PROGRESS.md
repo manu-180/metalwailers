@@ -1,5 +1,9 @@
 # Progreso
 
+## 2026-12-02 noche: la API sale de la cuenta personal
+
+El bot consume de la key `metalwailers_claude_personal` de la cuenta personal de Manuel (envkit `_global` `ANTHROPIC_API_KEY_METALWAILERS_PERSONAL`, copiada a `ANTHROPIC_API_KEY` de `fogoneros-mw` y de Vercel `fogoneros-app`). El respaldo sigue en la cuenta de trabajo. Cambiar sólo la variable no publica: el `ignoreCommand` de `vercel.json` cancela todo deploy que no toque esta carpeta.
+
 ## 2026-12-02 tarde: el bot pasa a Haiku 5.5
 
 Manuel pidió bajar el gasto de la API: Opus 5.5 costaba ~US$ 0,009 por respuesta y Haiku 5.5 ~US$ 0,0003, unas 28 veces menos. Para que venda igual, el prompt suma "Lo clave para vender" (8 reglas al final de `REGLAS`) y el bot va con effort medium, sin fallback del servidor (Haiku no lo tiene; un rechazo pasa a Claudia como antes).
