@@ -66,7 +66,7 @@ function enLinea(texto: string | null | undefined, max: number): string | null {
 }
 
 export function armarAviso(chat: Pick<Chat, 'id' | 'nombre' | 'telefono' | 'origen'>, bot: EstadoDelBot): string {
-  const titulo = chat.origen ? '👤 *Contacto nuevo desde la campaña de MW* 🍻' : '👤 *Contacto nuevo por WhatsApp* 🍻';
+  const titulo = chat.origen ? '👤 *Contacto nuevo desde la campaña del Supermanu* 🍻' : '👤 *Contacto nuevo por WhatsApp* 🍻';
   const motivo = bot.estado === 'pasado' ? enLinea(bot.motivo, 160) : null;
   const quien = [enLinea(chat.nombre, 60), telefonoLegible(chat.telefono)].filter(Boolean).join('\n') || 'Sin nombre ni teléfono';
   const lineaBot =
