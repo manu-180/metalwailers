@@ -4,6 +4,14 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { Autor, Chat, EstadoMensaje } from '@/lib/tipos';
 import type { MensajeEntrante } from './parseo';
 
+// Los botones de WhatsApp de fogonerosmw.com.ar (Joinchat y el carrito) arrancan el mensaje
+// con esta frase: si se cambia el texto en la web, se cambia acá.
+const MARCA_WEB = /vengo de la web/i;
+
+export function esDeLaWeb(m: Pick<MensajeEntrante, 'fromMe' | 'texto'>): boolean {
+  return !m.fromMe && MARCA_WEB.test(m.texto ?? '');
+}
+
 function filtroDeDirecciones(m: MensajeEntrante): string {
   const filtros = [`jid.eq."${m.jid}"`];
   if (m.lid) filtros.push(`lid.eq."${m.lid}"`, `jid.eq."${m.lid}"`);
@@ -30,6 +38,7 @@ function cambiosDeChat(chat: Chat, m: MensajeEntrante): Partial<Chat> {
   if (chat.jid.endsWith('@lid') && m.jid.endsWith('@s.whatsapp.net')) cambios.jid = m.jid;
   if (m.nombre && m.nombre !== chat.nombre) cambios.nombre = m.nombre;
   if (m.origen && !chat.origen) cambios.origen = m.origen;
+  if (!chat.desde_web && esDeLaWeb(m)) cambios.desde_web = true;
   if (m.anuncioId && !chat.anuncio_id) cambios.anuncio_id = m.anuncioId;
   if (m.ctwaClid && !chat.ctwa_clid) cambios.ctwa_clid = m.ctwaClid;
   return cambios;
@@ -55,6 +64,7 @@ export async function resolverChat(m: MensajeEntrante): Promise<Chat> {
       telefono: m.telefono,
       nombre: m.nombre,
       origen: m.origen,
+      desde_web: esDeLaWeb(m),
       anuncio_id: m.anuncioId,
       ctwa_clid: m.ctwaClid,
       bot_activo: !SOLO_ESCUCHAR && !m.fromMe,

@@ -65,8 +65,12 @@ export function enLinea(texto: string | null | undefined, max: number): string |
   return [...limpio].length > max ? `${[...limpio].slice(0, max - 1).join('')}…` : limpio;
 }
 
-export function armarAviso(chat: Pick<Chat, 'id' | 'nombre' | 'telefono' | 'origen'>, bot: EstadoDelBot): string {
-  const titulo = chat.origen ? '👤 *Contacto nuevo desde la campaña del Supermanu* 🍻' : '👤 *Contacto nuevo por WhatsApp* 🍻';
+export function armarAviso(chat: Pick<Chat, 'id' | 'nombre' | 'telefono' | 'origen' | 'desde_web'>, bot: EstadoDelBot): string {
+  const titulo = chat.origen
+    ? '👤 *Contacto nuevo desde la campaña del Supermanu* 🍻'
+    : chat.desde_web
+      ? '👤 *Contacto nuevo desde la web* 🍻'
+      : '👤 *Contacto nuevo por WhatsApp* 🍻';
   const motivo = bot.estado === 'pasado' ? enLinea(bot.motivo, 160) : null;
   const quien = [enLinea(chat.nombre, 60), telefonoLegible(chat.telefono)].filter(Boolean).join('\n') || 'Sin nombre ni teléfono';
   const lineaBot =

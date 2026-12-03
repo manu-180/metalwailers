@@ -46,7 +46,7 @@ describe('armarAvisoClaudia', () => {
 });
 
 describe('armarAviso', () => {
-  const chat = { id: 'abc', nombre: 'Ariel Maudet', telefono: '5491166171756', origen: 'instagram' };
+  const chat = { id: 'abc', nombre: 'Ariel Maudet', telefono: '5491166171756', origen: 'instagram', desde_web: false };
 
   it('arma el aviso de un lead de la campaña con el bot respondiendo', () => {
     expect(armarAviso(chat, { estado: 'respondiendo' })).toBe(
@@ -57,6 +57,10 @@ describe('armarAviso', () => {
   it('avisa cuando hay que escribirle a mano', () => {
     expect(armarAviso({ ...chat, origen: null }, { estado: 'sin_tomar' })).toContain('⚠️ El bot no pudo tomar la charla, hay que escribirle a mano');
     expect(armarAviso({ ...chat, origen: null }, { estado: 'sin_tomar' })).toContain('Contacto nuevo por WhatsApp');
+  });
+
+  it('marca los que llegan desde la web', () => {
+    expect(armarAviso({ ...chat, origen: null, desde_web: true }, { estado: 'respondiendo' })).toContain('Contacto nuevo desde la web');
   });
 
   it('dice por qué se lo pasó a Claudia', () => {

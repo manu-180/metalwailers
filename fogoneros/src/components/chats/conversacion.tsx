@@ -478,6 +478,9 @@ function Encabezado({
           {telefono && telefono !== nombre && (
             <p className="text-base text-tinta-2">{telefono}</p>
           )}
+          {chat.desde_web && !chat.origen && (
+            <p className="text-base text-tinta-2">Llegó desde la web</p>
+          )}
           {chat.interes && !chat.venta_at && (
             <p className="mt-0.5 flex items-start gap-1.5 text-base text-brasa-texto">
               <span

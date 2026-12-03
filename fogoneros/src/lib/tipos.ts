@@ -53,6 +53,7 @@ export type Chat = {
   atencion_motivo: string | null;
   saludo_enviado: boolean;
   origen: string | null;
+  desde_web: boolean;
   no_leidos: number;
   pendiente: boolean;
   pendiente_desde: string | null;

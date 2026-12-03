@@ -12,7 +12,7 @@ const AVISO_VENTANA_MS = 24 * 60 * MIN;
 const fPesos = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 export const enPesos = (monto: number) => `$ ${fPesos.format(monto)}`;
 
-type ChatVendido = Pick<Chat, 'id' | 'nombre' | 'telefono' | 'origen' | 'venta_monto' | 'venta_por'>;
+type ChatVendido = Pick<Chat, 'id' | 'nombre' | 'telefono' | 'origen' | 'desde_web' | 'venta_monto' | 'venta_por'>;
 
 function quien(chat: Pick<Chat, 'nombre' | 'telefono'>, separador: string): string {
   return [enLinea(chat.nombre, 60), telefonoLegible(chat.telefono)].filter(Boolean).join(separador) || 'Sin nombre ni teléfono';
@@ -22,6 +22,7 @@ export function armarAvisoVenta(chat: ChatVendido): string {
   const lineas = [`🎉 *Venta concretada* 🔥`, quien(chat, '\n'), ''];
   if (chat.venta_monto) lineas.push(`💰 ${enPesos(Number(chat.venta_monto))}`);
   if (chat.origen) lineas.push('📣 Llegó por la campaña del Supermanu');
+  else if (chat.desde_web) lineas.push('🌐 Llegó desde la web');
   const por = enLinea(chat.venta_por, 40);
   if (por) lineas.push(`✍️ La anotó ${por}`);
   return `${lineas.join('\n')}\n\n${PANEL_URL}/chats/${chat.id}`;
@@ -57,7 +58,7 @@ export async function avisarVenta(chatId: string): Promise<boolean> {
     .eq('id', chatId)
     .not('venta_at', 'is', null)
     .is('venta_aviso_at', null)
-    .select('id, nombre, telefono, origen, venta_monto, venta_por');
+    .select('id, nombre, telefono, origen, desde_web, venta_monto, venta_por');
   if (error) throw new Error(`No pude reclamar el aviso de venta: ${error.code}`);
   const chat = (data?.[0] ?? null) as ChatVendido | null;
   if (!chat) return false;
