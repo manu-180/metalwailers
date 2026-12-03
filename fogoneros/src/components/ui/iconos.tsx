@@ -132,3 +132,10 @@ export const IconoDocumento = (p: Props) => (
     <path d="M14 3.5V8h4.5" />
   </Base>
 );
+
+export const IconoCalendario = (p: Props) => (
+  <Base {...p}>
+    <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </Base>
+);
