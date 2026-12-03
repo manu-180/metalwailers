@@ -27,6 +27,9 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 - Si Claudia escribe desde el teléfono o el panel, el bot se calla en ese chat hasta que lo reactiven.
 - El bot nunca inventa precios, medidas, stock ni plazos: lo que no está en `fg_contexto` pasa a Claudia.
 - Webhook autenticado sólo por el header `x-fg-token`. `webhookByEvents`/`webhookBase64` no existen en 2.3.7: son `byEvents`/`base64`.
+- Venta (`chats/acciones.ts`, `bot/ventas.ts`): la marca quien atiende, con o sin monto, y se puede deshacer. El aviso a `AVISOS_VENTAS_A` (si no existe, `AVISOS_LEADS_A`) sale una sola vez por venta (`venta_aviso_at`), 12 s después para que el Deshacer llegue antes; el cron levanta el que no salió. Deshacer una venta ya avisada manda la corrección.
+- Interés (`bot/interes.ts`): el cron relee las charlas quietas hace 20 min y anota `interesado` o `negociando`. Nunca baja: una señal ya mandada no se retira.
+- Señales (`senales.ts`, `senales-etapa.ts`): cada chat sale una vez por etapa (`fg_senales`) hacia `APEX_SENALES_URL` con `APEX_SENALES_CLAVE`. El teléfono viaja sólo como SHA-256; nunca sumar nombre ni texto de la charla. La de compra espera 2 min por si la deshacen. Sin la clave se anotan y no salen.
 - Autor de commits: `157671390+manu-180@users.noreply.github.com`.
 
 ## Comandos

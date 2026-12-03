@@ -4,7 +4,10 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { detalleError } from '@/lib/evolution';
 import { repararMedia, type FilaColgada } from '@/lib/media';
 import { refrescarEstado } from '@/lib/vinculacion';
+import { mandarSenales } from '@/lib/senales';
+import { leerInteres } from './interes';
 import { avisarLeadsAtrasados, seguirLeads } from './leads';
+import { avisarVentasAtrasadas } from './ventas';
 import { procesarChat } from './turno';
 
 const TOPE_POR_CORRIDA = 5;
@@ -43,11 +46,22 @@ async function repararColgadas(): Promise<void> {
   await Promise.allSettled(((data ?? []) as FilaColgada[]).map(repararMedia));
 }
 
+// Ventas, lectura de interés y señales no mandan nada al cliente: corren aunque el bot esté
+// en sólo escuchar, y una falla de una no frena a las otras.
+async function cerrarLaVuelta(): Promise<void> {
+  await avisarVentasAtrasadas();
+  await leerInteres().catch((error) => console.error('[cron] falló la lectura de interés', detalleError(error)));
+  await mandarSenales().catch((error) => console.error('[cron] fallaron las señales', detalleError(error)));
+}
+
 export async function correrCron(inicioMs: number): Promise<number> {
   // Primero el estado, para que los turnos de abajo vean si hay WhatsApp.
   await refrescarEstado().catch((error) => console.error('[cron] no pude refrescar el estado', detalleError(error)));
   await repararColgadas();
-  if (SOLO_ESCUCHAR) return 0;
+  if (SOLO_ESCUCHAR) {
+    await cerrarLaVuelta();
+    return 0;
+  }
   await avisarDemorados();
 
   const { data, error } = await supabaseAdmin()
@@ -67,5 +81,6 @@ export async function correrCron(inicioMs: number): Promise<number> {
   // Después de los turnos: el aviso dice si el bot tomó la charla.
   await avisarLeadsAtrasados();
   await seguirLeads().catch((error) => console.error('[cron] falló el seguimiento', detalleError(error)));
+  await cerrarLaVuelta();
   return resultados.length;
 }

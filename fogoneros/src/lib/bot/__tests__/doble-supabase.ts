@@ -73,9 +73,13 @@ class Consulta {
     this.filtros.push((f) => f[col] != null && String(f[col]) < valor);
     return this;
   }
+  not(col: string, _operador: 'is', valor: unknown) {
+    this.filtros.push((f) => !compatible(f[col], valor));
+    return this;
+  }
   or(expresion: string) {
-    const partes = expresion.split(',').map((p) => /^(\w+)\.eq\."(.*)"$/.exec(p)!);
-    this.filtros.push((f) => partes.some((m) => f[m[1]] === m[2]));
+    const partes = expresion.split(',').map((p) => /^(\w+)\.(eq|gte)\."?(.*?)"?$/.exec(p)!);
+    this.filtros.push((f) => partes.some((m) => (m[2] === 'eq' ? f[m[1]] === m[3] : f[m[1]] != null && String(f[m[1]]) >= m[3])));
     return this;
   }
   order(col: string, op?: { ascending?: boolean }) {
@@ -171,6 +175,10 @@ export function crearDoble() {
         aviso_lead_at: null,
         etiqueta: null,
         seguimientos: 0,
+        venta_at: null,
+        venta_aviso_at: null,
+        venta_monto: null,
+        venta_por: null,
       },
       fg_mensajes: {
         wa_id: null,

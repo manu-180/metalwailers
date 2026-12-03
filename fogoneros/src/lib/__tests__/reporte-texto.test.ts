@@ -17,13 +17,19 @@ describe('ventanaDelDia', () => {
 
 describe('armarReporte', () => {
   it('arma el resumen con un emoji por dato', () => {
-    expect(armarReporte('Martes, 2 de diciembre', { contactosNuevos: 17, deLaCampana: 14, respuestasDelBot: 71, charlasDeClaudia: 9 })).toBe(
+    expect(armarReporte('Martes, 2 de diciembre', { contactosNuevos: 17, deLaCampana: 14, respuestasDelBot: 71, charlasDeClaudia: 9, ventas: 0, ventasMonto: 0 })).toBe(
       '🔥 *Resumen del día de Fogoneros MW*\n📅 Martes, 2 de diciembre\n\n👤 17 contactos nuevos\n📣 14 vinieron de la campaña\n🤖 71 respuestas del bot\n🙋‍♀️ Claudia atendió 9 charlas\n\nhttps://app.metalwailers.com',
     );
   });
 
+  it('las ventas del día van primero, con el monto si se cargó', () => {
+    const base = { contactosNuevos: 3, deLaCampana: 2, respuestasDelBot: 9, charlasDeClaudia: 1 };
+    expect(armarReporte('Jueves', { ...base, ventas: 2, ventasMonto: 370000 })).toContain('\n\n💰 2 ventas por $ 370.000\n👤 3 contactos nuevos');
+    expect(armarReporte('Jueves', { ...base, ventas: 1, ventasMonto: 0 })).toContain('💰 1 venta\n');
+  });
+
   it('un día sin contactos no muestra la línea de la campaña', () => {
-    const texto = armarReporte('Lunes, 1 de diciembre', { contactosNuevos: 0, deLaCampana: 0, respuestasDelBot: 1, charlasDeClaudia: 1 });
+    const texto = armarReporte('Lunes, 1 de diciembre', { contactosNuevos: 0, deLaCampana: 0, respuestasDelBot: 1, charlasDeClaudia: 1, ventas: 0, ventasMonto: 0 });
     expect(texto).toContain('👤 No entraron contactos nuevos');
     expect(texto).not.toContain('📣');
     expect(texto).toContain('🤖 1 respuesta del bot');

@@ -7,7 +7,7 @@ import type { Chat, Config, Etiqueta } from '@/lib/tipos';
 import { delayHumano, primerNombre } from './salida';
 
 const ZONA = 'America/Argentina/Buenos_Aires';
-const PANEL_URL = 'https://app.metalwailers.com';
+export const PANEL_URL = 'https://app.metalwailers.com';
 
 const MIN = 60 * 1000;
 const HORA = 60 * MIN;
@@ -55,7 +55,7 @@ export function estadoDelBot(chat: Pick<Chat, 'bot_activo' | 'atencion_motivo'>,
 // sin puntos: cualquier punto, también los de ancho completo, deja armar un dominio.
 const NO_PERMITIDO = /[^\p{L}\p{M}\p{N} ,:;()?!$%'’-]+/gu;
 
-function enLinea(texto: string | null | undefined, max: number): string | null {
+export function enLinea(texto: string | null | undefined, max: number): string | null {
   const limpio = (texto ?? '')
     .normalize('NFKC')
     .replace(NO_PERMITIDO, ' ')
@@ -78,7 +78,7 @@ export function armarAviso(chat: Pick<Chat, 'id' | 'nombre' | 'telefono' | 'orig
   return `${titulo}\n${quien}\n\n${lineaBot}\n\n${PANEL_URL}/chats/${chat.id}`;
 }
 
-function numerosDe(variable: string | undefined): string[] {
+export function numerosDe(variable: string | undefined): string[] {
   return (variable ?? '')
     .split(',')
     .map((n) => n.replace(/\D/g, ''))

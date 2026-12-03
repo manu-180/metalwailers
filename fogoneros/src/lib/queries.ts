@@ -8,14 +8,14 @@ export const POR_PAGINA_CHATS = 50;
 export const POR_PAGINA_MENSAJES = 60;
 const VIDA_URL_SEGUNDOS = 900;
 
-const COL_CHAT = 'id,telefono,nombre,bot_activo,atencion,atencion_motivo,no_leidos,ultimo_at,ultimo_preview,ultimo_autor,etiqueta';
+const COL_CHAT = 'id,telefono,nombre,bot_activo,atencion,atencion_motivo,no_leidos,ultimo_at,ultimo_preview,ultimo_autor,etiqueta,origen,interes,interes_motivo,venta_at,venta_monto,venta_por';
 const COL_MENSAJE = 'id,chat_id,autor,tipo,texto,transcripcion,media_path,media_mime,media_nombre,estado,creado';
 const COL_NOTA = 'id,mensaje_id,chat_id,respuesta,por_que,como,activa,autor,creado';
 const COL_CONFIG = 'id,bot_activo,saludo,audio_path,audio_mime,audio_nombre,wa_estado,wa_numero';
 
 export type ChatVista = Pick<
   Chat,
-  'id' | 'telefono' | 'nombre' | 'bot_activo' | 'atencion' | 'atencion_motivo' | 'no_leidos' | 'ultimo_at' | 'ultimo_preview' | 'ultimo_autor' | 'etiqueta'
+  'id' | 'telefono' | 'nombre' | 'bot_activo' | 'atencion' | 'atencion_motivo' | 'no_leidos' | 'ultimo_at' | 'ultimo_preview' | 'ultimo_autor' | 'etiqueta' | 'origen' | 'interes' | 'interes_motivo' | 'venta_at' | 'venta_monto' | 'venta_por'
 >;
 export type MensajeVista = Pick<
   Mensaje,

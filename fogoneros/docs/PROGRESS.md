@@ -1,5 +1,9 @@
 # Progreso
 
+## 2026-12-03: ventas, interés y señales para la campaña
+
+Botón "Marcar venta" en el chat (monto opcional, Deshacer), banda de venta concretada, ventas en Inicio y en el reporte, y aviso a Santi por WhatsApp. El bot relee cada charla y anota qué tan cerca está de comprar. Todo sale como señal hacia APEX (`/api/agencia/senales`), que arma los públicos de compradores en la cuenta publicitaria. Se guarda el id del anuncio que abrió el chat (`anuncio_id`). Sin verificar: que el gateway entregue `externalAdReply.sourceId` en un chat real de anuncio.
+
 ## 2026-12-03: aviso a Clau y plan de catálogo
 
 Cada vez que el bot le pasa una charla a Claudia (reclamo, quiere pagar, algo que no sabe), a ella le llega un WhatsApp desde `insights-bot` (`AVISOS_CLAUDIA_A` en Vercel). Plan siguiente: que el bot mande los medios y el link de compra de cada producto, en `docs/plan-catalogo-bot.md`. La tienda tiene clave REST de WooCommerce en envkit.

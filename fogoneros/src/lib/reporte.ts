@@ -6,12 +6,14 @@ import { armarReporte, ventanaDelDia, type DatosDelDia } from './reporte-texto';
 
 export async function datosDelDia(desde: string, hasta: string): Promise<DatosDelDia> {
   const db = supabaseAdmin();
-  const [chatsR, mensajesR, configR] = await Promise.all([
+  const [chatsR, mensajesR, configR, ventasR] = await Promise.all([
     db.from('fg_chats').select('id, origen, telefono').gte('creado', desde).lt('creado', hasta),
     db.from('fg_mensajes').select('chat_id, autor, estado').gte('creado', desde).lt('creado', hasta).limit(10000),
     db.from('fg_config').select('wa_numero').eq('id', 1).maybeSingle(),
+    db.from('fg_chats').select('venta_monto').gte('venta_at', desde).lt('venta_at', hasta),
   ]);
   if (chatsR.error) throw new Error(`No pude leer los chats del día: ${chatsR.error.code}`);
+  if (ventasR.error) throw new Error(`No pude leer las ventas del día: ${ventasR.error.code}`);
   if (mensajesR.error) throw new Error(`No pude leer los mensajes del día: ${mensajesR.error.code}`);
 
   const propio = (configR.data as { wa_numero: string | null } | null)?.wa_numero?.replace(/\D/g, '');
@@ -26,6 +28,8 @@ export async function datosDelDia(desde: string, hasta: string): Promise<DatosDe
     deLaCampana: nuevos.filter((c) => c.origen).length,
     respuestasDelBot: mensajes.filter((m) => m.autor === 'bot' && m.estado === 'ok').length,
     charlasDeClaudia: new Set(mensajes.filter((m) => m.autor === 'humano').map((m) => m.chat_id)).size,
+    ventas: ventasR.data?.length ?? 0,
+    ventasMonto: (ventasR.data ?? []).reduce((s, v) => s + Number((v as { venta_monto: number | null }).venta_monto ?? 0), 0),
   };
 }
 

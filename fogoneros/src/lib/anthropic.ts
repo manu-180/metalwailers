@@ -42,6 +42,9 @@ type Pedido = {
   system: Anthropic.Beta.BetaTextBlockParam[];
   messages: Anthropic.Beta.BetaMessageParam[];
   tools: Anthropic.Beta.BetaTool[];
+  // Sólo para lecturas internas (nunca el turno que le contesta al cliente): obliga a usar
+  // esa herramienta. Sin effort, que con una herramienta forzada no aplica.
+  forzar?: string;
 };
 
 export function modeloDelBot(): string {
@@ -54,8 +57,16 @@ export function conRespaldoDelServidor(modelo: string): boolean {
   return !modelo.startsWith('claude-haiku');
 }
 
-function llamar(apiKey: string, pedido: Pedido) {
+function llamar(apiKey: string, { forzar, ...pedido }: Pedido) {
   const modelo = modeloDelBot();
+  if (forzar) {
+    return cliente(apiKey).beta.messages.create({
+      model: modelo,
+      max_tokens: 400,
+      tool_choice: { type: 'tool', name: forzar },
+      ...pedido,
+    });
+  }
   return cliente(apiKey).beta.messages.create({
     model: modelo,
     max_tokens: MAX_TOKENS,

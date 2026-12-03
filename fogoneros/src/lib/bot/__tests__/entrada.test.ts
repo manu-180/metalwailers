@@ -30,6 +30,8 @@ function entrante(over: Partial<MensajeEntrante> = {}): MensajeEntrante {
     nombreArchivo: null,
     tamano: null,
     origen: null,
+    anuncioId: null,
+    ctwaClid: null,
     atrasado: false,
     crudo: {},
     ...over,
