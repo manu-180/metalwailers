@@ -36,7 +36,7 @@ describe('armarAviso', () => {
 
   it('arma el aviso de un lead de la campaña con el bot respondiendo', () => {
     expect(armarAviso(chat, { estado: 'respondiendo' })).toBe(
-      '👤 *Contacto nuevo desde la campaña de MW* 🍻\nAriel Maudet\n+54 9 11 6617-1756\n\n🤖 El bot ya tomó la charla y le está respondiendo\n\nhttps://app.metalwailers.com/chats/abc',
+      '👤 *Contacto nuevo desde la campaña del Supermanu* 🍻\nAriel Maudet\n+54 9 11 6617-1756\n\n🤖 El bot ya tomó la charla y le está respondiendo\n\nhttps://app.metalwailers.com/chats/abc',
     );
   });
 
