@@ -2,6 +2,7 @@ import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { enviarMediaDelBot, enviarTextoDelBot } from '@/lib/enviar';
 import { BUCKET, type Chat } from '@/lib/tipos';
+import { LINKS_DE_COMPRA } from './modo';
 
 const VIDA_URL_SEGUNDOS = 15 * 60;
 const DELAY_MEDIA_MS = 1200;
@@ -53,6 +54,7 @@ export async function mandarProducto(
   producto: Producto | undefined,
   antesDeCadaEnvio: () => Promise<void>,
   maximo = Infinity,
+  conLink = LINKS_DE_COMPRA,
 ): Promise<ResultadoProducto> {
   if (!producto || producto.medios.length === 0) return 'desconocido';
   if (!(await reclamar(chat.id, producto.clave))) return 'ya_enviado';
@@ -69,7 +71,7 @@ export async function mandarProducto(
     if (!envio.ok) return 'fallo';
     primero = false;
   }
-  if (producto.link) {
+  if (conLink && producto.link) {
     await antesDeCadaEnvio();
     const texto = `Lo podés comprar directo acá: ${producto.link}`;
     const envio = await enviarTextoDelBot(chat, texto, DELAY_MEDIA_MS);
