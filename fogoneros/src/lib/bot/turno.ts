@@ -11,6 +11,7 @@ import { armarSystem, bloqueTurno, FRASE_DE_PASE, FRASE_DE_TOPE, herramientas } 
 import { cargarCatalogo, mandarProducto, type Producto } from './catalogo';
 import { avisarAClaudiaPorWhatsApp } from './leads';
 import { interpretarRespuesta } from './respuesta';
+import { conTextoSiFalta } from './completar';
 import { armarSaludo, delayHumano } from './salida';
 
 const DEBOUNCE_MS = 7000;
@@ -98,6 +99,12 @@ async function marcarAtencion(chatId: string, motivo: string): Promise<void> {
 async function pasarAClaudia(chatId: string, motivo: string): Promise<void> {
   const chat = await avisarAClaudia(chatId, { atencion: true, atencion_motivo: motivo, bot_activo: false });
   if (chat) await avisarAClaudiaPorWhatsApp(chat, motivo);
+}
+
+// El bot sigue prendido: si la persona vuelve a escribir, la atiende igual.
+async function marcarPerdido(chatId: string, motivo: string): Promise<void> {
+  const ahora = new Date().toISOString();
+  await actualizarChat(chatId, { etiqueta: 'descartado', etiqueta_at: ahora, perdido_motivo: motivo.slice(0, 200), perdido_at: ahora });
 }
 
 async function marcarAtendido(chatId: string, hasta: string): Promise<void> {
@@ -215,7 +222,7 @@ async function primerContacto(config: Config, chat: Chat): Promise<Saludo | null
   return { texto, audioMandado };
 }
 
-async function cargarConversacion(chatId: string) {
+export async function cargarConversacion(chatId: string) {
   const db = supabaseAdmin();
   const [mensajes, contexto, notas] = await Promise.all([
     db.from('fg_mensajes').select('*').eq('chat_id', chatId).order('creado', { ascending: false }).limit(LIMITE_HISTORIAL),
@@ -296,7 +303,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
   const enviados = (chat.productos_enviados ?? []).map((c) => catalogo.find((p) => p.clave === c)?.nombre ?? c);
 
   await anotarTurno(chat.id);
-  const respuesta = await pedirRespuesta({
+  const pedido = {
     system: [
       ...armarSystem(contexto, notas),
       bloqueTurno({
@@ -309,8 +316,9 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
     ],
     messages: historial,
     tools: herramientas(catalogo),
-  });
-  const { partes, pasarMotivo, productos, fallo } = interpretarRespuesta(respuesta);
+  };
+  const respuesta = await pedirRespuesta(pedido);
+  const { partes, pasarMotivo, productos, perdidoMotivo, fallo } = await conTextoSiFalta(pedido, respuesta, interpretarRespuesta(respuesta));
 
   await exigirQueSiga(chat.id);
   exigirPlazo(turno);
@@ -330,6 +338,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
   // Antes del primer envío: si la función muere a mitad de las partes, un reintento
   // repetiría lo que ya salió, y duplicar es peor que dejar una parte sin mandar.
   await marcarAtendido(chat.id, corte);
+  if (perdidoMotivo && !pasarMotivo) await marcarPerdido(chat.id, perdidoMotivo);
 
   if (productos.length > 0) {
     for (const parte of partes) await enviarSiSigue(chat, parte);
@@ -343,7 +352,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
 }
 
 // Sin catálogo el bot sigue andando como antes: sólo pierde la herramienta de fotos.
-async function cargarCatalogoSinRomper(chatId: string): Promise<Producto[]> {
+export async function cargarCatalogoSinRomper(chatId: string): Promise<Producto[]> {
   try {
     return await cargarCatalogo();
   } catch (error) {

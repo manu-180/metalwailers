@@ -96,8 +96,49 @@ function guia() {
 </main></body></html>`;
 }
 
+// Accesorios: la web los vende "a consultar según medida" y la lista de Clau no trae su
+// precio, así que el flyer no lleva monto: muestra las medidas y lo que lo hace bueno.
+const accesorios = [
+  { clave: 'fundas', linea: 'Funda impermeable', sub: 'A medida de tu fogonero', medidasEtq: 'Para fogoneros de', medidas: ['60', '80', '100', '120'], unidad: 'cm', inc: ['Capa externa 100% impermeable', 'Capa interna de malla reforzada', 'Lona pesada de doble capa', 'Lo cuida de la lluvia, el polvo y la humedad'], pos: '50% 50%' },
+  { clave: 'tapa-mesa', linea: 'Tapa mesa', sub: 'Tapa tu fogonero y lo convierte en mesa', medidasEtq: 'Para fogoneros de', medidas: ['60', '80', '100', '120'], unidad: 'cm', inc: ['Doble uso: protege y suma una mesa', 'Tapa mixta de madera y hierro', 'Apoya firme sobre el aro del fogonero'], pos: '50% 46%' },
+  { clave: 'discos', linea: 'Disco de hierro', sub: 'Con patas desmontables', medidasEtq: 'Diámetros', medidas: ['32', '40', '50', '55'], unidad: 'cm', inc: ['Para fuego directo, brasas u hornalla', 'Patas que se sacan para guardarlo', 'Tapa opcional', 'Hierro grueso y soldaduras reforzadas'], pos: '50% 55%' },
+  { clave: 'extensiones', linea: 'Extensiones de patas', sub: 'Tu fogonero a la altura de la mesa', medidasEtq: 'Largos', medidas: ['20', '30', '40'], unidad: 'cm', inc: ['20 cm: parrilla a 60 cm del piso', '30 cm: parrilla a 70 cm del piso', '40 cm: parrilla a 80 cm del piso', 'Encastran en las patas de cualquier MW'], pos: '50% 62%' },
+  { clave: 'sartenes', linea: 'Sartenes de hierro', sub: 'Para cocinar arriba del fogonero', medidasEtq: 'Tamaños', medidas: ['Provoletera', 'Mediana', 'Grande'], unidad: '', inc: ['Hierro fundido artesanal', 'Van sobre la parrilla o la plancha', 'Sueltas o el combo de las tres'], pos: '50% 64%' },
+];
+
+function accesorio(x) {
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Manrope:wght@400;500;600;700;800&display=block" rel="stylesheet">
+<style>${css}</style></head><body class="acc ${x.clave}">
+<main class="flyer">
+  <section class="escena">
+    <img class="fondo" src="rec/acc-${x.clave}.jpg" style="object-position:${x.pos}">
+    <header class="cabecera">
+      <div class="marca"><img class="logo" src="rec/logo-alfa.png"></div>
+      <div class="sello"><b>Fábrica</b><span>propia en Benavídez</span></div>
+    </header>
+    <div class="titulo">
+      <p class="tipo">Accesorio Fogoneros MW</p>
+      <p class="linea">${x.linea}</p>
+      <p class="medida">${x.sub}</p>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="precio">
+      <p class="etq">${x.medidasEtq}</p>
+      <div class="chips">${x.medidas.map((m) => `<span${m.length > 3 ? ' class="txt"' : ''}><b>${m}</b>${x.unidad ? `<i>${x.unidad}</i>` : ''}</span>`).join('')}</div>
+      <p class="mp">El precio depende de la medida: consultanos</p>
+    </div>
+    <ul class="incluye">${x.inc.map((i) => `<li>${i}</li>`).join('')}</ul>
+    <footer class="pie">
+      <span>Envíos a todo el país</span><span>Showroom en Benavídez</span><span class="wa">11 7107-0390</span>
+    </footer>
+  </section>
+</main></body></html>`;
+}
+
 fs.mkdirSync(path.join(DIR, 'out'), { recursive: true });
-const trabajos = [...productos.map((x) => [x.clave, html(x)]), ['guia-medidas', guia()]].filter(([c]) => !solo || c === solo);
+const trabajos = [...productos.map((x) => [x.clave, html(x)]), ['guia-medidas', guia()], ...accesorios.map((x) => [x.clave, accesorio(x)])].filter(([c]) => !solo || c === solo);
 for (const [clave, contenido] of trabajos) {
   const archivo = path.join(DIR, `_${clave}.html`);
   fs.writeFileSync(archivo, contenido);

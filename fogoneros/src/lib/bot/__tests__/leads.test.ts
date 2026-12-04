@@ -5,12 +5,16 @@ const h = vi.hoisted(() => ({
   doble: null as unknown,
   enviarAviso: vi.fn(),
   enviarTextoDelBot: vi.fn(),
+  escribirSeguimiento: vi.fn(),
+  mandarProducto: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: () => h.doble }));
 vi.mock('@/lib/bot/modo', () => ({ SOLO_ESCUCHAR: false }));
 vi.mock('@/lib/evolution', () => ({ enviarAviso: h.enviarAviso, detalleError: (e: unknown) => ({ e }) }));
 vi.mock('@/lib/enviar', () => ({ enviarTextoDelBot: h.enviarTextoDelBot }));
+vi.mock('../seguimiento', () => ({ escribirSeguimiento: h.escribirSeguimiento }));
+vi.mock('../catalogo', () => ({ mandarProducto: h.mandarProducto }));
 
 import { armarAviso, armarAvisoClaudia, avisarLead, avisarLeadsAtrasados, queSeguimiento, seguirLeads, telefonoLegible, textoSeguimiento } from '../leads';
 
@@ -27,6 +31,8 @@ beforeEach(() => {
   vi.stubEnv('AVISOS_LEADS_A', '5491162913437, 5491134272488');
   h.enviarAviso.mockResolvedValue(undefined);
   h.enviarTextoDelBot.mockResolvedValue({ ok: true, id: 'x' });
+  h.escribirSeguimiento.mockResolvedValue(null);
+  h.mandarProducto.mockResolvedValue('enviado');
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -142,6 +148,13 @@ describe('queSeguimiento', () => {
     expect(queSeguimiento({ ...base, ultimo_at: viejo, ultimo_autor: 'cliente' }, TARDE)).toBeNull();
     expect(queSeguimiento({ ...base, ultimo_at: viejo, etiqueta: 'vendido' }, TARDE)).toBeNull();
     expect(queSeguimiento({ ...base, ultimo_at: viejo, origen: null }, TARDE)).toBeNull();
+    expect(queSeguimiento({ ...base, ultimo_at: viejo, etiqueta: 'descartado' }, TARDE)).toBeNull();
+  });
+
+  it('sigue también a los que llegaron por la web o mostraron interés', () => {
+    const viejo = hace(30 * HORA, TARDE.getTime());
+    expect(queSeguimiento({ ...base, ultimo_at: viejo, origen: null, desde_web: true }, TARDE)).toBe('mandar');
+    expect(queSeguimiento({ ...base, ultimo_at: viejo, origen: null, interes: 'interesado' }, TARDE)).toBe('mandar');
   });
 
   it('después del tercero sin respuesta lo da por perdido', () => {
@@ -156,6 +169,30 @@ describe('seguirLeads', () => {
     expect(await seguirLeads(TARDE)).toBe(1);
     expect(h.enviarTextoDelBot.mock.calls[0][1]).toBe(textoSeguimiento(0, 'Rolando'));
     expect(d.tablas.fg_chats[0].seguimientos).toBe(1);
+  });
+
+  it('con el bot prendido manda lo que escribió el modelo y las fotos que eligió', async () => {
+    const producto = { clave: 'asados', nombre: 'Asados', link: null, medios: [] };
+    h.escribirSeguimiento.mockResolvedValue({ partes: ['Rolando, te paso unos asados hechos con el Full 80'], producto });
+    d.chat({ origen: 'instagram', nombre: 'Rolando', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
+    expect(await seguirLeads(TARDE)).toBe(1);
+    expect(h.enviarTextoDelBot.mock.calls[0][1]).toBe('Rolando, te paso unos asados hechos con el Full 80');
+    expect(h.mandarProducto.mock.calls[0][1]).toBe(producto);
+  });
+
+  it('si el modelo decide no escribir, no manda nada pero cuenta el seguimiento', async () => {
+    h.escribirSeguimiento.mockResolvedValue('silencio');
+    d.chat({ origen: 'instagram', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
+    await seguirLeads(TARDE);
+    expect(h.enviarTextoDelBot).not.toHaveBeenCalled();
+    expect(d.tablas.fg_chats[0].seguimientos).toBe(1);
+  });
+
+  it('si el modelo falla sale el texto fijo', async () => {
+    h.escribirSeguimiento.mockRejectedValue(new Error('caído'));
+    d.chat({ origen: 'instagram', nombre: 'Rolando', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
+    await seguirLeads(TARDE);
+    expect(h.enviarTextoDelBot.mock.calls[0][1]).toBe(textoSeguimiento(0, 'Rolando'));
   });
 
   it('marca no responde al final', async () => {

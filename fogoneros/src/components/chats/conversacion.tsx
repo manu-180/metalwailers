@@ -49,7 +49,7 @@ import { Burbuja, type MensajeLocal } from "./burbuja";
 import { ProveedorEnsenar } from "./ensenar";
 import { COLOR_ETIQUETA } from "./etiqueta";
 import { useChats } from "./marco";
-import { BandaVenta, BotonVenta, DialogoVenta } from "./venta";
+import { BandaVenta, BotonVenta, DialogoVenta, TarjetaPerdido } from "./venta";
 
 function unir(base: MensajeLocal[], nuevos: MensajeVista[]) {
   const mapa = new Map(base.map((m) => [m.id, m]));
@@ -476,7 +476,7 @@ function Encabezado({
         <div className="min-w-0 flex-1 pl-1">
           <h1 className="text-3xl font-bold">{nombre}</h1>
           {telefono && telefono !== nombre && (
-            <p className="text-base text-tinta-2">{telefono}</p>
+            <p className="text-base whitespace-nowrap text-tinta-2">{telefono}</p>
           )}
           {chat.desde_web && !chat.origen && (
             <p className="text-base text-tinta-2">Llegó desde la web</p>
@@ -500,6 +500,7 @@ function Encabezado({
             </p>
           )}
         </div>
+        {!chat.venta_at && <BotonVenta onClick={onVenta} />}
         {telefono && (
           <button
             type="button"
@@ -523,6 +524,7 @@ function Encabezado({
       )}
 
       <BandaVenta chat={chat} onCorregir={onVenta} />
+      <TarjetaPerdido chat={chat} onRecuperar={() => onEtiqueta(null)} />
 
       {!chat.venta_at && (
         <div
@@ -530,7 +532,6 @@ function Encabezado({
           aria-label="Etiqueta de la charla"
           className="flex gap-2 overflow-x-auto border-t border-linea/70 px-4 py-2 [scrollbar-width:none]"
         >
-          <BotonVenta onClick={onVenta} />
           {ETIQUETAS.filter((e) => e.valor !== "vendido").map((e) => {
             const puesta = chat.etiqueta === e.valor;
             return (

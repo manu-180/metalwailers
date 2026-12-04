@@ -11,16 +11,18 @@ export type RespuestaInterpretada = {
   partes: string[];
   pasarMotivo: string | null;
   productos: string[];
+  perdidoMotivo: string | null;
   fallo: 'rechazo' | 'cortada' | null;
 };
 
 const MOTIVO_POR_DEFECTO = 'El asistente pidió que siga Claudia';
+const MOTIVO_PERDIDO = 'Dijo que no le interesa';
 const MOTIVO_TEXTO_INVALIDO = 'El asistente escribió algo que no se podía mandar';
 
-function motivoDe(input: unknown): string {
+function motivoDe(input: unknown, porDefecto = MOTIVO_POR_DEFECTO): string {
   const motivo = (input as { motivo?: unknown } | null)?.motivo;
   const limpio = typeof motivo === 'string' ? motivo.trim().slice(0, 300) : '';
-  return limpio || MOTIVO_POR_DEFECTO;
+  return limpio || porDefecto;
 }
 
 const MAX_PRODUCTOS_POR_TURNO = 2;
@@ -34,9 +36,9 @@ function productosDe(content: BloqueRespuesta[]): string[] {
 }
 
 export function interpretarRespuesta(respuesta: RespuestaModelo): RespuestaInterpretada {
-  if (respuesta.stop_reason === 'refusal') return { partes: [], pasarMotivo: null, productos: [], fallo: 'rechazo' };
+  if (respuesta.stop_reason === 'refusal') return { partes: [], pasarMotivo: null, productos: [], perdidoMotivo: null, fallo: 'rechazo' };
   if (respuesta.stop_reason === 'max_tokens' || respuesta.stop_reason === 'model_context_window_exceeded') {
-    return { partes: [], pasarMotivo: null, productos: [], fallo: 'cortada' };
+    return { partes: [], pasarMotivo: null, productos: [], perdidoMotivo: null, fallo: 'cortada' };
   }
 
   const texto = respuesta.content
@@ -46,10 +48,12 @@ export function interpretarRespuesta(respuesta: RespuestaModelo): RespuestaInter
   const pasar = respuesta.content.find((b) => b.type === 'tool_use' && b.name === 'pasar_a_claudia');
 
   const productos = productosDe(respuesta.content);
+  const perdido = respuesta.content.find((b) => b.type === 'tool_use' && b.name === 'marcar_perdido');
+  const perdidoMotivo = perdido ? motivoDe(perdido.input, MOTIVO_PERDIDO) : null;
 
   const partes = limpiarSalida(texto);
-  if (pasar) return { partes, pasarMotivo: motivoDe(pasar.input), productos, fallo: null };
+  if (pasar) return { partes, pasarMotivo: motivoDe(pasar.input), productos, perdidoMotivo, fallo: null };
   // Texto que el filtro dejó en nada no es silencio: la persona quedaría sin respuesta sin que nadie se entere.
-  const perdido = partes.length === 0 && productos.length === 0 && texto.trim() !== '' && !esSilencio(texto);
-  return { partes, pasarMotivo: perdido ? MOTIVO_TEXTO_INVALIDO : null, productos, fallo: null };
+  const invalido = partes.length === 0 && productos.length === 0 && texto.trim() !== '' && !esSilencio(texto);
+  return { partes, pasarMotivo: invalido ? MOTIVO_TEXTO_INVALIDO : null, productos, perdidoMotivo, fallo: null };
 }

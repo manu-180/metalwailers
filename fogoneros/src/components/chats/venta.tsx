@@ -18,11 +18,54 @@ export function BotonVenta({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-exito pr-4 pl-3 font-bold whitespace-nowrap text-fondo transition-[transform,filter] duration-150 ease-salida hover:brightness-110 active:scale-[0.97]"
+      aria-label="Marcar como vendido"
+      className="boton-vendido inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-exito pr-4 pl-2 font-bold whitespace-nowrap text-fondo transition-[transform,filter] duration-150 ease-salida hover:brightness-110 active:scale-[0.96] md:pr-5"
     >
-      <IconoTilde tam={20} strokeWidth={2.4} />
-      Marcar venta
+      <span className="grid size-8 place-items-center rounded-full bg-fondo/15">
+        <IconoTilde tam={20} strokeWidth={2.6} />
+      </span>
+      Vendido
     </button>
+  );
+}
+
+type PropsPerdido = {
+  chat: Pick<
+    ChatVista,
+    "etiqueta" | "venta_at" | "perdido_motivo" | "perdido_at"
+  >;
+  onRecuperar: () => void;
+};
+
+// Lo marca el bot cuando la persona dice que no; Claudia lo saca con un toque si se equivocó.
+export function TarjetaPerdido({ chat, onRecuperar }: PropsPerdido) {
+  if (chat.etiqueta !== "descartado" || chat.venta_at) return null;
+  return (
+    <div className="tarjeta-perdido flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-linea/70 px-4 py-2.5">
+      <p className="flex min-w-0 flex-1 basis-56 items-start gap-3 leading-snug">
+        <span
+          aria-hidden="true"
+          className="mt-[0.45em] size-2.5 shrink-0 rounded-full bg-tinta-2/50 ring-4 ring-tinta-2/10"
+        />
+        <span className="min-w-0">
+          <span className="font-semibold text-tinta-2">Venta perdida</span>
+          {chat.perdido_motivo && (
+            <span className="block text-tinta">{chat.perdido_motivo}</span>
+          )}
+          {chat.perdido_at && (
+            <span
+              suppressHydrationWarning
+              className="block text-base text-tinta-2"
+            >
+              Lo marcó el bot · {fechaConHora(chat.perdido_at)}
+            </span>
+          )}
+        </span>
+      </p>
+      <Boton variante="secundario" onClick={onRecuperar}>
+        No está perdido
+      </Boton>
+    </div>
   );
 }
 

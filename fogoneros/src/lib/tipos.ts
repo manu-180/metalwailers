@@ -9,7 +9,7 @@ export const ETIQUETAS: { valor: Etiqueta; nombre: string }[] = [
   { valor: 'coordinando', nombre: 'Coordinando entrega' },
   { valor: 'vendido', nombre: 'Vendido' },
   { valor: 'no_responde', nombre: 'No responde' },
-  { valor: 'descartado', nombre: 'Descartado' },
+  { valor: 'descartado', nombre: 'Perdido' },
 ];
 
 export type Interes = 'interesado' | 'negociando';
@@ -76,6 +76,8 @@ export type Chat = {
   venta_monto: number | null;
   venta_por: string | null;
   venta_aviso_at: string | null;
+  perdido_motivo: string | null;
+  perdido_at: string | null;
   productos_enviados?: string[];
   creado: string;
 };
