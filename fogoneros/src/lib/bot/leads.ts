@@ -5,6 +5,7 @@ import { enviarTextoDelBot } from '@/lib/enviar';
 import { detalleError, enviarAviso } from '@/lib/evolution';
 import type { Chat, Config, Etiqueta } from '@/lib/tipos';
 import { delayHumano, primerNombre } from './salida';
+import type { SeguimientoEscrito } from './seguimiento';
 
 const ZONA = 'America/Argentina/Buenos_Aires';
 export const PANEL_URL = 'https://app.metalwailers.com';
@@ -24,7 +25,11 @@ const AVISOS_POR_CORRIDA = 10;
 const ESPERAS_MS = [18 * HORA, 2 * DIA, 4 * DIA];
 const ESPERA_PERDIDO_MS = 3 * DIA;
 const SEGUIMIENTO_VENTANA_MS = 30 * DIA;
-const SEGUIMIENTOS_POR_CORRIDA = 5;
+// El modelo y las fotos llevan ~30 s por chat y el cron muere a los 120 s, después de los
+// turnos pendientes: dos por corrida (24 por hora) y ninguno nuevo pasados 45 s.
+const SEGUIMIENTOS_POR_CORRIDA = 2;
+const PLAZO_SEGUIMIENTOS_MS = 45_000;
+const MEDIOS_EN_SEGUIMIENTO = 3;
 const HORA_DESDE = 10;
 const HORA_HASTA = 20;
 const CLAUDIA_DESDE = 9;
@@ -208,10 +213,17 @@ export function enHorario(ahora: Date): boolean {
   return hora >= HORA_DESDE && hora < HORA_HASTA;
 }
 
-type ParaSeguir = Pick<Chat, 'ultimo_at' | 'ultimo_autor' | 'pendiente' | 'atencion' | 'origen' | 'etiqueta' | 'seguimientos'>;
+type ParaSeguir = Pick<Chat, 'ultimo_at' | 'ultimo_autor' | 'pendiente' | 'atencion' | 'origen' | 'etiqueta' | 'seguimientos'> &
+  Partial<Pick<Chat, 'desde_web' | 'interes'>>;
+
+// Un lead es quien vino de la campaña o de la web, o mostró interés en la charla: así no se
+// le escribe a un proveedor o a un conocido que habla con el número de Fogoneros.
+function esLead(chat: ParaSeguir): boolean {
+  return Boolean(chat.origen || chat.desde_web || chat.interes);
+}
 
 export function queSeguimiento(chat: ParaSeguir, ahora: Date): 'mandar' | 'perdido' | null {
-  if (!chat.origen || chat.pendiente || chat.atencion || !chat.ultimo_at) return null;
+  if (!esLead(chat) || chat.pendiente || chat.atencion || !chat.ultimo_at) return null;
   if (chat.ultimo_autor !== 'bot' && chat.ultimo_autor !== 'humano') return null;
   if (chat.etiqueta && SIN_SEGUIMIENTO.includes(chat.etiqueta)) return null;
 
@@ -233,6 +245,38 @@ async function marcarPerdido(chat: Chat): Promise<void> {
   if (error) console.error('[leads] no pude marcar el perdido', { chatId: chat.id, codigo: error.code });
 }
 
+async function seguimientoConIA(chat: Chat): Promise<SeguimientoEscrito | null> {
+  if (!chat.bot_activo) return null;
+  try {
+    const { escribirSeguimiento } = await import('./seguimiento');
+    return await escribirSeguimiento(chat, chat.seguimientos);
+  } catch (falla) {
+    console.error('[leads] no pude escribir el seguimiento, va el fijo', { chatId: chat.id, ...detalleError(falla) });
+    return null;
+  }
+}
+
+// Con el bot prendido lo escribe el modelo leyendo la charla y puede sumar fotos de algo que
+// no vio; en un chat que tomó Claudia, o si el modelo falla, sale el texto fijo de siempre.
+async function enviarSeguimiento(chat: Chat): Promise<{ ok: boolean }> {
+  const escrito = await seguimientoConIA(chat);
+  if (escrito === 'silencio') return { ok: true };
+  if (!escrito) {
+    const texto = textoSeguimiento(chat.seguimientos, chat.nombre);
+    return enviarTextoDelBot(chat, texto, delayHumano(texto));
+  }
+  for (const parte of escrito.partes) {
+    const envio = await enviarTextoDelBot(chat, parte, delayHumano(parte));
+    if (!envio.ok) return envio;
+  }
+  if (escrito.producto) {
+    const { mandarProducto } = await import('./catalogo');
+    const resultado = await mandarProducto(chat, escrito.producto, async () => {}, MEDIOS_EN_SEGUIMIENTO);
+    if (resultado === 'fallo') return { ok: false };
+  }
+  return { ok: true };
+}
+
 async function mandarSeguimiento(chat: Chat): Promise<boolean> {
   const db = supabaseAdmin();
   const { data, error } = await db
@@ -244,8 +288,7 @@ async function mandarSeguimiento(chat: Chat): Promise<boolean> {
   if (error) throw new Error(`No pude reclamar el seguimiento: ${error.code}`);
   if (!data?.length) return false;
 
-  const texto = textoSeguimiento(chat.seguimientos, chat.nombre);
-  const envio = await enviarTextoDelBot(chat, texto, delayHumano(texto));
+  const envio = await enviarSeguimiento(chat);
   if (!envio.ok) {
     const { error: errorAviso } = await db.from('fg_chats').update({ atencion: true, atencion_motivo: MOTIVO_SEGUIMIENTO_FALLIDO }).eq('id', chat.id);
     if (errorAviso) console.error('[leads] no pude marcar el seguimiento fallido', { chatId: chat.id, codigo: errorAviso.code });
@@ -272,9 +315,10 @@ export async function seguirLeads(ahora = new Date()): Promise<number> {
     .limit(200);
   if (error) throw new Error(`No pude leer los leads para seguir: ${error.code}`);
 
+  const inicio = Date.now();
   let mandados = 0;
   for (const chat of (data ?? []) as Chat[]) {
-    if (mandados >= SEGUIMIENTOS_POR_CORRIDA) break;
+    if (mandados >= SEGUIMIENTOS_POR_CORRIDA || Date.now() - inicio > PLAZO_SEGUIMIENTOS_MS) break;
     const accion = queSeguimiento(chat, ahora);
     if (accion === 'perdido') await marcarPerdido(chat);
     if (accion === 'mandar' && (await mandarSeguimiento(chat))) mandados++;

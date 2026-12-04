@@ -234,6 +234,11 @@ dialog.hoja {
 }
 
 /* La banda de venta entra con un brillo que la recorre una sola vez. */
+.tarjeta-perdido {
+  background: color-mix(in oklab, var(--color-tinta-2) 6%, var(--color-placa));
+  animation: var(--animate-entra);
+}
+
 .banda-venta {
   position: relative;
   overflow: hidden;
@@ -258,6 +263,7 @@ dialog.hoja {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tarjeta-perdido,
   .banda-venta,
   .banda-venta::after {
     animation: none;

@@ -83,3 +83,22 @@ body{font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased
 .ranchada-80 .titulo,.ranchada-100 .titulo{max-width:800px}
 .parrilla-movil .producto{height:700px;bottom:28px;left:52%;-webkit-mask-image:linear-gradient(180deg,#000 82%,transparent 99%)}
 .parrilla-movil .numero{font-size:520px;right:-6px;bottom:-40px}
+
+/* accesorios: foto a sangre, título sobre un velo oscuro arriba */
+.acc .escena{background:#1b1815}
+.acc .escena::after{display:none}
+.acc .escena::before{opacity:1;z-index:1;background:linear-gradient(180deg,#1b1815 0%,#1b1815 37%,rgba(27,24,21,0) 50%,rgba(27,24,21,0) 86%,rgba(18,17,16,.7) 100%)}
+.acc .fondo{position:absolute;left:0;right:0;bottom:0;top:300px;width:100%;height:580px;object-fit:cover}
+.acc .cabecera,.acc .titulo{z-index:2}
+.acc .logo{filter:brightness(0) invert(.94)}
+.acc .sello,.acc .linea{color:#f6efe4}
+.acc .sello span,.acc .medida{color:#dccfbd}
+.acc .titulo{top:176px;max-width:none;right:64px}
+.acc .tipo{font-size:15px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#e8c68e;margin-bottom:14px}
+.acc .linea{font-size:92px;white-space:nowrap}
+.chips{display:flex;gap:8px;margin-top:14px}
+.chips span{display:flex;align-items:baseline;gap:3px;border:1px solid rgba(232,198,142,.28);border-radius:14px;padding:12px 12px 10px}
+.chips b{font-family:"Big Shoulders Display";font-weight:800;font-size:48px;line-height:.9;color:#f2e6d2}
+.chips i{font-style:normal;font-size:16px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a8957c}
+.chips span.txt b{font-size:30px;line-height:1.2}
+.acc .mp{margin-top:18px;font-size:16px;color:#a8957c}
