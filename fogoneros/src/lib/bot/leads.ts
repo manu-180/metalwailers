@@ -27,6 +27,8 @@ const SEGUIMIENTO_VENTANA_MS = 30 * DIA;
 const SEGUIMIENTOS_POR_CORRIDA = 5;
 const HORA_DESDE = 10;
 const HORA_HASTA = 20;
+const CLAUDIA_DESDE = 9;
+const CLAUDIA_HASTA = 18;
 const SIN_SEGUIMIENTO: Etiqueta[] = ['coordinando', 'vendido', 'no_responde', 'descartado'];
 
 export const MOTIVO_SEGUIMIENTO_FALLIDO = 'No salió el mensaje de seguimiento';
@@ -101,7 +103,14 @@ export function armarAvisoClaudia(chat: Pick<Chat, 'id' | 'nombre' | 'telefono'>
   return `🙋‍♀️ *Clau, un cliente necesita tu ayuda*\n👤 ${quien}\n\n📝 ${porQue}\n\n💬 Abrí la charla y respondele desde ahí:\n${PANEL_URL}/chats/${chat.id}`;
 }
 
-export async function avisarAClaudiaPorWhatsApp(chat: Pick<Chat, 'id' | 'nombre' | 'telefono'>, motivo: string | null): Promise<void> {
+// Fuera de su horario Claudia no recibe el WhatsApp: la charla igual queda marcada en el panel.
+export function enHorarioDeClaudia(ahora: Date): boolean {
+  const hora = Number(fHora.format(ahora)) % 24;
+  return hora >= CLAUDIA_DESDE && hora < CLAUDIA_HASTA;
+}
+
+export async function avisarAClaudiaPorWhatsApp(chat: Pick<Chat, 'id' | 'nombre' | 'telefono'>, motivo: string | null, ahora = new Date()): Promise<void> {
+  if (!enHorarioDeClaudia(ahora)) return;
   const destinos = numerosDe(process.env.AVISOS_CLAUDIA_A);
   if (destinos.length === 0) return;
   const texto = armarAvisoClaudia(chat, motivo);
