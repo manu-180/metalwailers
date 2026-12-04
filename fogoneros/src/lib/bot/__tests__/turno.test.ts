@@ -222,6 +222,7 @@ describe('Claudia y el bot apagado', () => {
   });
 
   it('al pasarle la charla le avisa a Claudia por WhatsApp una sola vez', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T15:00:00Z') });
     vi.stubEnv('AVISOS_CLAUDIA_A', '+54 9 11 2192-1813');
     h.enviarAviso.mockResolvedValue(undefined);
     const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z', nombre: 'Ana', telefono: '5491166171756' });
@@ -233,6 +234,20 @@ describe('Claudia y el bot apagado', () => {
     expect(h.enviarAviso.mock.calls[0][1]).toContain('📝 Tiene un reclamo por su pedido');
     expect(h.enviarAviso.mock.calls[0][1]).toContain(`/chats/${chat.id}`);
     vi.unstubAllEnvs();
+    vi.useRealTimers();
+  });
+
+  it('fuera del horario de Claudia (9 a 18) no le avisa pero la charla queda en el panel', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T23:30:00Z') });
+    vi.stubEnv('AVISOS_CLAUDIA_A', '5491121921813');
+    const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
+    d.mensaje(chat.id as string, { texto: 'cuanto sale?' });
+    h.pedirRespuesta.mockResolvedValueOnce(pasar('ya te escribe', 'pide precio'));
+    await procesarChat(chat.id as string);
+    expect(h.enviarAviso).not.toHaveBeenCalled();
+    expect(chat).toMatchObject({ atencion: true, bot_activo: false });
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
   });
 
   it('si Claudia ya tenía la charla no le vuelve a avisar', async () => {
