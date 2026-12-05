@@ -96,6 +96,48 @@ function guia() {
 </main></body></html>`;
 }
 
+// Primer contacto: Santi pidió (04/12) audio, dos flyers y una pregunta. Los "desde" son el
+// Combo Clásico de cada medida y los de ruedas el precio en efectivo: si cambian, van acá.
+const CABEZA = `<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Manrope:wght@400;500;600;700;800&display=block" rel="stylesheet">`;
+
+function bienvenidaPatas() {
+  const ms = [['clasico-60', 60, 6, 295000], ['clasico-80', 80, 10, 436000], ['clasico-100', 100, 15, 565000], ['clasico-120', 120, 25, 760000]];
+  const virtudes = [['3,2', 'mm', 'Chapa gruesa en todo el fogonero'], ['650°', '', 'Pintura de alta temperatura'], ['8', 'mm', 'Parrilla de barrote redondo que no se revira'], ['3', 'años', 'De garantía de fábrica']];
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">${CABEZA}<style>${css}</style></head><body class="bienvenida patas">
+<main class="flyer">
+  <section class="escena">
+    <header class="cabecera"><div class="marca"><img class="logo" src="rec/logo-alfa.png"></div><div class="sello"><b>Fábrica</b><span>propia en Benavídez</span></div></header>
+    <div class="titulo"><p class="tipo">Fogoneros MW</p><p class="linea">Un fogonero<br>para toda la vida</p><p class="medida">Elegí la medida según cuántos comen de la parrilla</p></div>
+    <div class="fila">${ms.map(([c, cm, pe, p]) => `<figure style="--cm:${cm}"><img src="rec/${c}.png"><figcaption><b>${cm}</b><span>cm</span><em>hasta ${pe} personas</em><small>desde ${plata(p)}</small></figcaption></figure>`).join('')}</div>
+  </section>
+  <section class="panel">
+    <div class="virtudes">${virtudes.map(([n, u, t]) => `<div><p><b>${n}</b><i>${u}</i></p><span>${t}</span></div>`).join('')}</div>
+    <footer class="pie"><span>Combos con parrilla, brasero y plancha</span><span>Envíos a todo el país</span><span class="wa">11 7107-0390</span></footer>
+  </section>
+</main></body></html>`;
+}
+
+function bienvenidaRuedas() {
+  const ms = [
+    ['campero-100', 'Campero', '100', 15, 'Ruedas de 55 cm', 'Parrilla a 65 cm', 907000],
+    ['carreton-100', 'Carretón', '100', 15, 'Ruedas de 65 cm', 'Parrilla a 75 cm', 960000],
+    ['carreton-120', 'Carretón', '120', 25, 'Ruedas de 65 cm', 'Parrilla a 75 cm', 1138000],
+  ];
+  const incluye = ['Parrilla de barrote 8 mm', 'Brasero', 'Plancha de hierro', 'Estaca asador 1 m', 'Regalo en cada modelo'];
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">${CABEZA}<style>${css}</style></head><body class="bienvenida ruedas">
+<main class="flyer">
+  <section class="escena">
+    <header class="cabecera"><div class="marca"><img class="logo" src="rec/logo-alfa.png"></div><div class="sello"><b>3 años</b><span>de garantía de fábrica</span></div></header>
+    <div class="titulo"><p class="tipo">Fogoneros MW</p><p class="linea">Sobre ruedas</p><p class="medida">A la altura de la mesa y lo movés por todo el jardín</p></div>
+    <div class="fila">${ms.map(([c, linea, cm, pe, r, alt, p]) => `<figure class="${c}"><div class="img"><img src="rec/${c}.png"></div><figcaption><p class="nom">${linea} <b>${cm}</b></p><em>hasta ${pe} personas</em><span>${r} · ${alt}</span><small>${plata(p)}</small></figcaption></figure>`).join('')}</div>
+  </section>
+  <section class="panel">
+    <div class="trae"><p class="etq">Los tres traen</p><ul>${incluye.map((i) => `<li>${i}</li>`).join('')}</ul></div>
+    <footer class="pie"><span>Precios en efectivo</span><span>Cuotas fijas con Mercado Pago</span><span>Showroom en Benavídez</span><span class="wa">11 7107-0390</span></footer>
+  </section>
+</main></body></html>`;
+}
+
 // Accesorios: la web los vende "a consultar según medida" y la lista de Clau no trae su
 // precio, así que el flyer no lleva monto: muestra las medidas y lo que lo hace bueno.
 const accesorios = [
@@ -138,7 +180,7 @@ function accesorio(x) {
 }
 
 fs.mkdirSync(path.join(DIR, 'out'), { recursive: true });
-const trabajos = [...productos.map((x) => [x.clave, html(x)]), ['guia-medidas', guia()], ...accesorios.map((x) => [x.clave, accesorio(x)])].filter(([c]) => !solo || c === solo);
+const trabajos = [...productos.map((x) => [x.clave, html(x)]), ['guia-medidas', guia()], ['bienvenida-patas', bienvenidaPatas()], ['bienvenida-ruedas', bienvenidaRuedas()], ...accesorios.map((x) => [x.clave, accesorio(x)])].filter(([c]) => !solo || c === solo);
 for (const [clave, contenido] of trabajos) {
   const archivo = path.join(DIR, `_${clave}.html`);
   fs.writeFileSync(archivo, contenido);

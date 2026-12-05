@@ -8,7 +8,7 @@ import { leerAdjunto, leerDelBucket } from '@/lib/media';
 import type { Chat, Config, EntradaContexto, Mensaje, Nota } from '@/lib/tipos';
 import { adjuntosParaCargar, armarHistorial, esPosterior, sinAtender, type Adjunto } from './historial';
 import { armarSystem, bloqueTurno, FRASE_DE_PASE, FRASE_DE_TOPE, herramientas } from './prompt';
-import { cargarCatalogo, mandarProducto, type Producto } from './catalogo';
+import { cargarBienvenida, cargarCatalogo, mandarProducto, type Producto } from './catalogo';
 import { avisarAClaudiaPorWhatsApp } from './leads';
 import { interpretarRespuesta } from './respuesta';
 import { conTextoSiFalta } from './completar';
@@ -163,7 +163,7 @@ async function esperarMediaEnCurso(chatId: string): Promise<void> {
   }
 }
 
-type Saludo = { texto: string | null; audioMandado: boolean };
+type Saludo = { texto: string | null; audioMandado: boolean; flyersMandados: boolean };
 
 async function mandarAudioDeBienvenida(config: Config, chat: Chat): Promise<boolean> {
   if (!config.audio_path) return false;
@@ -182,6 +182,21 @@ async function mandarAudioDeBienvenida(config: Config, chat: Chat): Promise<bool
   if (envio.ok) return true;
   await marcarAtencion(chat.id, `No salió el audio de bienvenida: ${envio.error}`);
   return false;
+}
+
+// Van sin pie: Santi quiere audio, dos flyers y una pregunta, nada más en el medio.
+async function mandarFlyersDeBienvenida(chat: Chat): Promise<boolean> {
+  let bienvenida: Producto | null;
+  try {
+    bienvenida = await cargarBienvenida();
+  } catch (error) {
+    console.error('[turno] no pude leer los flyers de bienvenida', { chatId: chat.id, ...detalleError(error) });
+    return false;
+  }
+  if (!bienvenida) return false;
+  const resultado = await mandarProducto(chat, bienvenida, () => exigirQueSiga(chat.id), Infinity, false, false);
+  if (resultado === 'fallo') await marcarAtencion(chat.id, 'No salieron los flyers de bienvenida');
+  return resultado === 'enviado' || resultado === 'ya_enviado';
 }
 
 // `saludo_enviado` es sólo el reclamo: lo que salió de verdad lo dicen las filas, que se
@@ -219,7 +234,8 @@ async function primerContacto(config: Config, chat: Chat): Promise<Saludo | null
     }
   }
   const audioMandado = (filas ?? []).some((f) => f.tipo === 'audio') || (await mandarAudioDeBienvenida(config, chat));
-  return { texto, audioMandado };
+  const flyersMandados = await mandarFlyersDeBienvenida(chat);
+  return { texto, audioMandado, flyersMandados };
 }
 
 export async function cargarConversacion(chatId: string) {
@@ -311,6 +327,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
         primerContacto: saludo !== null,
         saludo: saludo?.texto ?? null,
         audioMandado: saludo?.audioMandado ?? false,
+        flyersMandados: saludo?.flyersMandados ?? false,
         productosEnviados: enviados,
       }),
     ],

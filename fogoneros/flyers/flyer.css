@@ -102,3 +102,51 @@ body{font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased
 .chips i{font-style:normal;font-size:16px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a8957c}
 .chips span.txt b{font-size:30px;line-height:1.2}
 .acc .mp{margin-top:18px;font-size:16px;color:#a8957c}
+
+/* bienvenida: los dos flyers del primer contacto */
+.bienvenida .titulo{top:178px;max-width:none;right:64px}
+.bienvenida .tipo{font-size:15px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#a0753f;margin-bottom:14px}
+.bienvenida .linea{font-size:96px}
+.bienvenida .medida{font-size:23px}
+.bienvenida .fila{position:absolute;left:40px;right:40px;bottom:40px;display:flex;justify-content:space-between;align-items:flex-end}
+.bienvenida figure{display:flex;flex-direction:column;align-items:center}
+.bienvenida figure img{mix-blend-mode:multiply}
+.bienvenida figcaption{margin-top:16px;display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;justify-content:center;text-align:center}
+.bienvenida figcaption b{font-family:"Big Shoulders Display";font-weight:900;font-size:64px;line-height:.9}
+.bienvenida figcaption > span{font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#7a6c5c}
+.bienvenida figcaption em{flex-basis:100%;white-space:nowrap;font-style:normal;font-size:19px;font-weight:700;color:#3d342b}
+.bienvenida figcaption small{flex-basis:100%;margin-top:6px;font-size:16px;font-weight:700;color:#8a6a3f}
+
+.patas .linea{line-height:.88}
+.patas figure{width:calc(var(--cm) * 2.6px)}
+.patas figure img{width:100%}
+.virtudes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:30px 56px;align-content:start;margin-top:4px}
+.virtudes p{display:flex;align-items:baseline;gap:6px}
+.virtudes b{font-family:"Big Shoulders Display";font-weight:900;font-size:76px;line-height:.85;
+  background:linear-gradient(180deg,#f4dcb0 0%,#d8ab6c 100%);-webkit-background-clip:text;color:transparent}
+.virtudes i{font-style:normal;font-family:"Big Shoulders Display";font-weight:800;font-size:30px;color:#c69a5f;text-transform:uppercase}
+.virtudes span{display:block;margin-top:8px;font-size:20px;font-weight:600;color:#d9cfc1;line-height:1.3}
+
+.ruedas .fila{left:28px;right:28px;align-items:flex-end;gap:10px}
+.ruedas figure{flex:1}
+.ruedas .img{height:470px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.ruedas .img img{max-height:100%;max-width:100%}
+.ruedas .campero-100 .img img{height:430px}
+.ruedas .carreton-100 .img img{height:450px}
+.ruedas .carreton-120 .img img{height:470px}
+.ruedas .nom{flex-basis:100%;font-family:"Big Shoulders Display";font-weight:800;font-size:40px;line-height:1;text-transform:uppercase;color:#1c1916}
+.ruedas .nom b{font-size:40px;color:#a0753f}
+.ruedas figcaption em{margin-top:6px}
+.ruedas figcaption > span{flex-basis:100%;margin-top:4px;font-size:14px;letter-spacing:.06em}
+.ruedas figcaption small{font-family:"Big Shoulders Display";font-weight:800;font-size:34px;color:#1c1916;margin-top:8px}
+.trae{grid-column:1/-1}
+.trae ul{list-style:none;display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.trae li{border:1px solid rgba(232,198,142,.28);border-radius:999px;padding:12px 22px;font-size:21px;font-weight:700;color:#f2e6d2}
+.trae li:last-child{background:#e8c68e;color:#1c1916;border-color:#e8c68e}
+.patas .virtudes{gap:44px 56px;margin-top:10px}
+.ruedas .escena{height:1000px}
+.ruedas .img{height:400px}
+.ruedas .campero-100 .img img{height:370px}
+.ruedas .carreton-100 .img img{height:385px}
+.ruedas .carreton-120 .img img{height:auto;width:100%;max-height:400px}
+.ruedas .panel{padding-top:40px}

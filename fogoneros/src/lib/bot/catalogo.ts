@@ -10,19 +10,33 @@ const DELAY_MEDIA_MS = 1200;
 export type Medio = { tipo: 'imagen' | 'video'; path: string; mime: string; orden: number };
 export type Producto = { clave: string; nombre: string; link: string | null; medios: Medio[] };
 
-export async function cargarCatalogo(): Promise<Producto[]> {
-  const { data, error } = await supabaseAdmin()
-    .from('fg_productos')
-    .select('clave, nombre, link, orden, fg_producto_medios (tipo, path, mime, orden)')
-    .eq('activo', true)
-    .order('orden');
-  if (error) throw new Error(`No pude leer el catálogo: ${error.code}`);
-  return (data ?? []).map((p) => ({
+// Los flyers del primer contacto viven como un producto inactivo: así no aparecen en la
+// herramienta del modelo y comparten el reclamo de una sola vez por chat.
+export const CLAVE_BIENVENIDA = 'bienvenida';
+
+const COLUMNAS = 'clave, nombre, link, orden, fg_producto_medios (tipo, path, mime, orden)';
+
+type FilaProducto = { clave: unknown; nombre: unknown; link: unknown; fg_producto_medios?: unknown };
+
+function aProducto(p: FilaProducto): Producto {
+  return {
     clave: p.clave as string,
     nombre: p.nombre as string,
     link: (p.link as string | null) ?? null,
     medios: [...((p.fg_producto_medios ?? []) as Medio[])].sort((a, b) => a.orden - b.orden),
-  }));
+  };
+}
+
+export async function cargarCatalogo(): Promise<Producto[]> {
+  const { data, error } = await supabaseAdmin().from('fg_productos').select(COLUMNAS).eq('activo', true).order('orden');
+  if (error) throw new Error(`No pude leer el catálogo: ${error.code}`);
+  return (data ?? []).map(aProducto);
+}
+
+export async function cargarBienvenida(): Promise<Producto | null> {
+  const { data, error } = await supabaseAdmin().from('fg_productos').select(COLUMNAS).eq('clave', CLAVE_BIENVENIDA).maybeSingle();
+  if (error) throw new Error(`No pude leer los flyers de bienvenida: ${error.code}`);
+  return data ? aProducto(data) : null;
 }
 
 async function reclamar(chatId: string, clave: string): Promise<boolean> {
@@ -55,6 +69,7 @@ export async function mandarProducto(
   antesDeCadaEnvio: () => Promise<void>,
   maximo = Infinity,
   conLink = LINKS_DE_COMPRA,
+  conPie = true,
 ): Promise<ResultadoProducto> {
   if (!producto || producto.medios.length === 0) return 'desconocido';
   if (!(await reclamar(chat.id, producto.clave))) return 'ya_enviado';
@@ -64,7 +79,7 @@ export async function mandarProducto(
     await antesDeCadaEnvio();
     const envio = await enviarMediaDelBot(
       chat,
-      { tipo: medio.tipo, path: medio.path, mime: medio.mime, caption: primero ? producto.nombre : null },
+      { tipo: medio.tipo, path: medio.path, mime: medio.mime, caption: primero && conPie ? producto.nombre : null },
       () => urlFirmada(medio.path),
       DELAY_MEDIA_MS,
     );
