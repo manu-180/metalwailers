@@ -15,6 +15,16 @@ export type RespuestaInterpretada = {
   fallo: 'rechazo' | 'cortada' | null;
 };
 
+type ParaPerder = { atencion: boolean; bot_activo: boolean; etiqueta: string | null; interes: string | null };
+
+// Marcar perdido es una conclusión cara de deshacer a ojo: si Claudia ya tiene la charla, o hubo
+// presupuesto, coordinación o interés, un "no" suelto del cliente es de una pregunta, no de la compra.
+export function puedeMarcarPerdido(chat: ParaPerder): boolean {
+  if (chat.atencion || !chat.bot_activo) return false;
+  if (chat.interes) return false;
+  return !chat.etiqueta || chat.etiqueta === 'interesado' || chat.etiqueta === 'no_responde';
+}
+
 const MOTIVO_POR_DEFECTO = 'El asistente pidió que siga Claudia';
 const MOTIVO_PERDIDO = 'Dijo que no le interesa';
 const MOTIVO_TEXTO_INVALIDO = 'El asistente escribió algo que no se podía mandar';
