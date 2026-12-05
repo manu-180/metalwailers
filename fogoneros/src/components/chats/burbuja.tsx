@@ -5,6 +5,7 @@ import { horaCorta } from '@/components/formato';
 import { IconoDocumento, IconoLapiz } from '@/components/ui/iconos';
 import type { MensajeVista } from '@/lib/queries';
 import { useEnsenar } from './ensenar';
+import { ReproductorAudio } from './reproductor-audio';
 
 export type MensajeLocal = MensajeVista & { local?: boolean; fallo?: boolean; reintentado?: boolean };
 
@@ -28,7 +29,7 @@ export function Burbuja({ mensaje: m, url, onRenovar, onReintentar }: Props) {
 
   function alTocar(e: MouseEvent<HTMLDivElement>) {
     if (!ensenable || window.getSelection()?.toString()) return;
-    if ((e.target as HTMLElement).closest('audio,video,a,button')) return;
+    if ((e.target as HTMLElement).closest('audio,video,a,button,[role=slider]')) return;
     abrir({ mensajeId: m.id, texto: respuesta });
   }
 
@@ -116,7 +117,7 @@ function Medio({ mensaje: m, url, onRenovar }: { mensaje: MensajeLocal; url?: st
     return <div className="esqueleto h-11 w-56 max-w-full" />;
   }
 
-  if (m.tipo === 'audio') return <audio controls preload="metadata" src={url} onError={alFallar} className="w-64 max-w-full" />;
+  if (m.tipo === 'audio') return <ReproductorAudio src={url} semilla={m.id} onError={alFallar} />;
   if (m.tipo === 'video') {
     return <video controls preload="metadata" playsInline src={url} onError={alFallar} className="max-h-80 rounded-lg" />;
   }
