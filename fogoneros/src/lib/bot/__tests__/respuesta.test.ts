@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretarRespuesta } from '../respuesta';
+import { interpretarRespuesta, puedeMarcarPerdido } from '../respuesta';
 
 describe('interpretarRespuesta', () => {
   it('saca el texto e ignora thinking', () => {
@@ -91,5 +91,19 @@ describe('marcar_perdido', () => {
     expect(r.perdidoMotivo).toBe('Ya compró en otro lado');
     expect(r.partes).toHaveLength(1);
     expect(r.pasarMotivo).toBeNull();
+  });
+});
+
+describe('puedeMarcarPerdido', () => {
+  const base = { atencion: false, bot_activo: true, etiqueta: null, interes: null };
+  it('en una charla común sí', () => expect(puedeMarcarPerdido(base)).toBe(true));
+  it('no si Claudia tiene la charla', () => {
+    expect(puedeMarcarPerdido({ ...base, atencion: true })).toBe(false);
+    expect(puedeMarcarPerdido({ ...base, bot_activo: false })).toBe(false);
+  });
+  it('no si hubo interés, presupuesto o coordinación', () => {
+    expect(puedeMarcarPerdido({ ...base, interes: 'interesado' })).toBe(false);
+    expect(puedeMarcarPerdido({ ...base, etiqueta: 'presupuesto' })).toBe(false);
+    expect(puedeMarcarPerdido({ ...base, etiqueta: 'coordinando' })).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ import { adjuntosParaCargar, armarHistorial, esPosterior, sinAtender, type Adjun
 import { armarSystem, bloqueTurno, FRASE_DE_PASE, FRASE_DE_TOPE, herramientas } from './prompt';
 import { cargarBienvenida, cargarCatalogo, mandarProducto, type Producto } from './catalogo';
 import { avisarAClaudiaPorWhatsApp } from './leads';
-import { interpretarRespuesta } from './respuesta';
+import { interpretarRespuesta, puedeMarcarPerdido } from './respuesta';
 import { conTextoSiFalta } from './completar';
 import { armarSaludo, delayHumano } from './salida';
 
@@ -355,7 +355,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
   // Antes del primer envío: si la función muere a mitad de las partes, un reintento
   // repetiría lo que ya salió, y duplicar es peor que dejar una parte sin mandar.
   await marcarAtendido(chat.id, corte);
-  if (perdidoMotivo && !pasarMotivo) await marcarPerdido(chat.id, perdidoMotivo);
+  if (perdidoMotivo && !pasarMotivo && puedeMarcarPerdido(chat)) await marcarPerdido(chat.id, perdidoMotivo);
 
   if (productos.length > 0) {
     for (const parte of partes) await enviarSiSigue(chat, parte);
