@@ -18,7 +18,7 @@ describe('ventanaDelDia', () => {
 describe('armarReporte', () => {
   it('arma el resumen con un emoji por dato', () => {
     expect(armarReporte('Martes, 2 de diciembre', { contactosNuevos: 17, deLaCampana: 14, respuestasDelBot: 71, charlasDeClaudia: 9, charlasDeClaudiaDeAntes: 4, ventas: 0, ventasMonto: 0 })).toBe(
-      '🔥 *Resumen del día de Fogoneros MW*\n📅 Martes, 2 de diciembre\n\n👤 17 contactos nuevos\n📣 14 vinieron de la campaña\n🤖 71 respuestas del bot\n🙋‍♀️ Claudia atendió 9 charlas\n\nhttps://app.metalwailers.com',
+      '🔥 *Resumen del día de Fogoneros MW*\n📅 Martes, 2 de diciembre\n\n👤 17 contactos nuevos\n📣 14 vinieron de la campaña\n🤖 71 respuestas del bot\n🙋‍♀️ Claudia atendió 9 charlas (4 de días anteriores)\n\nhttps://app.metalwailers.com',
     );
   });
 
@@ -33,7 +33,7 @@ describe('armarReporte', () => {
     expect(texto).toContain('👤 No entraron contactos nuevos');
     expect(texto).not.toContain('📣');
     expect(texto).toContain('🤖 1 respuesta del bot');
-    expect(texto).toContain('Claudia atendió 1 charla\n');
+    expect(texto).toContain('Claudia atendió 1 charla (1 de un día anterior)\n');
   });
 
   it('sin charlas de Claudia lo dice claro', () => {
