@@ -23,11 +23,15 @@ export async function datosDelDia(desde: string, hasta: string): Promise<DatosDe
     (c) => escribieron.has(c.id) && !(propio && c.telefono?.replace(/\D/g, '') === propio),
   );
 
+  const deClaudia = new Set(mensajes.filter((m) => m.autor === 'humano').map((m) => m.chat_id));
+  const creadosHoy = new Set(((chatsR.data ?? []) as { id: string }[]).map((c) => c.id));
+
   return {
     contactosNuevos: nuevos.length,
     deLaCampana: nuevos.filter((c) => c.origen).length,
     respuestasDelBot: mensajes.filter((m) => m.autor === 'bot' && m.estado === 'ok').length,
-    charlasDeClaudia: new Set(mensajes.filter((m) => m.autor === 'humano').map((m) => m.chat_id)).size,
+    charlasDeClaudia: deClaudia.size,
+    charlasDeClaudiaDeAntes: [...deClaudia].filter((id) => !creadosHoy.has(id)).length,
     ventas: ventasR.data?.length ?? 0,
     ventasMonto: (ventasR.data ?? []).reduce((s, v) => s + Number((v as { venta_monto: number | null }).venta_monto ?? 0), 0),
   };
