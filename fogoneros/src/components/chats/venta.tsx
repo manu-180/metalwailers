@@ -24,7 +24,7 @@ export function BotonVenta({ onClick }: { onClick: () => void }) {
       <span className="grid size-8 place-items-center rounded-full bg-fondo/15">
         <IconoTilde tam={20} strokeWidth={2.6} />
       </span>
-      Vendido
+      Marcar como vendido
     </button>
   );
 }
