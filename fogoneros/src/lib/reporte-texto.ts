@@ -3,6 +3,7 @@ export type DatosDelDia = {
   deLaCampana: number;
   respuestasDelBot: number;
   charlasDeClaudia: number;
+  charlasDeClaudiaDeAntes: number;
   ventas: number;
   ventasMonto: number;
 };
@@ -34,7 +35,12 @@ export function armarReporte(fecha: string, d: DatosDelDia): string {
   ];
   if (d.contactosNuevos > 0) lineas.push(`📣 ${d.deLaCampana} ${d.deLaCampana === 1 ? 'vino' : 'vinieron'} de la campaña`);
   lineas.push(`🤖 ${plural(d.respuestasDelBot, 'respuesta del bot', 'respuestas del bot')}`);
-  lineas.push(`🙋‍♀️ Claudia atendió ${plural(d.charlasDeClaudia, 'charla', 'charlas')}`);
+  // Claudia también contesta chats que entraron otro día: sin aclararlo, el total no cierra con los contactos nuevos.
+  if (d.charlasDeClaudia === 0) lineas.push('🙋‍♀️ Claudia no atendió charlas');
+  else {
+    const antes = d.charlasDeClaudiaDeAntes > 0 ? ` (${d.charlasDeClaudiaDeAntes} ${d.charlasDeClaudiaDeAntes === 1 ? 'de un día anterior' : 'de días anteriores'})` : '';
+    lineas.push(`🙋‍♀️ Claudia atendió ${plural(d.charlasDeClaudia, 'charla', 'charlas')}${antes}`);
+  }
   if (d.ventas > 0) {
     const monto = d.ventasMonto > 0 ? ` por $ ${new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(d.ventasMonto)}` : '';
     lineas.unshift(`💰 ${plural(d.ventas, 'venta', 'ventas')}${monto}`);
