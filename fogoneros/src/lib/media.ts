@@ -14,7 +14,7 @@ const MAX_ADJUNTO_BYTES = 5 * 1024 * 1024;
 const MAX_AUDIO_TRANSCRIBIR_BYTES = 16 * 1024 * 1024;
 const TIMEOUT_REPARAR_MS = 20_000;
 const SERVIBLES = new Set([
-  'audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/webm', 'audio/wav', 'audio/amr',
+  'audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/webm', 'audio/wav', 'audio/amr', 'audio/3gpp', 'audio/x-m4a',
   'video/mp4', 'video/3gpp', 'video/webm', 'video/quicktime',
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
   'application/pdf',

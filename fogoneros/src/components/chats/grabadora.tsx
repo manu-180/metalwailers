@@ -16,9 +16,21 @@ export function puedeGrabar(): boolean {
   return typeof window !== 'undefined' && typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 }
 
+export function microfonoBloqueado(error: unknown): boolean {
+  const nombre = error instanceof DOMException ? error.name : '';
+  return nombre === 'NotAllowedError' || nombre === 'SecurityError';
+}
+
+// Si Android le negó el micrófono a Chrome, el cartel de Chrome vuelve a salir en bucle y
+// getUserMedia nunca se resuelve bien: el grabador del teléfono no pasa por Chrome y sí anda.
+export function audioDeArchivo(archivo: File): AudioGrabado {
+  const mime = archivo.type || 'audio/mp4';
+  return { blob: archivo, mime, url: URL.createObjectURL(archivo), segundos: 0 };
+}
+
 export function mensajeDeMicrofono(error: unknown): string {
   const nombre = error instanceof DOMException ? error.name : '';
-  if (nombre === 'NotAllowedError' || nombre === 'SecurityError') return 'Para grabar tenés que permitir el micrófono en el navegador.';
+  if (nombre === 'NotAllowedError' || nombre === 'SecurityError') return 'El navegador no tiene permiso para el micrófono. Tocá el micrófono de nuevo para grabar con el teléfono.';
   if (nombre === 'NotFoundError' || nombre === 'OverconstrainedError') return 'No encontramos un micrófono.';
   if (nombre === 'NotReadableError') return 'El micrófono lo está usando otra aplicación.';
   return 'No pudimos grabar. Probá de nuevo.';
@@ -195,6 +207,28 @@ export function BarraGrabando({ segundos, onda, onCancelar, onEnviar }: BarraPro
         <IconoEnviar />
       </button>
     </div>
+  );
+}
+
+export function BotonGrabarConTelefono({ alElegir }: { alElegir: (audio: AudioGrabado) => void }) {
+  return (
+    <label
+      aria-label="Grabar audio con el teléfono"
+      className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl bg-brasa text-sobre-brasa transition-[background-color,transform] duration-150 ease-salida hover:bg-brasa-viva active:scale-95"
+    >
+      <IconoMicrofono />
+      <input
+        type="file"
+        accept="audio/*"
+        capture
+        className="sr-only"
+        onChange={(e) => {
+          const archivo = e.target.files?.[0];
+          e.target.value = '';
+          if (archivo) alElegir(audioDeArchivo(archivo));
+        }}
+      />
+    </label>
   );
 }
 

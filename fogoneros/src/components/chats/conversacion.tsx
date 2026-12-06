@@ -49,7 +49,7 @@ import type {
 import { ETIQUETAS, etiquetaPrincipal, type Etiqueta } from "@/lib/tipos";
 import { Burbuja, type MensajeLocal } from "./burbuja";
 import { ProveedorEnsenar } from "./ensenar";
-import { BarraGrabando, BotonMicrofono, mensajeDeMicrofono, puedeGrabar, useGrabadora, type AudioGrabado } from "./grabadora";
+import { BarraGrabando, BotonGrabarConTelefono, BotonMicrofono, mensajeDeMicrofono, microfonoBloqueado, puedeGrabar, useGrabadora, type AudioGrabado } from "./grabadora";
 import { COLOR_ETIQUETA } from "./etiqueta";
 import { useChats } from "./marco";
 import { BandaVenta, BotonVenta, DialogoVenta, TarjetaPerdido } from "./venta";
@@ -99,6 +99,7 @@ export function Conversacion({
   const renovados = useRef(new Set<string>());
   const audios = useRef(new Map<string, AudioGrabado>());
   const micro = useSyncExternalStore(sinSuscripcion, puedeGrabar, () => false);
+  const [sinPermiso, setSinPermiso] = useState(false);
   const id = chatInicial.id;
 
   useEffect(() => {
@@ -349,7 +350,18 @@ export function Conversacion({
     });
   }
 
-  const grabadora = useGrabadora(mandarAudio, (error) => avisar("error", mensajeDeMicrofono(error)));
+  const grabadora = useGrabadora(mandarAudio, (error) => {
+    if (microfonoBloqueado(error)) setSinPermiso(true);
+    avisar("error", mensajeDeMicrofono(error));
+  });
+
+  const pidiendoMicro = grabadora.estado === "pidiendo";
+  useEffect(() => {
+    if (!pidiendoMicro) return;
+    // Cartel de Chrome en bucle (Android le negó el micrófono): getUserMedia ni resuelve ni falla.
+    const t = window.setTimeout(() => setSinPermiso(true), 8000);
+    return () => window.clearTimeout(t);
+  }, [pidiendoMicro]);
 
   function reintentar(m: MensajeLocal) {
     if (m.tipo === "audio") {
@@ -514,7 +526,9 @@ export function Conversacion({
                     className="max-h-40 min-h-12 w-full resize-none rounded-xl border border-control bg-fondo/60 px-3.5 py-2.5 placeholder:text-tinta-3 focus:border-brasa-texto"
                   />
                 </label>
-                {!texto.trim() && micro ? (
+                {!texto.trim() && micro && sinPermiso ? (
+                  <BotonGrabarConTelefono alElegir={(a) => mandarAudio(a)} />
+                ) : !texto.trim() && micro ? (
                   <BotonMicrofono
                     onClick={grabadora.empezar}
                     pidiendo={grabadora.estado === "pidiendo"}
