@@ -1,6 +1,8 @@
 import 'server-only';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { tipoParaBucket } from '@/lib/media';
+import { BUCKET } from '@/lib/tipos';
 import type { Autor, Chat, TipoMensaje } from '@/lib/tipos';
 import { detalleError, enviarAudio, enviarMedia, enviarTexto, mensajeDeEnvio } from '@/lib/evolution';
 
@@ -16,7 +18,7 @@ type Saliente = {
   mandar: (numero: string) => Promise<string | null>;
 };
 
-export type ResultadoEnvio = { ok: true; id: string } | { ok: false; error: string };
+export type ResultadoEnvio = { ok: true; id: string } | { ok: false; error: string; id?: string };
 
 // Se guarda antes de enviar: cuando vuelve el eco por el webhook, la fila ya existe y
 // un mensaje propio no se puede confundir con Claudia escribiendo desde el teléfono.
@@ -54,7 +56,7 @@ export async function registrarYEnviar(chat: Destino, saliente: Saliente): Promi
     const legible = mensajeDeEnvio(falla);
     console.error('[enviar] falló el envío', { chatId: chat.id, mensajeId: data.id, ...detalleError(falla) });
     await db.from('fg_mensajes').update({ estado: 'error', error: legible }).eq('id', data.id);
-    return { ok: false, error: legible };
+    return { ok: false, error: legible, id: data.id };
   }
 }
 
@@ -143,4 +145,54 @@ export async function enviarComoHumano(chatId: string, texto: string): Promise<{
     mandar: (numero) => enviarTexto(numero, limpio),
   });
   return resultado.ok ? { ok: true } : resultado;
+}
+
+const EXTENSION_AUDIO: Record<string, string> = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/aac': 'aac' };
+export const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
+
+// Un audio grabado en el panel: se guarda en el bucket para que el chat lo muestre igual que
+// los demás, y Evolution lo convierte a nota de voz al mandarlo.
+export async function enviarAudioComoHumano(
+  chatId: string,
+  audio: Buffer,
+  mimeCrudo: string,
+): Promise<{ ok: true; id: string } | { ok: false; error: string; id?: string }> {
+  const mime = mimeCrudo.split(';')[0].trim().toLowerCase();
+  const extension = EXTENSION_AUDIO[mime];
+  if (!extension) return { ok: false, error: 'Ese formato de audio no se puede enviar' };
+  if (audio.length === 0) return { ok: false, error: 'El audio está vacío' };
+  if (audio.length > MAX_AUDIO_BYTES) return { ok: false, error: 'El audio es demasiado largo' };
+
+  const db = supabaseAdmin();
+  const { data: chat, error } = await db.from('fg_chats').select('id, jid, telefono').eq('id', chatId).maybeSingle();
+  if (error) {
+    console.error('[enviar] no pude leer el chat', { chatId, codigo: error.code });
+    return { ok: false, error: 'No se pudo leer el chat' };
+  }
+  if (!chat) return { ok: false, error: 'Ese chat ya no existe' };
+
+  const { data: config } = await db.from('fg_config').select('wa_estado').eq('id', 1).maybeSingle();
+  if (config?.wa_estado !== 'conectado') return { ok: false, error: 'WhatsApp no está conectado' };
+
+  const nombre = `${crypto.randomUUID()}.${extension}`;
+  const path = `salientes/${chatId}/${nombre}`;
+  const { error: errorSubida } = await db.storage.from(BUCKET).upload(path, audio, { contentType: tipoParaBucket(mime), upsert: false });
+  if (errorSubida) {
+    console.error('[enviar] no pude subir el audio', { chatId, nombre: errorSubida.name });
+    return { ok: false, error: 'No se pudo guardar el audio' };
+  }
+
+  const { error: errorChat } = await db.from('fg_chats').update(apagarBotPorHumano()).eq('id', chatId);
+  if (errorChat) {
+    console.error('[enviar] no pude apagar el bot del chat', { chatId, codigo: errorChat.code });
+    return { ok: false, error: 'No se pudo tomar la charla' };
+  }
+
+  const base64 = audio.toString('base64');
+  return registrarYEnviar(chat as Destino, {
+    autor: 'humano',
+    tipo: 'audio',
+    media: { path, mime, nombre },
+    mandar: (numero) => enviarAudio(numero, base64),
+  });
 }

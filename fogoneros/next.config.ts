@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Audios grabados en el panel: la nota de voz más larga (3 min) pesa ~3 MB.
+  experimental: { serverActions: { bodySizeLimit: '9mb' } },
   productionBrowserSourceMaps: false,
   turbopack: {
     rules: {
