@@ -11,7 +11,7 @@ import {
 } from "react";
 import {
   cambiarBotDelChat,
-  cambiarEtiqueta,
+  cambiarEtiquetas,
   desmarcarVenta,
   enviarMensaje,
   marcarAtendido,
@@ -36,7 +36,6 @@ import {
   IconoTilde,
   IconoVolver,
 } from "@/components/ui/iconos";
-import { Dialogo } from "@/components/ui/dialogo";
 import { useCanal } from "@/components/ui/tiempo-real";
 import { SOLO_ESCUCHAR } from "@/lib/bot/modo";
 import type {
@@ -45,7 +44,7 @@ import type {
   NotaVista,
   UrlsFirmadas,
 } from "@/lib/queries";
-import { ETIQUETAS, type Etiqueta } from "@/lib/tipos";
+import { ETIQUETAS, etiquetaPrincipal, type Etiqueta } from "@/lib/tipos";
 import { Burbuja, type MensajeLocal } from "./burbuja";
 import { ProveedorEnsenar } from "./ensenar";
 import { COLOR_ETIQUETA } from "./etiqueta";
@@ -167,15 +166,25 @@ export function Conversacion({
     });
   }
 
-  function etiquetar(etiqueta: Etiqueta | null) {
-    const previa = chat.etiqueta;
-    if (etiqueta === previa) return;
-    cambiar({ etiqueta }, () => cambiarEtiqueta(id, etiqueta));
-    const nombre = ETIQUETAS.find((e) => e.valor === etiqueta)?.nombre;
-    avisar("ok", nombre ? `Quedó como ${nombre}.` : "Le sacamos la etiqueta.", {
+  function etiquetar(etiquetas: Etiqueta[]) {
+    const previas = chat.etiquetas ?? [];
+    if (
+      etiquetas.length === previas.length &&
+      etiquetas.every((e) => previas.includes(e))
+    )
+      return;
+    const poner = (lista: Etiqueta[]) => () => cambiarEtiquetas(id, lista);
+    cambiar(
+      { etiquetas, etiqueta: etiquetaPrincipal(etiquetas) },
+      poner(etiquetas),
+    );
+    avisar("ok", etiquetas.length ? "Etiquetas guardadas." : "Sin etiquetas.", {
       texto: "Deshacer",
       alHacer: () =>
-        cambiar({ etiqueta: previa }, () => cambiarEtiqueta(id, previa)),
+        cambiar(
+          { etiquetas: previas, etiqueta: etiquetaPrincipal(previas) },
+          poner(previas),
+        ),
     });
   }
 
@@ -186,6 +195,7 @@ export function Conversacion({
       venta_monto: chat.venta_monto,
       venta_por: chat.venta_por,
       etiqueta: chat.etiqueta,
+      etiquetas: chat.etiquetas ?? [],
     };
     if (previo.venta_at) {
       if (monto === previo.venta_monto) return;
@@ -198,6 +208,7 @@ export function Conversacion({
         venta_at: new Date().toISOString(),
         venta_monto: monto,
         etiqueta: "vendido",
+        etiquetas: ["vendido"],
       },
       () => marcarVenta(id, monto),
     );
@@ -206,8 +217,8 @@ export function Conversacion({
       alHacer: () =>
         cambiar(previo, async () => {
           const r = await desmarcarVenta(id);
-          return r.ok && previo.etiqueta
-            ? cambiarEtiqueta(id, previo.etiqueta)
+          return r.ok && previo.etiquetas.length
+            ? cambiarEtiquetas(id, previo.etiquetas)
             : r;
         }),
     });
@@ -220,9 +231,16 @@ export function Conversacion({
       venta_monto: chat.venta_monto,
       venta_por: chat.venta_por,
       etiqueta: chat.etiqueta,
+      etiquetas: chat.etiquetas ?? [],
     };
     cambiar(
-      { venta_at: null, venta_monto: null, venta_por: null, etiqueta: null },
+      {
+        venta_at: null,
+        venta_monto: null,
+        venta_por: null,
+        etiqueta: null,
+        etiquetas: [],
+      },
       () => desmarcarVenta(id),
     );
     avisar("ok", "Sacamos la venta de esta charla.", {
@@ -445,7 +463,7 @@ function Encabezado({
   chat: ChatVista;
   onBot: (activo: boolean) => void;
   onAtendido: () => void;
-  onEtiqueta: (etiqueta: Etiqueta | null) => void;
+  onEtiqueta: (etiquetas: Etiqueta[]) => void;
   onVenta: () => void;
 }) {
   const avisar = useAviso();
@@ -525,41 +543,16 @@ function Encabezado({
 
       {!chat.venta_at && (
         <div className="flex items-center gap-2 px-3 pt-1 pb-2.5 lg:px-4">
-          <SelectorEtiqueta
-            etiqueta={chat.etiqueta}
-            onEtiqueta={onEtiqueta}
-            className="lg:hidden"
+          <SelectorEtiquetas
+            etiquetas={chat.etiquetas ?? []}
+            onCambio={onEtiqueta}
           />
-          <div
-            role="group"
-            aria-label="Etiqueta de la charla"
-            className="hidden min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] lg:flex"
-          >
-            {ETIQUETAS.filter((e) => e.valor !== "vendido").map((e) => {
-              const puesta = chat.etiqueta === e.valor;
-              return (
-                <button
-                  key={e.valor}
-                  type="button"
-                  aria-pressed={puesta}
-                  onClick={() => onEtiqueta(puesta ? null : e.valor)}
-                  className={`min-h-11 shrink-0 rounded-full border px-4 font-semibold whitespace-nowrap transition-colors duration-150 ${
-                    puesta
-                      ? `${COLOR_ETIQUETA[e.valor]} border-transparent`
-                      : "border-control text-tinta-2 hover:text-tinta"
-                  }`}
-                >
-                  {e.nombre}
-                </button>
-              );
-            })}
-          </div>
           <BotonVenta onClick={onVenta} className="flex-1 md:ml-auto md:flex-none" />
         </div>
       )}
 
       <BandaVenta chat={chat} onCorregir={onVenta} />
-      <TarjetaPerdido chat={chat} onRecuperar={() => onEtiqueta(null)} />
+      <TarjetaPerdido chat={chat} onRecuperar={() => onEtiqueta([])} />
 
       {chat.atencion && (
         <div className="flex items-center gap-3 border-t border-brasa/40 bg-brasa-fondo py-2 pr-3 pl-4">
@@ -625,84 +618,122 @@ function InterruptorBot({
   );
 }
 
-function SelectorEtiqueta({
-  etiqueta,
-  onEtiqueta,
-  className = "",
+function SelectorEtiquetas({
+  etiquetas,
+  onCambio,
 }: {
-  etiqueta: Etiqueta | null;
-  onEtiqueta: (etiqueta: Etiqueta | null) => void;
-  className?: string;
+  etiquetas: Etiqueta[];
+  onCambio: (etiquetas: Etiqueta[]) => void;
 }) {
   const [abierto, setAbierto] = useState(false);
-  const actual = ETIQUETAS.find((e) => e.valor === etiqueta);
+  const raiz = useRef<HTMLDivElement>(null);
   const opciones = ETIQUETAS.filter((e) => e.valor !== "vendido");
+  const puestas = opciones.filter((e) => etiquetas.includes(e.valor));
 
-  function elegir(valor: Etiqueta | null) {
-    setAbierto(false);
-    onEtiqueta(valor);
+  useEffect(() => {
+    if (!abierto) return;
+    function fuera(ev: PointerEvent) {
+      if (!raiz.current?.contains(ev.target as Node)) setAbierto(false);
+    }
+    function tecla(ev: globalThis.KeyboardEvent) {
+      if (ev.key === "Escape") setAbierto(false);
+    }
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fuera);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [abierto]);
+
+  function alternar(valor: Etiqueta) {
+    onCambio(
+      etiquetas.includes(valor)
+        ? etiquetas.filter((e) => e !== valor)
+        : [...etiquetas, valor],
+    );
   }
 
   return (
-    <>
+    <div ref={raiz} className="relative min-w-0">
       <button
         type="button"
-        onClick={() => setAbierto(true)}
-        aria-haspopup="dialog"
-        aria-label={actual ? `Etiqueta: ${actual.nombre}. Cambiar` : "Ponerle una etiqueta"}
-        className={`inline-flex min-h-11 max-w-[45%] shrink-0 items-center gap-1 rounded-full border pr-2.5 pl-3.5 font-semibold transition-colors duration-150 ${
-          actual
-            ? `${COLOR_ETIQUETA[actual.valor]} border-transparent`
-            : "border-control text-tinta-2"
-        } ${className}`}
+        onClick={() => setAbierto((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={abierto}
+        className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-control pr-2.5 pl-3.5 font-semibold text-tinta-2 transition-colors duration-150 hover:text-tinta"
       >
-        <span className="truncate [overflow-wrap:normal]">
-          {actual?.nombre ?? "Etiqueta"}
+        {puestas.length > 0 && (
+          <span aria-hidden="true" className="flex shrink-0 -space-x-1">
+            {puestas.slice(0, 3).map((e) => (
+              <span
+                key={e.valor}
+                className={`size-3 rounded-full ring-2 ring-placa ${COLOR_ETIQUETA[e.valor].split(" ")[0]}`}
+              />
+            ))}
+          </span>
+        )}
+        <span className="truncate text-tinta [overflow-wrap:normal]">
+          {puestas.length === 0
+            ? "Etiquetas"
+            : puestas.length === 1
+              ? puestas[0].nombre
+              : `${puestas[0].nombre} +${puestas.length - 1}`}
         </span>
-        <IconoAbajo tam={18} className="shrink-0" />
+        <IconoAbajo
+          tam={18}
+          className={`shrink-0 transition-transform duration-150 ${abierto ? "rotate-180" : ""}`}
+        />
       </button>
-      <Dialogo
-        abierto={abierto}
-        onCerrar={() => setAbierto(false)}
-        titulo="Etiqueta"
-        forma="hoja"
-      >
-        <ul className="flex flex-col gap-1">
+      {abierto && (
+        <ul
+          role="listbox"
+          aria-multiselectable="true"
+          aria-label="Etiquetas de la charla"
+          className="absolute top-full left-0 z-30 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-linea bg-placa p-1.5 shadow-lg"
+        >
           {opciones.map((e) => {
-            const puesta = e.valor === etiqueta;
+            const puesta = etiquetas.includes(e.valor);
             return (
-              <li key={e.valor}>
+              <li key={e.valor} role="presentation">
                 <button
                   type="button"
-                  aria-pressed={puesta}
-                  onClick={() => elegir(puesta ? null : e.valor)}
-                  className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-4 text-left text-lg font-semibold transition-colors duration-150 ${
-                    puesta ? "bg-alta text-tinta" : "text-tinta-2 hover:bg-alta/60"
-                  }`}
+                  role="option"
+                  aria-selected={puesta}
+                  onClick={() => alternar(e.valor)}
+                  className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold text-tinta transition-colors duration-150 hover:bg-alta"
                 >
                   <span
                     aria-hidden="true"
-                    className={`size-3 shrink-0 rounded-full ${COLOR_ETIQUETA[e.valor].split(" ")[0]} ring-1 ring-control`}
-                  />
+                    className={`grid size-5 shrink-0 place-items-center rounded-md border ${
+                      puesta
+                        ? "border-transparent bg-brasa text-sobre-brasa"
+                        : "border-control"
+                    }`}
+                  >
+                    {puesta && <IconoTilde tam={14} />}
+                  </span>
                   <span className="flex-1">{e.nombre}</span>
-                  {puesta && <IconoTilde className="shrink-0 text-brasa-texto" />}
                 </button>
               </li>
             );
           })}
-          {etiqueta && (
-            <li className="mt-2 border-t border-linea pt-2">
+          {etiquetas.length > 0 && (
+            <li role="presentation" className="mt-1 border-t border-linea pt-1">
               <button
                 type="button"
-                onClick={() => elegir(null)}
-                className="flex min-h-14 w-full items-center rounded-xl px-4 text-left font-semibold text-tinta-2 hover:bg-alta/60"
+                onClick={() => {
+                  onCambio([]);
+                  setAbierto(false);
+                }}
+                className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-tinta-2 hover:bg-alta"
               >
-                Sacar la etiqueta
+                Sacar todas
               </button>
             </li>
           )}
         </ul>
-      </Dialogo>
-    </>
+      )}
+    </div>
   );
 }

@@ -64,6 +64,7 @@ export type Chat = {
   ultimo_autor: Autor | null;
   aviso_lead_at: string | null;
   etiqueta: Etiqueta | null;
+  etiquetas: Etiqueta[];
   seguimientos: number;
   anuncio_id: string | null;
   ctwa_clid: string | null;
@@ -121,3 +122,9 @@ export type Panel = {
 };
 
 export const BUCKET = 'fogoneros';
+
+// La principal es la que leen el bot y las señales: la etapa más avanzada de las elegidas.
+const PESO_PRINCIPAL: Etiqueta[] = ['vendido', 'coordinando', 'presupuesto', 'interesado', 'descartado', 'no_responde'];
+export function etiquetaPrincipal(etiquetas: Etiqueta[]): Etiqueta | null {
+  return PESO_PRINCIPAL.find((e) => etiquetas.includes(e)) ?? null;
+}

@@ -8,7 +8,7 @@ import { enviarComoHumano } from '@/lib/enviar';
 import { detalleError } from '@/lib/evolution';
 import { firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
 import { exigirEquipo } from '@/lib/sesion';
-import { ETIQUETAS } from '@/lib/tipos';
+import { ETIQUETAS, etiquetaPrincipal, type Etiqueta } from '@/lib/tipos';
 import type { Resultado } from '../acciones';
 
 const Id = z.uuid();
@@ -99,6 +99,15 @@ export async function cambiarEtiqueta(chatId: string, etiqueta: string | null) {
   const valor = EtiquetaEntrada.safeParse(etiqueta);
   if (!valor.success) return { ok: false as const, error: 'No entendimos el pedido.' };
   return actualizarChat(chatId, { etiqueta: valor.data, seguimientos: 0 });
+}
+
+const EtiquetasEntrada = z.array(z.enum(ETIQUETAS.map((e) => e.valor) as [string, ...string[]])).max(ETIQUETAS.length);
+
+export async function cambiarEtiquetas(chatId: string, etiquetas: string[]) {
+  const valor = EtiquetasEntrada.safeParse(etiquetas);
+  if (!valor.success) return { ok: false as const, error: 'No entendimos el pedido.' };
+  const lista = [...new Set(valor.data)] as Etiqueta[];
+  return actualizarChat(chatId, { etiquetas: lista, etiqueta: etiquetaPrincipal(lista), seguimientos: 0 });
 }
 
 const Monto = z.number().finite().positive().max(100_000_000_000).nullable();
