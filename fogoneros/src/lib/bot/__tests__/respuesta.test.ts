@@ -10,7 +10,7 @@ describe('interpretarRespuesta', () => {
         { type: 'text', text: 'Para donde lo queres?' },
       ],
     });
-    expect(r).toEqual({ partes: ['Para donde lo queres?'], pasarMotivo: null, productos: [], perdidoMotivo: null, fallo: null });
+    expect(r).toEqual({ partes: ['Para donde lo queres?'], pasarMotivo: null, productos: [], cuotasProducto: null, perdidoMotivo: null, fallo: null });
   });
 
   it('toma pasar_a_claudia con su motivo', () => {
@@ -21,7 +21,7 @@ describe('interpretarRespuesta', () => {
         { type: 'tool_use', name: 'pasar_a_claudia', input: { motivo: 'pide precio' } },
       ],
     });
-    expect(r).toEqual({ partes: ['Eso te lo confirma Claudia, ya te escribe'], pasarMotivo: 'pide precio', productos: [], perdidoMotivo: null, fallo: null });
+    expect(r).toEqual({ partes: ['Eso te lo confirma Claudia, ya te escribe'], pasarMotivo: 'pide precio', productos: [], cuotasProducto: null, perdidoMotivo: null, fallo: null });
   });
 
   it('una tool con motivo vacío igual pasa', () => {
@@ -51,7 +51,7 @@ describe('interpretarRespuesta', () => {
 
   it('SILENCIO es no responder', () => {
     const r = interpretarRespuesta({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'SILENCIO' }] });
-    expect(r).toEqual({ partes: [], pasarMotivo: null, productos: [], perdidoMotivo: null, fallo: null });
+    expect(r).toEqual({ partes: [], pasarMotivo: null, productos: [], cuotasProducto: null, perdidoMotivo: null, fallo: null });
   });
 
   it('lee los productos de mandar_fotos, sin repetir y con tope de dos', () => {
@@ -75,7 +75,7 @@ describe('interpretarRespuesta', () => {
       stop_reason: 'tool_use',
       content: [{ type: 'tool_use', name: 'mandar_fotos', input: { producto: 'full-80' } }],
     });
-    expect(r).toEqual({ partes: [], pasarMotivo: null, productos: ['full-80'], perdidoMotivo: null, fallo: null });
+    expect(r).toEqual({ partes: [], pasarMotivo: null, productos: ["full-80"], cuotasProducto: null, perdidoMotivo: null, fallo: null });
   });
 });
 
@@ -105,5 +105,22 @@ describe('puedeMarcarPerdido', () => {
     expect(puedeMarcarPerdido({ ...base, interes: 'interesado' })).toBe(false);
     expect(puedeMarcarPerdido({ ...base, etiqueta: 'presupuesto' })).toBe(false);
     expect(puedeMarcarPerdido({ ...base, etiqueta: 'coordinando' })).toBe(false);
+  });
+
+  it('lee la herramienta de links de cuotas', () => {
+    const r = interpretarRespuesta({
+      stop_reason: 'tool_use',
+      content: [
+        { type: 'text', text: 'Te paso los links para que elijas las cuotas' },
+        { type: 'tool_use', name: 'links_de_cuotas', input: { producto: 'full-80' } },
+      ],
+    });
+    expect(r.cuotasProducto).toBe('full-80');
+    expect(r.pasarMotivo).toBeNull();
+  });
+
+  it('no toma una clave de producto con formato raro', () => {
+    const r = interpretarRespuesta({ stop_reason: 'tool_use', content: [{ type: 'tool_use', name: 'links_de_cuotas', input: { producto: '../x' } }] });
+    expect(r.cuotasProducto).toBeNull();
   });
 });

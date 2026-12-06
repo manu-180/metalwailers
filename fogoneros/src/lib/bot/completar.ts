@@ -12,7 +12,7 @@ const AVISO_HERRAMIENTA = 'Listo: lo que pediste sale después de tu mensaje. Ah
 // Se le devuelve el resultado de la herramienta y se queda con el texto de esa segunda vuelta;
 // las herramientas de la primera siguen valiendo.
 export async function conTextoSiFalta(pedido: Pedido, respuesta: Respuesta, leida: RespuestaInterpretada): Promise<RespuestaInterpretada> {
-  if (leida.fallo || leida.partes.length > 0 || leida.productos.length === 0) return leida;
+  if (leida.fallo || leida.partes.length > 0 || (leida.productos.length === 0 && !leida.cuotasProducto)) return leida;
   const llamadas = respuesta.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === 'tool_use');
   if (llamadas.length === 0) return leida;
 

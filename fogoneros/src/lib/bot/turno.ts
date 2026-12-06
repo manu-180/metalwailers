@@ -8,7 +8,8 @@ import { leerAdjunto, leerDelBucket } from '@/lib/media';
 import type { Chat, Config, EntradaContexto, Mensaje, Nota } from '@/lib/tipos';
 import { adjuntosParaCargar, armarHistorial, esPosterior, sinAtender, type Adjunto } from './historial';
 import { armarSystem, bloqueTurno, FRASE_DE_PASE, FRASE_DE_TOPE, herramientas } from './prompt';
-import { cargarBienvenida, cargarCatalogo, mandarProducto, type Producto } from './catalogo';
+import { cargarBienvenida, cargarCatalogo, mandarProducto, reclamar, type Producto } from './catalogo';
+import { armarLinksDeCuotas, textoDelLink } from '@/lib/pagos/links-cuotas';
 import { avisarAClaudiaPorWhatsApp, avisarASantiPorWhatsApp, marcarAtencionYAvisar } from './leads';
 import { interpretarRespuesta, puedeMarcarPerdido } from './respuesta';
 import { conTextoSiFalta } from './completar';
@@ -317,7 +318,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
   if (historial.at(-1)?.role !== 'user') return 'listo';
 
   const catalogo = await cargarCatalogoSinRomper(chat.id);
-  const enviados = (chat.productos_enviados ?? []).map((c) => catalogo.find((p) => p.clave === c)?.nombre ?? c);
+  const enviados = (chat.productos_enviados ?? []).map((c) => nombreEnviado(c, catalogo));
 
   await anotarTurno(chat.id);
   const pedido = {
@@ -336,7 +337,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
     tools: herramientas(catalogo),
   };
   const respuesta = await pedirRespuesta(pedido);
-  const { partes, pasarMotivo, productos, perdidoMotivo, fallo } = await conTextoSiFalta(pedido, respuesta, interpretarRespuesta(respuesta));
+  const { partes, pasarMotivo, productos, cuotasProducto, perdidoMotivo, fallo } = await conTextoSiFalta(pedido, respuesta, interpretarRespuesta(respuesta));
 
   await exigirQueSiga(chat.id);
   exigirPlazo(turno);
@@ -348,7 +349,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
     return 'listo';
   }
 
-  if (!pasarMotivo && productos.length === 0 && turno.puedeDescartar) {
+  if (!pasarMotivo && productos.length === 0 && !cuotasProducto && turno.puedeDescartar) {
     const ultimo = await ultimoDelCliente(chat.id);
     if (ultimo && esPosterior(ultimo.creado, corte)) return 'otra_vez';
   }
@@ -358,9 +359,13 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
   await marcarAtendido(chat.id, corte);
   if (perdidoMotivo && !pasarMotivo && puedeMarcarPerdido(chat)) await marcarPerdido(chat.id, perdidoMotivo);
 
-  if (productos.length > 0) {
+  if (productos.length > 0 || cuotasProducto) {
     for (const parte of partes) await enviarSiSigue(chat, parte);
-    await mandarProductos(chat, turno, productos.map((c) => catalogo.find((p) => p.clave === c)));
+    if (productos.length > 0) await mandarProductos(chat, turno, productos.map((c) => catalogo.find((p) => p.clave === c)));
+    if (cuotasProducto) {
+      const motivoCuotas = await mandarLinksDeCuotas(chat, turno, catalogo.find((p) => p.clave === cuotasProducto));
+      if (motivoCuotas && !pasarMotivo) await pasarAClaudia(chat.id, motivoCuotas);
+    }
     if (pasarMotivo) await pasarAClaudia(chat.id, pasarMotivo);
     return 'listo';
   }
@@ -393,6 +398,40 @@ async function mandarProductos(chat: Chat, turno: Turno, productos: (Producto | 
     if (resultado === 'fallo') throw new EnvioFallido(`No salieron las fotos de ${producto?.nombre ?? 'un producto'}`);
     if (resultado === 'desconocido') console.error('[turno] el modelo pidió un producto que no está', { chatId: chat.id });
   }
+}
+
+const PREFIJO_CUOTAS = 'cuotas-';
+const DELAY_LINKS_MS = 2500;
+
+function nombreEnviado(clave: string, catalogo: Producto[]): string {
+  if (clave.startsWith(PREFIJO_CUOTAS)) {
+    const producto = catalogo.find((p) => p.clave === clave.slice(PREFIJO_CUOTAS.length));
+    return `los links de cuotas de ${producto?.nombre ?? clave.slice(PREFIJO_CUOTAS.length)}`;
+  }
+  return catalogo.find((p) => p.clave === clave)?.nombre ?? clave;
+}
+
+// Un pedido pendiente en la tienda por cada cantidad de cuotas y un mensaje por link, separados,
+// para que cada uno se vea y se toque solo. Devuelve el motivo para pasarle la charla a Claudia
+// cuando no hubo links que mandar. La marca de "ya enviado" va antes: duplicar pedidos es peor.
+async function mandarLinksDeCuotas(chat: Chat, turno: Turno, producto: Producto | undefined): Promise<string | null> {
+  if (!producto?.link) return 'Pidió cuotas de un producto que no tiene link en la tienda';
+  if (!(await reclamar(chat.id, `${PREFIJO_CUOTAS}${producto.clave}`))) return null;
+  let links;
+  try {
+    links = await armarLinksDeCuotas(chat.id, producto.link);
+  } catch (falla) {
+    console.error('[turno] no pude armar los links de cuotas', { chatId: chat.id, ...detalleError(falla) });
+    return `No pude armar los links de cuotas de ${producto.nombre}: hay que pasárselos a mano`;
+  }
+  if (links.length === 0) return `${producto.nombre} no tiene cuotas fijas en la tienda: pidió cuotas`;
+  for (const link of links) {
+    exigirPlazo(turno);
+    await exigirQueSiga(chat.id);
+    const envio = await enviarTextoDelBot(chat, textoDelLink(link), DELAY_LINKS_MS);
+    if (!envio.ok) throw new EnvioFallido(`No salieron los links de cuotas: ${envio.error}`);
+  }
+  return null;
 }
 
 // La frase sale antes de apagar el bot, porque cada envío exige que siga prendido.
