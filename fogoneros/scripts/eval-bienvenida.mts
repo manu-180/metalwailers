@@ -23,7 +23,7 @@ const ENTRADAS = [
 
 const { data: contexto } = await db.from('fg_contexto').select('titulo, contenido').eq('activo', true).order('orden');
 const { data: catalogo } = await db.from('fg_productos').select('clave, nombre').eq('activo', true).order('orden');
-const saludo = 'Hola Juan, como estas? Gracias por escribirle a Fogoneros MW. Te dejo un audio cortito de Santi, el dueño, con lo que hace distintos a nuestros fogoneros';
+const saludo = 'Hola Juan, como estas? Gracias por escribirle a Fogoneros MW';
 
 for (const entrada of ENTRADAS) {
   const r = await ia.beta.messages.create({
