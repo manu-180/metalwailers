@@ -40,6 +40,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|api/webhook|api/cron|api/metricas|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt)$).*)',
+    '/((?!_next/static|_next/image|api/webhook|api/woocommerce|api/cron|api/metricas|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt)$).*)',
   ],
 };
