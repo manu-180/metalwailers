@@ -14,7 +14,7 @@ function fmw_on() {
 	static $on = null;
 	if ($on !== null) return $on;
 	if (is_admin() && !wp_doing_ajax()) return $on = false;
-	if (isset($_GET['fmw']) && $_GET['fmw'] === '0') return $on = false;
+	if (isset($_GET['fmw']) && $_GET['fmw'] === '0' && current_user_can('manage_options')) return $on = false;
 	return $on = (FMW_PUBLICO || current_user_can('manage_options'));
 }
 
@@ -830,19 +830,37 @@ function fmw_tipos_carrito() {
 	return $t;
 }
 
-add_filter('woocommerce_available_payment_gateways', function ($gws) {
-	if (!fmw_on() || is_admin() || is_wc_endpoint_url('order-pay')) return $gws;
+function fmw_gateways_permitidos() {
 	$tipos = fmw_tipos_carrito();
-	if (!$tipos) return $gws;
-	$ok = [];
+	if (!$tipos) return null;
+	$mapa = ['cuotas' => ['woo-mercado-pago-basic'], 'transferencia' => ['bacs'], 'efectivo' => ['cod']];
+	$ok = null;
 	foreach (array_keys($tipos) as $t) {
-		if ($t === 'cuotas') $ok[] = 'woo-mercado-pago-basic';
-		if ($t === 'transferencia') $ok[] = 'bacs';
-		if ($t === 'efectivo') $ok[] = 'cod';
+		$g = isset($mapa[$t]) ? $mapa[$t] : [];
+		$ok = $ok === null ? $g : array_values(array_intersect($ok, $g));
 	}
-	$f = array_intersect_key($gws, array_flip($ok));
-	return $f ? $f : $gws;
+	return $ok;
+}
+
+// Cada forma de pago es una variante con su propio precio: pagar con un medio distinto al elegido
+// permitiría, por ejemplo, pagar con tarjeta el precio de transferencia. Se aplica siempre, no sólo con el diseño nuevo.
+add_filter('woocommerce_available_payment_gateways', function ($gws) {
+	if (is_admin() || is_wc_endpoint_url('order-pay')) return $gws;
+	$ok = fmw_gateways_permitidos();
+	if ($ok === null) return $gws;
+	return array_intersect_key($gws, array_flip($ok));
 }, 50);
+
+add_action('woocommerce_after_checkout_validation', function ($data, $errors) {
+	$ok = fmw_gateways_permitidos();
+	if ($ok === null) return;
+	if (!$ok) {
+		$errors->add('fmw_mixto', 'Tu carrito tiene productos con formas de pago distintas. Compralos por separado o elegí la misma forma de pago para todos.');
+		return;
+	}
+	$pm = isset($data['payment_method']) ? $data['payment_method'] : '';
+	if (!in_array($pm, $ok, true)) $errors->add('fmw_medio', 'El medio de pago no corresponde a la forma de pago que elegiste en el producto.');
+}, 20, 2);
 
 add_filter('woocommerce_gateway_title', function ($t, $id) {
 	if (!fmw_on()) return $t;
