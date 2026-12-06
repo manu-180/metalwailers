@@ -6,7 +6,7 @@ import { repararMedia, type FilaColgada } from '@/lib/media';
 import { refrescarEstado } from '@/lib/vinculacion';
 import { mandarSenales } from '@/lib/senales';
 import { leerInteres } from './interes';
-import { avisarLeadsAtrasados, seguirLeads } from './leads';
+import { avisarASantiPorWhatsApp, avisarLeadsAtrasados, seguirLeads } from './leads';
 import { avisarVentasAtrasadas } from './ventas';
 import { procesarChat } from './turno';
 
@@ -20,14 +20,16 @@ const MOTIVO_SIN_RESPUESTA = 'Lleva más de 20 minutos sin respuesta del asisten
 const antes = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 async function avisarDemorados(): Promise<void> {
-  const { error } = await supabaseAdmin()
+  const { data, error } = await supabaseAdmin()
     .from('fg_chats')
     .update({ atencion: true, atencion_motivo: MOTIVO_SIN_RESPUESTA })
     .eq('pendiente', true)
     .eq('bot_activo', true)
     .eq('atencion', false)
-    .lt('pendiente_desde', antes(SIN_RESPUESTA_MS));
+    .lt('pendiente_desde', antes(SIN_RESPUESTA_MS))
+    .select('id,nombre,telefono');
   if (error) console.error('[cron] no pude marcar los demorados', { codigo: error.code });
+  await Promise.allSettled((data ?? []).map((chat) => avisarASantiPorWhatsApp(chat, MOTIVO_SIN_RESPUESTA)));
 }
 
 async function repararColgadas(): Promise<void> {

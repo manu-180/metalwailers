@@ -5,6 +5,7 @@ import type { MensajeEntrante } from '@/lib/bot/parseo';
 import type { Adjunto } from '@/lib/bot/historial';
 import { bajarMedia, detalleError } from '@/lib/evolution';
 import { transcribirAudio } from '@/lib/transcribir';
+import { marcarAtencionYAvisar } from '@/lib/bot/leads';
 
 // El tope del bucket: pedirle a Evolution algo más grande es traer el archivo a
 // memoria para que el upload lo rechace igual.
@@ -62,12 +63,7 @@ async function marcarFalla(destino: Destino, texto: string | null): Promise<void
 }
 
 async function avisarAudioLargo(destino: Destino): Promise<void> {
-  const { error } = await supabaseAdmin()
-    .from('fg_chats')
-    .update({ atencion: true, atencion_motivo: 'Mandó un audio demasiado largo para transcribir' })
-    .eq('id', destino.chat_id)
-    .eq('bot_activo', true);
-  if (error) console.error('[media] no pude avisar del audio largo', { chatId: destino.chat_id, codigo: error.code });
+  await marcarAtencionYAvisar(destino.chat_id, 'Mandó un audio demasiado largo para transcribir', true);
 }
 
 export async function procesarMedia(destino: Destino, origen: Origen, timeoutMs?: number): Promise<void> {
