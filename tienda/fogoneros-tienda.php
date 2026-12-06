@@ -168,6 +168,9 @@ add_action('template_redirect', function () {
 		wp_safe_redirect(wc_get_checkout_url());
 		exit;
 	}
+	remove_action('wp_head', 'print_emoji_detection_script', 7);
+	remove_action('wp_print_styles', 'print_emoji_styles');
+	remove_action('wp_enqueue_scripts', 'wp_enqueue_emoji_styles');
 	fmw_pagina($v);
 	exit;
 }, 999);
@@ -229,7 +232,7 @@ function fmw_pagina($v) {
 		case 'inicio': fmw_inicio(); break;
 		case 'catalogo': fmw_catalogo(); break;
 		case 'producto': fmw_producto(); break;
-		case 'carrito': fmw_envoltura('Tu carrito', '[woocommerce_cart]', 'carrito'); break;
+		case 'carrito': fmw_carrito_pagina(); break;
 		case 'checkout': fmw_envoltura(is_wc_endpoint_url('order-received') ? '' : 'Finalizar compra', '[woocommerce_checkout]', 'checkout'); break;
 		case 'cuenta': fmw_envoltura('Mi cuenta', '[woocommerce_my_account]', 'cuenta'); break;
 		case 'contacto': fmw_contacto(); break;
@@ -237,7 +240,9 @@ function fmw_pagina($v) {
 	}
 ?>
 </main>
-<?php fmw_footer(); fmw_fab($v); ?>
+<?php fmw_footer(); fmw_fab($v); fmw_carrito_panel($v); ?>
+<div class="fmw-toast" data-toast role="status" aria-live="polite" hidden><span data-toast-t></span><button type="button" data-toast-b>Deshacer</button></div>
+<script>window.FMW=<?php echo wp_json_encode(['ajax' => WC_AJAX::get_endpoint('fmw_carrito'), 'n' => wp_create_nonce('fmw_carrito')]); ?>;</script>
 <script id="fmw-js"><?php echo fmw_js(); ?></script>
 <?php wp_footer(); ?>
 </body>
@@ -274,7 +279,7 @@ function fmw_header($v) {
 		</nav>
 		<div class="fmw-top__acc">
 			<a class="fmw-top__wa" href="<?php echo esc_url(fmw_wa('Quiero hacer una consulta.')); ?>" target="_blank" rel="noopener"><?php echo fmw_icono('wa'); ?><span>11 7107-0390</span></a>
-			<a class="fmw-cart" href="<?php echo esc_url(wc_get_cart_url()); ?>" aria-label="Carrito"><?php echo fmw_icono('carrito'); ?><span class="fmw-cnum<?php echo $n ? '' : ' is-0'; ?>"><?php echo $n; ?></span></a>
+			<a class="fmw-cart" href="<?php echo esc_url(wc_get_cart_url()); ?>" aria-label="Carrito" data-cj-abrir><?php echo fmw_icono('carrito'); ?><span class="fmw-cnum<?php echo $n ? '' : ' is-0'; ?>"><?php echo $n; ?></span></a>
 			<button class="fmw-burger" type="button" aria-label="Abrir menú" aria-expanded="false" data-burger><?php echo fmw_icono('menu'); ?></button>
 		</div>
 	</div>
@@ -351,19 +356,34 @@ function fmw_img_producto($p, $size = 'woocommerce_single') {
 }
 
 function fmw_medida($nombre) {
-	return preg_match('/(\d{2,3})\s*cm/', $nombre, $m) ? (int) $m[1] : 0;
+	if (preg_match('/(\d{2,3})\s*cm/', $nombre, $m)) return (int) $m[1];
+	return preg_match('/(\d),(\d{2})\s*m\b/u', $nombre, $m) ? (int) ($m[1] . $m[2]) : 0;
+}
+
+// Las categorías de WooCommerce no sirven para filtrar: todos los combos están en "combos",
+// "fogoneros" y "promociones" a la vez. La línea sale del nombre, que es como la nombran Santi y el bot.
+function fmw_lineas() {
+	return ['clasico' => 'Clásico', 'full' => 'Full', 'ranchada' => 'Fogón y Ranchada', 'ruedas' => 'Con ruedas'];
+}
+
+function fmw_linea($nombre) {
+	$s = function_exists('mb_strtolower') ? mb_strtolower($nombre) : strtolower($nombre);
+	if (preg_match('/campero|carret|ruedas|m[óo]vil/u', $s)) return 'ruedas';
+	if (strpos($s, 'ranchada') !== false) return 'ranchada';
+	if (strpos($s, 'full') !== false) return 'full';
+	if (preg_match('/cl[áa]sico/u', $s)) return 'clasico';
+	return '';
 }
 
 function fmw_tarjeta($p, $i = 0) {
 	list($titulo, $sub) = fmw_partes_nombre($p->get_name());
 	list($img, $recorte) = fmw_img_producto($p);
 	$regalo = stripos($p->get_short_description() . $p->get_description(), 'regalo') !== false;
-	$cats = wp_list_pluck(get_the_terms($p->get_id(), 'product_cat') ?: [], 'slug');
 	$personas = preg_match('/hasta\s+(\d+)\s+personas/i', wp_strip_all_tags($p->get_short_description() . ' ' . $p->get_description()), $m) ? (int) $m[1] : 0;
 	?>
-<a class="fmw-card fmw-rv" style="--d:<?php echo (int) ($i % 3) * 70; ?>ms" href="<?php echo esc_url($p->get_permalink()); ?>" data-cats="<?php echo esc_attr(implode(' ', $cats)); ?>" data-medida="<?php echo (int) fmw_medida($p->get_name()); ?>">
+<a class="fmw-card fmw-rv" style="--d:<?php echo (int) ($i % 3) * 70; ?>ms" href="<?php echo esc_url($p->get_permalink()); ?>" data-linea="<?php echo esc_attr(fmw_linea($p->get_name())); ?>" data-medida="<?php echo (int) fmw_medida($p->get_name()); ?>">
 	<span class="fmw-card__foto<?php echo $recorte ? ' is-recorte' : ''; ?>">
-		<img src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($titulo); ?>" loading="<?php echo $i < 3 ? 'eager' : 'lazy'; ?>" width="800" height="800">
+		<img src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($titulo); ?>" loading="<?php echo $i < 3 ? 'eager' : 'lazy'; ?>" width="800" height="800" style="view-transition-name:p<?php echo (int) $p->get_id(); ?>">
 		<?php if ($regalo) : ?><span class="fmw-chip"><?php echo fmw_icono('regalo'); ?>Sartén de regalo</span><?php endif; ?>
 	</span>
 	<span class="fmw-card__txt">
@@ -470,13 +490,17 @@ function fmw_inicio() {
 
 <section class="fmw-sec fmw-wrap fmw-faq">
 	<h2 class="fmw-h2">Preguntas frecuentes</h2>
-	<div class="fmw-faq__l">
-		<?php foreach (fmw_faqs() as $q) : ?>
-		<details class="fmw-faq__i"><summary><?php echo esc_html($q[0]); ?><span class="fmw-faq__mas" aria-hidden="true"></span></summary><div><p><?php echo wp_kses_post($q[1]); ?></p></div></details>
-		<?php endforeach; ?>
-	</div>
+	<?php fmw_faq_lista(); ?>
 </section>
 <?php
+}
+
+function fmw_faq_lista() {
+	echo '<div class="fmw-faq__l" data-faq>';
+	foreach (fmw_faqs() as $q) {
+		echo '<details class="fmw-faq__i"><summary><span>' . esc_html($q[0]) . '</span><span class="fmw-faq__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></span></summary><div class="fmw-faq__r"><p>' . wp_kses_post($q[1]) . '</p></div></details>';
+	}
+	echo '</div>';
 }
 
 function fmw_faqs() {
@@ -516,30 +540,30 @@ function fmw_bloque_showroom() {
 
 function fmw_catalogo() {
 	$ps = fmw_productos();
-	$cats = [];
+	$cuenta = [];
 	$medidas = [];
 	foreach ($ps as $p) {
-		foreach (get_the_terms($p->get_id(), 'product_cat') ?: [] as $t) {
-			if ($t->slug !== 'sin-categorizar' && $t->slug !== 'uncategorized') $cats[$t->slug] = $t->name;
-		}
+		$l = fmw_linea($p->get_name());
+		if ($l) $cuenta[$l] = (isset($cuenta[$l]) ? $cuenta[$l] : 0) + 1;
 		$m = fmw_medida($p->get_name());
 		if ($m) $medidas[$m] = true;
 	}
 	ksort($medidas);
+	$cats = array_intersect_key(fmw_lineas(), $cuenta);
 	$ver = isset($_GET['ver']) ? sanitize_title(wp_unslash($_GET['ver'])) : '';
-	if (is_product_category()) $ver = get_queried_object()->slug;
+	if (!isset($cats[$ver])) $ver = '';
 	?>
 <section class="fmw-cab">
 	<div class="fmw-wrap">
 		<h1 class="fmw-h1">Catálogo</h1>
-		<p class="fmw-cab__p">Precio con transferencia o efectivo. En cada uno ves también las cuotas fijas con Mercado Pago.</p>
+		<p class="fmw-cab__p">Precio con transferencia o efectivo. En cada uno ves también las cuotas fijas con Mercado Pago. De 60 cm para 6 personas a 120 cm para 25.</p>
 	</div>
 </section>
 <section class="fmw-wrap fmw-cat" data-catalogo>
 	<div class="fmw-filtros" role="group" aria-label="Filtrar productos">
 		<div class="fmw-filtros__g">
-			<button type="button" class="fmw-pill" data-f-cat="" aria-pressed="<?php echo $ver ? 'false' : 'true'; ?>">Todos</button>
-			<?php foreach ($cats as $s => $n) : ?><button type="button" class="fmw-pill" data-f-cat="<?php echo esc_attr($s); ?>" aria-pressed="<?php echo $ver === $s ? 'true' : 'false'; ?>"><?php echo esc_html($n); ?></button><?php endforeach; ?>
+			<button type="button" class="fmw-pill" data-f-cat="" aria-pressed="<?php echo $ver ? 'false' : 'true'; ?>">Todos<small><?php echo count($ps); ?></small></button>
+			<?php foreach ($cats as $s => $n) : ?><button type="button" class="fmw-pill" data-f-cat="<?php echo esc_attr($s); ?>" aria-pressed="<?php echo $ver === $s ? 'true' : 'false'; ?>"><?php echo esc_html($n); ?><small><?php echo (int) $cuenta[$s]; ?></small></button><?php endforeach; ?>
 		</div>
 		<?php if (count($medidas) > 1) : ?>
 		<div class="fmw-filtros__g">
@@ -596,7 +620,7 @@ function fmw_producto() {
 		<div class="fmw-gal" data-gal>
 			<div class="fmw-gal__v" data-gal-v>
 				<?php foreach ($fotos as $i => $f) : ?>
-				<figure class="fmw-gal__f<?php echo $f['r'] ? ' is-recorte' : ''; ?>"><img src="<?php echo esc_url($f['u']); ?>" alt="<?php echo esc_attr($titulo . ($i ? ' — foto ' . ($i + 1) : '')); ?>" <?php echo $i ? 'loading="lazy"' : 'fetchpriority="high"'; ?>></figure>
+				<figure class="fmw-gal__f<?php echo $f['r'] ? ' is-recorte' : ''; ?>"><img src="<?php echo esc_url($f['u']); ?>" alt="<?php echo esc_attr($titulo . ($i ? ' — foto ' . ($i + 1) : '')); ?>" width="1000" height="1000" <?php echo $i ? 'loading="lazy"' : 'fetchpriority="high" style="view-transition-name:p' . (int) $p->get_id() . '"'; ?>></figure>
 				<?php endforeach; ?>
 			</div>
 			<?php if (count($fotos) > 1) : ?>
@@ -733,7 +757,7 @@ function fmw_contacto() {
 	?>
 <section class="fmw-cab"><div class="fmw-wrap"><h1 class="fmw-h1">Showroom y contacto</h1><p class="fmw-cab__p">Te respondemos por WhatsApp en el día. Para venir al showroom, pedí una cita y te esperamos.</p></div></section>
 <?php fmw_bloque_showroom(); ?>
-<section class="fmw-sec fmw-wrap fmw-faq"><h2 class="fmw-h2">Antes de escribirnos</h2><div class="fmw-faq__l"><?php foreach (fmw_faqs() as $q) : ?><details class="fmw-faq__i"><summary><?php echo esc_html($q[0]); ?><span class="fmw-faq__mas" aria-hidden="true"></span></summary><div><p><?php echo wp_kses_post($q[1]); ?></p></div></details><?php endforeach; ?></div></section>
+<section class="fmw-sec fmw-wrap fmw-faq"><h2 class="fmw-h2">Antes de escribirnos</h2><?php fmw_faq_lista(); ?></section>
 <?php
 }
 
@@ -1006,6 +1030,267 @@ add_action('woocommerce_before_thankyou', function ($order_id) {
 	echo '<div class="fmw-gracias"><span class="fmw-gracias__ic">' . fmw_icono('check') . '</span><p class="fmw-kicker fmw-kicker--osc">Pedido #' . esc_html($num) . '</p><h1 class="fmw-h1">' . esc_html($t) . '</h1><p>' . esc_html($p) . '</p><a class="fmw-btn fmw-btn--wa" href="' . esc_url($wa) . '" target="_blank" rel="noopener">' . fmw_icono('wa') . esc_html($b) . '</a></div>';
 }, 5);
 
+/* ---------- Carrito lateral ---------- */
+
+// El carrito de WooCommerce no se usa: el plugin oneclick-whatsapp-order le saca el botón de pagar
+// y pone "Comprar por WhatsApp". Este carrito propio se pinta igual en el panel lateral y en la página.
+function fmw_carrito_cuerpo() {
+	if (!function_exists('WC') || !WC()->cart) return '';
+	$cart = WC()->cart;
+	ob_start();
+	if ($cart->is_empty()) {
+		?>
+<div class="fmw-cj__vacio">
+	<span class="fmw-cj__vic"><?php echo fmw_icono('carrito'); ?></span>
+	<p><b>Tu carrito está vacío</b>Elegí tu fogonero y lo armamos para vos.</p>
+	<a class="fmw-btn fmw-btn--osc" href="<?php echo esc_url(fmw_url_catalogo()); ?>">Ver fogoneros<?php echo fmw_icono('flecha'); ?></a>
+</div>
+<?php
+		return ob_get_clean();
+	}
+	$total = 0;
+	echo '<ul class="fmw-cj__items">';
+	foreach ($cart->get_cart() as $key => $it) {
+		$p = $it['data'];
+		if (!$p) continue;
+		$pid = (int) $it['product_id'];
+		list($t) = fmw_partes_nombre(get_the_title($pid));
+		$img = fmw_recorte($pid);
+		if (!$img) $img = wp_get_attachment_image_url($p->get_image_id() ?: get_post_thumbnail_id($pid), 'woocommerce_thumbnail') ?: wc_placeholder_img_src();
+		$precio = (float) $p->get_price();
+		$q = (int) $it['quantity'];
+		$total += $precio * $q;
+		$a = $p->get_attributes();
+		$slug = isset($a[FMW_ATTR]) ? $a[FMW_ATTR] : '';
+		$term = $slug ? get_term_by('slug', $slug, FMW_ATTR) : null;
+		$o = fmw_tipo_pago($term ? $term->name : $slug);
+		$max = $p->get_max_purchase_quantity();
+		$max = $max > 0 ? min(5, $max) : 5;
+		?>
+<li class="fmw-ci" data-k="<?php echo esc_attr($key); ?>" data-precio="<?php echo esc_attr($precio); ?>" data-max="<?php echo (int) $max; ?>">
+	<a class="fmw-ci__foto<?php echo fmw_recorte($pid) ? ' is-recorte' : ''; ?>" href="<?php echo esc_url(get_permalink($pid)); ?>"><img src="<?php echo esc_url($img); ?>" alt="" width="96" height="96" loading="lazy"></a>
+	<div class="fmw-ci__tx">
+		<a class="fmw-ci__t" href="<?php echo esc_url(get_permalink($pid)); ?>"><?php echo esc_html($t); ?></a>
+		<?php if ($o) : ?><span class="fmw-ci__pago"><?php echo esc_html(fmw_texto_pago($o, $precio)); ?></span><?php endif; ?>
+		<div class="fmw-ci__abajo">
+			<div class="fmw-cant" aria-label="Cantidad">
+				<button type="button" data-cj-menos aria-label="Uno menos" <?php disabled($q <= 1); ?>>−</button>
+				<output data-cj-q><?php echo $q; ?></output>
+				<button type="button" data-cj-mas aria-label="Uno más" <?php disabled($q >= $max); ?>>+</button>
+			</div>
+			<b class="fmw-ci__m" data-cj-sub><?php echo fmw_m($precio * $q); ?></b>
+		</div>
+	</div>
+	<a class="fmw-ci__x" href="<?php echo esc_url(wc_get_cart_remove_url($key)); ?>" data-cj-quitar aria-label="Sacar <?php echo esc_attr($t); ?> del carrito"><?php echo fmw_icono('cerrar'); ?></a>
+</li>
+<?php
+	}
+	echo '</ul>';
+	$tipos = fmw_tipos_carrito();
+	$ok = fmw_gateways_permitidos();
+	$boton = isset($tipos['cuotas']) && count($tipos) === 1 ? 'Ir a pagar con Mercado Pago' : 'Ir a pagar';
+	?>
+<div class="fmw-cj__pie">
+	<?php if ($ok === []) : ?><div class="fmw-aviso"><?php echo fmw_icono('tarjeta'); ?><p>Elegiste formas de pago distintas. Para pagar, dejá productos con la misma forma de pago o compralos por separado.</p></div><?php endif; ?>
+	<div class="fmw-cj__tot"><span>Total</span><b data-cj-total><?php echo fmw_m($total); ?></b></div>
+	<p class="fmw-cj__nota"><?php echo fmw_icono('camion'); ?>El envío o el retiro en el showroom lo elegís en el próximo paso.</p>
+	<a class="fmw-btn fmw-btn--brasa fmw-btn--xl" href="<?php echo esc_url(wc_get_checkout_url()); ?>" data-cj-pagar><?php echo esc_html($boton); ?><?php echo fmw_icono('flecha'); ?></a>
+	<p class="fmw-cj__seguro"><?php echo fmw_icono('escudo'); ?>Pago seguro con Mercado Pago o transferencia</p>
+</div>
+<?php
+	return ob_get_clean();
+}
+
+function fmw_carrito_panel($v) {
+	if ($v === 'carrito') return;
+	?>
+<div class="fmw-cj" data-cj hidden>
+	<div class="fmw-cj__fondo" data-cj-cerrar></div>
+	<aside class="fmw-cj__p" role="dialog" aria-modal="true" aria-labelledby="fmw-cj-t" data-cj-panel>
+		<header class="fmw-cj__cab">
+			<h2 id="fmw-cj-t">Tu carrito</h2>
+			<button type="button" class="fmw-cj__x" data-cj-cerrar aria-label="Cerrar el carrito"><?php echo fmw_icono('cerrar'); ?></button>
+		</header>
+		<div class="fmw-cj__cuerpo" data-cj-cuerpo><?php echo fmw_carrito_cuerpo(); ?></div>
+	</aside>
+</div>
+<?php
+}
+
+function fmw_carrito_pagina() {
+	?>
+<section class="fmw-wrap fmw-carro">
+	<h1 class="fmw-h1">Tu carrito</h1>
+	<div class="fmw-carro__c fmw-cj__cuerpo" data-cj-cuerpo><?php echo fmw_carrito_cuerpo(); ?></div>
+</section>
+<?php
+}
+
+add_action('wc_ajax_fmw_carrito', function () {
+	if (!function_exists('WC') || !WC()->cart) wp_send_json(['html' => '', 'n' => 0]);
+	$op = isset($_POST['op']) ? sanitize_key($_POST['op']) : '';
+	$k = isset($_POST['k']) ? sanitize_text_field(wp_unslash($_POST['k'])) : '';
+	if ($op && wp_verify_nonce(isset($_POST['n']) ? sanitize_text_field(wp_unslash($_POST['n'])) : '', 'fmw_carrito')) {
+		if ($op === 'quitar' && $k) WC()->cart->remove_cart_item($k);
+		if ($op === 'restaurar' && $k) WC()->cart->restore_cart_item($k);
+		if ($op === 'cant' && $k && isset($_POST['q'])) {
+			$it = WC()->cart->get_cart_item($k);
+			if ($it) {
+				$max = $it['data']->get_max_purchase_quantity();
+				$q = max(1, min($max > 0 ? min(5, $max) : 5, (int) $_POST['q']));
+				WC()->cart->set_quantity($k, $q);
+			}
+		}
+	}
+	WC()->cart->calculate_totals();
+	wp_send_json(['html' => fmw_carrito_cuerpo(), 'n' => fmw_cart_count(), 'nonce' => wp_create_nonce('fmw_carrito')]);
+});
+
+/* ---------- Velocidad y buscadores ---------- */
+
+// Las páginas de WordPress tardan ~900 ms en el servidor (hosting + plugins, sin caché de página): la
+// sensación de instantáneo sale de pre-cargar el producto apenas el dedo o el mouse se acercan.
+add_filter('wp_speculation_rules_configuration', function ($c) {
+	if (!is_array($c) || !function_exists('fmw_on') || !fmw_on()) return $c;
+	return ['mode' => 'prerender', 'eagerness' => 'moderate'];
+});
+
+add_filter('wp_speculation_rules_href_exclude_paths', function ($p) {
+	if (!function_exists('wc_get_checkout_url')) return $p;
+	foreach ([wc_get_checkout_url(), wc_get_cart_url(), wc_get_page_permalink('myaccount')] as $u) {
+		$path = wp_parse_url($u, PHP_URL_PATH);
+		if ($path) $p[] = rtrim($path, '/') . '/*';
+	}
+	$p[] = '/*\\?*add-to-cart=*';
+	$p[] = '/*\\?*remove_item=*';
+	return $p;
+});
+
+function fmw_liviana($v) {
+	return in_array($v, ['inicio', 'catalogo', 'producto', 'contacto', 'nosotros', 'carrito'], true);
+}
+
+// Elementor, Royal, Joinchat y el plugin de pedidos por WhatsApp cargan 5 familias de Google Fonts,
+// galerías y jQuery que la tienda nueva no usa. En las vistas propias queda sólo la atribución de ventas.
+function fmw_limpiar() {
+	if (!fmw_on()) return;
+	$v = fmw_vista();
+	if (!$v) return;
+	$fuera = '/^(elementor|hello|e-|swiper|widget-|wpr|royal|font-awesome|joinchat|eael|wa[-_]order|photoswipe|wc-photoswipe|wc-zoom|wc-flexslider|wc-blocks)/';
+	$queda_js = ['sourcebuster-js', 'wc-order-attribution', 'admin-bar', 'hoverintent-js'];
+	$queda_css = ['admin-bar', 'dashicons'];
+	foreach (wp_styles()->queue as $h) {
+		if (preg_match($fuera, $h) || (fmw_liviana($v) && !in_array($h, $queda_css, true))) wp_dequeue_style($h);
+	}
+	foreach (wp_scripts()->queue as $h) {
+		if (preg_match($fuera, $h) || (fmw_liviana($v) && !in_array($h, $queda_js, true))) wp_dequeue_script($h);
+	}
+}
+add_action('wp_print_styles', 'fmw_limpiar', 1);
+add_action('wp_print_scripts', 'fmw_limpiar', 1);
+add_action('wp_print_footer_scripts', 'fmw_limpiar', 1);
+
+function fmw_meta_desc($v) {
+	if ($v === 'producto') {
+		$p = wc_get_product(get_queried_object_id());
+		if (!$p) return '';
+		list($t, $s) = fmw_partes_nombre($p->get_name());
+		$pg = fmw_pagos($p);
+		$x = $t . ($s ? ': ' . $s : '') . '.';
+		if ($pg && $pg['contado'] !== null) $x .= ' ' . fmw_m($pg['contado']) . ' por transferencia o efectivo';
+		if ($pg && $pg['max']) $x .= ($pg['contado'] !== null ? ', o ' : ' ') . $pg['max']['n'] . ' cuotas fijas de ' . fmw_m($pg['max']['cuota']);
+		return $x . '. Chapa de 3,2 mm, 3 años de garantía y envíos a todo el país.';
+	}
+	$d = [
+		'inicio' => 'Fogoneros de hierro de 3,2 mm con parrilla, brasero y plancha, hechos por nosotros en Benavídez. Envíos a todo el país, hasta 12 cuotas fijas con Mercado Pago y 3 años de garantía.',
+		'catalogo' => 'Todos los fogoneros MW: Clásico, Full, Fogón y Ranchada y con ruedas, de 60 a 150 cm. Precio por transferencia y cuotas fijas con Mercado Pago.',
+		'contacto' => 'Showroom de Fogoneros MW en Altos del Encuentro Mall, Benavídez. Lunes a viernes de 16 a 19 y sábados de 11 a 16, con cita previa. WhatsApp 11 7107-0390.',
+		'nosotros' => 'Fogoneros MW: una familia de metalúrgicos con más de 20 años trabajando el hierro. Fabricamos cada fogonero y lo garantizamos 3 años.',
+	];
+	return isset($d[$v]) ? $d[$v] : '';
+}
+
+function fmw_ld_tienda() {
+	return [
+		'@type' => 'Store',
+		'@id' => home_url('/#tienda'),
+		'name' => 'Fogoneros MW',
+		'url' => home_url('/'),
+		'logo' => content_url('uploads/2025/07/Logo-Horizontal-768x229-1.png'),
+		'image' => fmw_img_base() . 'showroom.webp',
+		'telephone' => '+54 9 11 7107-0390',
+		'priceRange' => '$$',
+		'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'Av. Gral. Juan Domingo Perón 4175, Altos del Encuentro Mall', 'addressLocality' => 'Benavídez', 'addressRegion' => 'Buenos Aires', 'addressCountry' => 'AR'],
+		'openingHoursSpecification' => [
+			['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], 'opens' => '16:00', 'closes' => '19:00'],
+			['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => 'Saturday', 'opens' => '11:00', 'closes' => '16:00'],
+		],
+		'sameAs' => [FMW_IG],
+	];
+}
+
+function fmw_ld_faq() {
+	return ['@type' => 'FAQPage', 'mainEntity' => array_map(function ($q) {
+		return ['@type' => 'Question', 'name' => $q[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => wp_strip_all_tags($q[1])]];
+	}, fmw_faqs())];
+}
+
+function fmw_ld_producto($p) {
+	list($t, $s) = fmw_partes_nombre($p->get_name());
+	list($img) = fmw_img_producto($p);
+	$pg = fmw_pagos($p);
+	$precios = $pg ? array_column($pg['ops'], 'total') : [];
+	$x = [
+		'@type' => 'Product',
+		'name' => $t,
+		'description' => wp_strip_all_tags($s ?: $p->get_short_description()),
+		'image' => [$img],
+		'url' => $p->get_permalink(),
+		'brand' => ['@type' => 'Brand', 'name' => 'Fogoneros MW'],
+		'sku' => $p->get_sku() ?: 'fmw-' . $p->get_id(),
+	];
+	if ($precios) {
+		$x['offers'] = ['@type' => 'AggregateOffer', 'priceCurrency' => 'ARS', 'lowPrice' => (string) round(min($precios)), 'highPrice' => (string) round(max($precios)), 'offerCount' => count($precios), 'availability' => 'https://schema.org/InStock', 'seller' => ['@id' => home_url('/#tienda')]];
+	}
+	return $x;
+}
+
+add_action('wp_head', function () {
+	if (!fmw_on()) return;
+	$v = fmw_vista();
+	if (!$v) return;
+	$desc = fmw_meta_desc($v);
+	$titulo = wp_get_document_title();
+	$url = $v === 'producto' ? get_permalink(get_queried_object_id()) : (is_front_page() ? home_url('/') : get_permalink(get_queried_object_id()));
+	if ($v === 'catalogo') $url = fmw_url_catalogo();
+	$img = fmw_img_base() . 'hero.webp';
+	$ld = [];
+	if ($v === 'producto' && ($p = wc_get_product(get_queried_object_id()))) {
+		list($img) = fmw_img_producto($p);
+		$ld[] = fmw_ld_producto($p);
+		$ld[] = ['@type' => 'BreadcrumbList', 'itemListElement' => [
+			['@type' => 'ListItem', 'position' => 1, 'name' => 'Inicio', 'item' => home_url('/')],
+			['@type' => 'ListItem', 'position' => 2, 'name' => 'Catálogo', 'item' => fmw_url_catalogo()],
+			['@type' => 'ListItem', 'position' => 3, 'name' => fmw_partes_nombre($p->get_name())[0], 'item' => $p->get_permalink()],
+		]];
+	}
+	if ($v === 'inicio' || $v === 'contacto') { $ld[] = fmw_ld_tienda(); $ld[] = fmw_ld_faq(); }
+	if ($v === 'catalogo') {
+		$ld[] = ['@type' => 'ItemList', 'itemListElement' => array_map(function ($p, $i) {
+			return ['@type' => 'ListItem', 'position' => $i + 1, 'url' => $p->get_permalink(), 'name' => fmw_partes_nombre($p->get_name())[0]];
+		}, fmw_productos(), array_keys(fmw_productos()))];
+	}
+	if (in_array($v, ['carrito', 'checkout', 'cuenta'], true)) echo '<meta name="robots" content="noindex, follow">' . "\n";
+	if ($desc) echo '<meta name="description" content="' . esc_attr($desc) . '">' . "\n";
+	echo '<meta property="og:site_name" content="Fogoneros MW"><meta property="og:locale" content="es_AR">';
+	echo '<meta property="og:type" content="' . ($v === 'producto' ? 'product' : 'website') . '">';
+	echo '<meta property="og:title" content="' . esc_attr($titulo) . '">';
+	if ($desc) echo '<meta property="og:description" content="' . esc_attr($desc) . '">';
+	if ($url) echo '<meta property="og:url" content="' . esc_url($url) . '">';
+	echo '<meta property="og:image" content="' . esc_url($img) . '"><meta name="twitter:card" content="summary_large_image">' . "\n";
+	if ($ld) echo '<script type="application/ld+json">' . wp_json_encode(['@context' => 'https://schema.org', '@graph' => $ld], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>' . "\n";
+}, 2);
+
 /* ---------- Estilos ---------- */
 
 function fmw_css() {
@@ -1023,7 +1308,7 @@ body.fmw{margin:0;background:var(--cn)!important;color:var(--tx)!important;font:
 .fmw :focus-visible{outline:2px solid var(--br);outline-offset:3px;border-radius:6px}
 .fmw-saltar{position:absolute;left:-999px;top:8px;background:#fff;padding:8px 12px;z-index:100}.fmw-saltar:focus{left:8px}
 .joinchat,.wa-order-button,.wa-order-class,#wa-order-button,.wa-order-button-under-atc,.wa-order-button-shortdesc,.wa-order-button-after-atc,.wc-block-components-notice-banner+.wa-order-button{display:none!important}
-.fmw-wrap{width:min(1240px,100% - 40px);margin-inline:auto}
+.fmw-wrap,.fmw .fmw-wrap{width:min(1240px,100% - 40px);margin-inline:auto}
 .fmw .fmw-kicker{display:block;font:600 12px/1.2 var(--ff);letter-spacing:.16em;text-transform:uppercase;color:#e9a27c;margin:0 0 18px}
 .fmw .fmw-kicker--osc{color:var(--br)}
 .fmw-h1{font:800 clamp(40px,6vw,72px)/.92 var(--fd)!important;text-transform:uppercase;letter-spacing:.005em!important}
@@ -1074,7 +1359,7 @@ body.fmw{margin:0;background:var(--cn)!important;color:var(--tx)!important;font:
 @media (max-width:980px){.fmw-nav,.fmw-top__wa{display:none}.fmw-burger{display:grid;place-items:center}.fmw-top__in{height:64px}.fmw-logo img{height:34px}}
 @media (min-width:981px){.fmw-sheet{display:none!important}}
 
-.fmw-hero{background:var(--c0);color:var(--cn);position:relative;overflow:hidden}
+.fmw-hero{background:var(--c0);color:var(--cn);position:relative;overflow:hidden;overflow:clip}
 .fmw-hero::before{content:"";position:absolute;inset:auto -10% -40% 30%;height:80%;background:radial-gradient(closest-side,rgba(214,82,28,.18),transparent);pointer-events:none}
 .fmw-hero__in{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;padding:56px 0 48px;position:relative}
 .fmw-hero__h{font:900 clamp(56px,8.6vw,128px)/.86 var(--fd)!important;text-transform:uppercase;letter-spacing:-.005em!important;margin-bottom:26px!important;animation:fmwSube .9s var(--sp) both}
@@ -1156,23 +1441,28 @@ body.fmw{margin:0;background:var(--cn)!important;color:var(--tx)!important;font:
 .fmw-show__in{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;padding:96px 0}
 .fmw-show__foto{border-radius:var(--r2);overflow:hidden;aspect-ratio:5/4}
 .fmw-show__foto img{width:100%;height:100%;object-fit:cover}
-.fmw-datos{display:grid;gap:18px;margin-top:28px}
+.fmw .fmw-datos{display:grid;gap:18px;margin-top:28px}
 .fmw-datos li{display:flex;gap:14px;color:rgba(245,240,233,.75);font-size:16.5px}
 .fmw-datos .fmw-i{width:24px;height:24px;color:#e9a27c}
 @media (max-width:860px){.fmw-show__in{grid-template-columns:1fr;gap:32px;padding:64px 0}.fmw-show__foto{order:-1}}
 
 .fmw-faq{padding-bottom:104px;display:grid;grid-template-columns:.8fr 1.2fr;gap:48px}
-.fmw-faq__l{border-top:1px solid var(--ln)}
-.fmw-faq__i{border-bottom:1px solid var(--ln)}
-.fmw-faq__i summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 0;font-size:19px;font-weight:600}
+.fmw-faq__l{display:grid;gap:10px;align-content:start}
+.fmw-faq__i{border-radius:22px;background:rgba(255,255,255,.5);box-shadow:0 0 0 1px var(--ln);overflow:hidden;transition:background-color .35s,box-shadow .45s var(--sp)}
+.fmw-faq__i:hover{background:#fff}
+.fmw-faq__i.is-abierto{background:#fff;box-shadow:0 0 0 1px var(--ln),0 22px 44px -30px rgba(20,17,15,.4)}
+.fmw-faq__i summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 20px 20px 26px;font-size:18px;font-weight:600;line-height:1.35;-webkit-tap-highlight-color:transparent;user-select:none}
 .fmw-faq__i summary::-webkit-details-marker{display:none}
-.fmw-faq__mas{position:relative;width:16px;height:16px;flex:none}
-.fmw-faq__mas::before,.fmw-faq__mas::after{content:"";position:absolute;left:0;top:7px;width:16px;height:2px;background:currentColor;border-radius:2px;transition:transform .35s var(--sp)}
-.fmw-faq__mas::after{transform:rotate(90deg)}
-.fmw-faq__i[open] .fmw-faq__mas::after{transform:rotate(0)}
-.fmw-faq__i div{padding:0 40px 24px 0;color:var(--gr);font-size:16.5px}
-.fmw-faq__i a{color:var(--br)}
-@media (max-width:860px){.fmw-faq{grid-template-columns:1fr;gap:20px;padding-bottom:72px}.fmw-faq__i summary{font-size:17px;padding:20px 0}}
+.fmw-faq__i summary:focus-visible{outline-offset:-3px;border-radius:22px}
+.fmw-faq__ic{flex:none;width:38px;height:38px;border-radius:99px;display:grid;place-items:center;background:var(--cn);transition:transform .5s var(--sp),background-color .3s,color .3s}
+.fmw-faq__ic svg{width:18px;height:18px}
+.fmw-faq__i:hover .fmw-faq__ic{background:var(--pd)}
+.fmw-faq__i.is-abierto .fmw-faq__ic{transform:rotate(180deg);background:var(--c0);color:var(--cn)}
+.fmw-faq__i summary:active .fmw-faq__ic{scale:.9}
+.fmw-faq__r{cursor:pointer;padding:0 74px 24px 26px;color:var(--gr);font-size:16.5px;line-height:1.6;opacity:0;transform:translateY(-8px);transition:opacity .3s,transform .5s var(--sp)}
+.fmw-faq__i.is-abierto .fmw-faq__r{opacity:1;transform:none;transition-delay:.06s}
+.fmw-faq__i a{color:var(--br);font-weight:600}
+@media (max-width:860px){.fmw-faq{grid-template-columns:1fr;gap:20px;padding-bottom:72px}.fmw-faq__i summary{font-size:16.5px;padding:16px 14px 16px 20px}.fmw-faq__r{padding:0 20px 20px}.fmw-faq__ic{width:34px;height:34px}}
 
 .fmw-pie{background:var(--c0);color:rgba(245,240,233,.65);padding:72px 0 28px;font-size:15px}
 .fmw-pie__grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px}
@@ -1194,7 +1484,10 @@ body.fmw{margin:0;background:var(--cn)!important;color:var(--tx)!important;font:
 .fmw-pill:hover{border-color:var(--tx)}
 .fmw-pill:active{transform:scale(.96)}
 .fmw-pill[aria-pressed=true]{background:var(--c0);border-color:var(--c0);color:var(--cn)}
+.fmw-pill small{margin-left:7px;font-size:12px;font-weight:700;opacity:.5}
 .fmw-card.is-fuera{display:none}
+.fmw-grid.is-sale .fmw-card{opacity:0;transform:translateY(10px);transition:opacity .16s,transform .16s}
+.fmw-grid.is-entra .fmw-card{animation:fmwSube .5s var(--sp) both;animation-delay:calc(var(--o,0) * 45ms)}
 .fmw-vacio{text-align:center;padding:64px 0;color:var(--gr);display:grid;gap:20px;justify-items:center}
 .fmw-vacio[hidden]{display:none}
 @media (max-width:980px){.fmw-filtros{top:64px}.admin-bar .fmw-filtros{top:110px}}
@@ -1247,7 +1540,7 @@ body.fmw{margin:0;background:var(--cn)!important;color:var(--tx)!important;font:
 .fmw-op__m{text-align:right;display:grid}
 .fmw-op__m b{font:800 23px/1 var(--fd);letter-spacing:.01em}
 .fmw-op__m small{font-size:12px;color:var(--gr)}
-.fmw-seguro{display:grid;gap:12px;margin-top:26px;padding-top:22px;border-top:1px solid var(--ln)}
+.fmw .fmw-seguro{display:grid;gap:16px;margin-top:36px;padding-top:30px;border-top:1px solid var(--ln)}
 .fmw-seguro li{display:flex;gap:12px;font-size:14.5px;color:var(--gr)}
 .fmw-seguro b{color:var(--tx);font-weight:600}
 .fmw-seguro .fmw-i{width:21px;height:21px;color:var(--tx)}
@@ -1369,6 +1662,77 @@ body.fmw{margin:0;background:var(--cn)!important;color:var(--tx)!important;font:
 .fmw-woo .woocommerce-order-details__title,.fmw-woo .woocommerce-column__title{font:800 26px/1 var(--fd)!important;text-transform:uppercase;margin:32px 0 16px!important}
 .fmw-woo .woocommerce-customer-details address{padding:20px;border-radius:var(--r);background:#fff;box-shadow:0 0 0 1px var(--ln);border:0;font-style:normal}
 .fmw-woo .woocommerce-bacs-bank-details,.fmw-woo .woocommerce-thankyou-order-received{display:none}
+html.fmw-bloq{overflow:hidden}
+.fmw-cj{position:fixed;inset:0;z-index:90}
+.fmw-cj[hidden]{display:none}
+.fmw-cj__fondo{position:absolute;inset:0;background:rgba(20,17,15,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;transition:opacity .4s}
+.fmw-cj.is-on .fmw-cj__fondo{opacity:1}
+.fmw-cj__p{position:absolute;top:0;right:0;bottom:0;width:min(440px,100%);display:flex;flex-direction:column;background:var(--cn);box-shadow:-30px 0 60px -30px rgba(20,17,15,.5);transform:translateX(104%);transition:transform .5s var(--sp);touch-action:pan-y}
+.fmw-cj.is-on .fmw-cj__p{transform:none}
+.fmw-cj__p.is-arrastre{transition:none}
+.fmw-cj__cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 18px 14px 24px;border-bottom:1px solid var(--ln)}
+.fmw-cj__cab h2{font:800 30px/1 var(--fd)!important;text-transform:uppercase}
+.fmw-cj__x{width:44px;height:44px;border:0;border-radius:99px;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--tx);transition:background-color .2s,transform .2s var(--sp)}
+.fmw-cj__x:hover{background:var(--pd)}
+.fmw-cj__x:active{transform:scale(.92)}
+.fmw-cj__cuerpo{flex:1;display:flex;flex-direction:column;min-height:0}
+.admin-bar .fmw-cj__p{top:32px}
+.fmw .fmw-cj__items{flex:1;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:8px 24px}
+.fmw-ci{position:relative;display:grid;grid-template-columns:88px 1fr;gap:16px;padding:18px 0;border-bottom:1px solid var(--ln);transition:opacity .25s,transform .35s var(--sp)}
+.fmw-ci:last-child{border-bottom:0}
+.fmw-ci.is-sale{opacity:0;transform:translateX(30px)}
+.fmw-ci__foto{display:block;width:88px;height:88px;border-radius:16px;overflow:hidden;background:var(--pd)}
+.fmw-ci__foto img{width:100%;height:100%;object-fit:cover}
+.fmw-ci__foto.is-recorte img{object-fit:contain;padding:6px}
+.fmw-ci__tx{display:flex;flex-direction:column;gap:3px;min-width:0;padding-right:36px}
+.fmw-ci__t{font:800 21px/1.05 var(--fd);text-transform:uppercase;text-decoration:none}
+.fmw-ci__pago{font-size:13.5px;color:var(--gr)}
+.fmw-ci__abajo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:10px}
+.fmw-ci__m{font:800 22px/1 var(--fd);letter-spacing:.01em}
+.fmw-ci__x{position:absolute;top:12px;right:0;width:36px;height:36px;border-radius:99px;display:grid;place-items:center;color:var(--gr);transition:background-color .2s,color .2s}
+.fmw-ci__x .fmw-i{width:17px;height:17px}
+.fmw-ci__x:hover{background:var(--pd);color:var(--tx)}
+.fmw-cant{display:inline-flex;align-items:center;border-radius:99px;box-shadow:0 0 0 1.5px var(--ln);background:#fff}
+.fmw-cant button{width:34px;height:34px;border:0;background:transparent;border-radius:99px;font-size:18px;line-height:1;cursor:pointer;color:var(--tx)}
+.fmw-cant button:disabled{opacity:.3;cursor:default}
+.fmw-cant button:not(:disabled):active{background:var(--pd)}
+.fmw-cant output{min-width:22px;text-align:center;font-weight:700;font-size:15px}
+.fmw-cj__pie{padding:18px 24px calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--ln);background:#fff;display:grid;gap:12px}
+.fmw-cj__pie .fmw-aviso{margin:0}
+.fmw-cj__tot{display:flex;justify-content:space-between;align-items:baseline}
+.fmw-cj__tot span{font-weight:600}
+.fmw-cj__tot b{font:900 36px/1 var(--fd);letter-spacing:.01em}
+.fmw-cj__nota,.fmw-cj__seguro{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--gr)}
+.fmw-cj__nota .fmw-i,.fmw-cj__seguro .fmw-i{width:17px;height:17px}
+.fmw-cj__seguro{justify-content:center;font-size:12.5px}
+.fmw-cj__vacio{flex:1;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:40px 24px}
+.fmw-cj__vic{width:72px;height:72px;border-radius:99px;display:grid;place-items:center;background:var(--pd)}
+.fmw-cj__vic .fmw-i{width:30px;height:30px}
+.fmw-cj__vacio p{color:var(--gr)}
+.fmw-cj__vacio b{display:block;color:var(--tx);font-size:19px;margin-bottom:4px}
+.fmw-carro{padding:48px 0 104px;min-height:60vh}
+.fmw-carro .fmw-h1{margin-bottom:28px!important}
+.fmw-carro__c{max-width:720px;border-radius:var(--r2);background:#fff;box-shadow:0 0 0 1px var(--ln);overflow:hidden}
+.fmw-carro__c .fmw-cj__items{overflow:visible}
+.fmw-carro__c .fmw-cj__pie{background:var(--cn)}
+.fmw-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:95;display:flex;align-items:center;gap:16px;padding:12px 12px 12px 20px;border-radius:99px;background:var(--c0);color:var(--cn);font-size:15px;box-shadow:0 18px 40px -16px rgba(20,17,15,.6);transform:translate(-50%,140%);opacity:0;transition:transform .5s var(--sp),opacity .3s;max-width:calc(100% - 32px)}
+.fmw-toast[hidden]{display:none}
+.fmw-toast.is-on{transform:translate(-50%,0);opacity:1}
+.fmw-toast button{border:0;border-radius:99px;padding:9px 16px;background:rgba(245,240,233,.12);color:#ffb98f;font-weight:700;cursor:pointer;white-space:nowrap}
+.fmw-toast button:hover{background:rgba(245,240,233,.2)}
+.fmw-toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-comprar].is-cargando{pointer-events:none;background:linear-gradient(100deg,var(--br) 30%,var(--br2) 50%,var(--br) 70%)!important;background-size:250% 100%!important;animation:fmwCarga 1.2s linear infinite}
+[data-comprar].is-cargando .fmw-i{animation:fmwVa .9s var(--sp) infinite}
+@keyframes fmwCarga{from{background-position:100% 0}to{background-position:-150% 0}}
+@keyframes fmwVa{0%{transform:translateX(0);opacity:1}60%{transform:translateX(8px);opacity:0}61%{transform:translateX(-8px)}100%{transform:translateX(0);opacity:1}}
+@view-transition{navigation:auto}
+.fmw-top{view-transition-name:fmw-top}
+::view-transition-old(root){animation:fmwVtSale .22s ease both}
+::view-transition-new(root){animation:fmwVtEntra .38s var(--sp) both}
+::view-transition-group(*){animation-duration:.45s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+@keyframes fmwVtSale{to{opacity:0}}
+@keyframes fmwVtEntra{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 @media (prefers-reduced-motion:reduce){.fmw *,.fmw *::before,.fmw *::after{animation:none!important;transition:none!important}.fmw-rv{opacity:1;transform:none}.fmw-brasas{display:none}}
 CSS;
 }
@@ -1385,13 +1749,16 @@ if(b&&sh){b.addEventListener('click',function(){var o=sh.hidden;sh.hidden=!o;b.s
 if('IntersectionObserver' in window&&!red){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('is-in');io.unobserve(e.target);}})},{rootMargin:'0px 0px -8% 0px'});$$('.fmw-rv').forEach(function(el){io.observe(el)});}else{$$('.fmw-rv').forEach(function(el){el.classList.add('is-in')});}
 var cat=$('[data-catalogo]');
 if(cat){var fc=window.FMW_VER||'',fm=0,cards=$$('.fmw-card',cat),vac=$('[data-vacio]',cat);
-function apl(){var n=0;cards.forEach(function(c){var ok=(!fc||(' '+c.dataset.cats+' ').indexOf(' '+fc+' ')>-1)&&(!fm||+c.dataset.medida===fm);c.classList.toggle('is-fuera',!ok);if(ok){n++;c.classList.add('is-in')}});vac.hidden=n>0;
-$$('[data-f-cat]',cat).forEach(function(x){x.setAttribute('aria-pressed',x.dataset.fCat===fc)});$$('[data-f-med]',cat).forEach(function(x){x.setAttribute('aria-pressed',+x.dataset.fMed===fm)});
-var u=new URL(location.href);if(fc)u.searchParams.set('ver',fc);else u.searchParams.delete('ver');history.replaceState(null,'',u);}
-$$('[data-f-cat]',cat).forEach(function(x){x.addEventListener('click',function(){fc=x.dataset.fCat;apl()})});
-$$('[data-f-med]',cat).forEach(function(x){x.addEventListener('click',function(){var m=+x.dataset.fMed;fm=fm===m?0:m;apl()})});
-var l=$('[data-f-limpiar]',cat);if(l)l.addEventListener('click',function(){fc='';fm=0;apl()});
-if(fc)apl();}
+var gr=$('[data-grid]',cat),tm=0;
+function pintarF(){var n=0;cards.forEach(function(c){var ok=(!fc||c.dataset.linea===fc)&&(!fm||+c.dataset.medida===fm);c.classList.toggle('is-fuera',!ok);if(ok){c.style.setProperty('--o',n);n++;c.classList.add('is-in')}});vac.hidden=n>0;}
+function apl(anim){$$('[data-f-cat]',cat).forEach(function(x){x.setAttribute('aria-pressed',x.dataset.fCat===fc)});$$('[data-f-med]',cat).forEach(function(x){x.setAttribute('aria-pressed',+x.dataset.fMed===fm)});
+var u=new URL(location.href);if(fc)u.searchParams.set('ver',fc);else u.searchParams.delete('ver');history.replaceState(null,'',u);
+if(!anim||red){pintarF();return}
+clearTimeout(tm);gr.classList.remove('is-entra');gr.classList.add('is-sale');tm=setTimeout(function(){pintarF();gr.classList.remove('is-sale');void gr.offsetWidth;gr.classList.add('is-entra');var top=cat.getBoundingClientRect().top;if(top<0)window.scrollBy({top:top-8,behavior:'smooth'});},170);}
+$$('[data-f-cat]',cat).forEach(function(x){x.addEventListener('click',function(){if(fc===x.dataset.fCat)return;fc=x.dataset.fCat;apl(1)})});
+$$('[data-f-med]',cat).forEach(function(x){x.addEventListener('click',function(){var m=+x.dataset.fMed;fm=fm===m?0:m;apl(1)})});
+var l=$('[data-f-limpiar]',cat);if(l)l.addEventListener('click',function(){fc='';fm=0;apl(1)});
+if(fc)apl(0);}
 var g=$('[data-gal]');
 if(g){var v=$('[data-gal-v]',g),th=$$('[data-gal-i]',g);
 th.forEach(function(t){t.addEventListener('click',function(){var i=+t.dataset.galI;v.scrollTo({left:v.clientWidth*i,behavior:red?'auto':'smooth'})})});
@@ -1399,12 +1766,43 @@ v.addEventListener('scroll',function(){var i=Math.round(v.scrollLeft/v.clientWid
 var f=$('[data-form]');
 if(f){var tot=$('.fmw-total',f),at=$('[data-attr]',f),bt=$('[data-btxt]',f),m2=$('[data-total-m2]'),l2=$('[data-total-l2]');
 $$('input[name=variation_id]',f).forEach(function(r){r.addEventListener('change',function(){if(!r.checked)return;at.value=r.dataset.slug;$('[data-total-l]',f).textContent=r.dataset.l;$('[data-total-m]',f).textContent=r.dataset.m;$('[data-total-n]',f).textContent=r.dataset.n;bt.textContent=r.dataset.b;if(m2){m2.textContent=r.dataset.m;l2.textContent=r.dataset.l}tot.classList.remove('is-cambio');void tot.offsetWidth;tot.classList.add('is-cambio');})});
-f.addEventListener('submit',function(){var s=$('[data-comprar]',f);s.disabled=true;s.style.opacity=.7;$('[data-btxt]',s).textContent='Un momento…';});
+f.addEventListener('submit',function(){var s=$('[data-comprar]',f);s.classList.add('is-cargando');s.setAttribute('aria-busy','true');$('[data-btxt]',s).textContent='Preparando tu pedido…';});
+window.addEventListener('pageshow',function(e){if(e.persisted){var s=$('[data-comprar]',f);s.classList.remove('is-cargando');s.removeAttribute('aria-busy');var r=$('input[name=variation_id]:checked',f);if(r)bt.textContent=r.dataset.b;}});
 var br=$('[data-barra]'),bb=$('[data-barra-btn]'),cb=$('[data-comprar]',f);
 if(br&&'IntersectionObserver' in window){new IntersectionObserver(function(es){var e=es[0];var fuera=!e.isIntersecting&&e.boundingClientRect.top<0;br.classList.toggle('is-on',fuera);br.setAttribute('aria-hidden',!fuera);bb.tabIndex=fuera?0:-1;},{rootMargin:'-80px 0px 0px 0px'}).observe(cb);bb.addEventListener('click',function(){$('.fmw-ops',f).scrollIntoView({behavior:red?'auto':'smooth',block:'center'})});}}
 var fab=$('[data-fab]');
 if(fab){setTimeout(function(){fab.classList.add('is-on');if(!sessionStorage.getItem('fmwFab')){fab.classList.add('is-abierto');sessionStorage.setItem('fmwFab',1);setTimeout(function(){fab.classList.remove('is-abierto')},4200)}},1200);
 var pie=$('[data-pie]');if(pie&&'IntersectionObserver' in window)new IntersectionObserver(function(es){fab.classList.toggle('is-off',es[0].isIntersecting)}).observe(pie);}
+$$('[data-faq] .fmw-faq__i').forEach(function(el){var s=$('summary',el),r=$('.fmw-faq__r',el),an=null;
+el.classList.toggle('is-abierto',el.open);
+function mover(abrir){el.classList.toggle('is-abierto',abrir);if(red){el.open=abrir;return}
+var ini=el.offsetHeight;if(an)an.cancel();if(abrir)el.open=true;var fin=abrir?el.scrollHeight+(el.offsetHeight-el.clientHeight):s.offsetHeight+(el.offsetHeight-el.clientHeight);
+an=el.animate({height:[ini+'px',fin+'px']},{duration:abrir?460:380,easing:'cubic-bezier(.22,1,.36,1)'});
+an.onfinish=function(){an=null;if(!abrir)el.open=false};an.oncancel=function(){an=null};}
+s.addEventListener('click',function(e){e.preventDefault();mover(!el.classList.contains('is-abierto'))});
+r.addEventListener('click',function(e){if(e.target.closest('a'))return;var sel=window.getSelection&&String(window.getSelection());if(sel)return;mover(false);s.focus({preventScroll:true})});});
+var toast=$('[data-toast]'),tt=$('[data-toast-t]'),tb=$('[data-toast-b]'),tAcc=null,tTm=0;
+function avisar(txt,acc){if(!toast)return;tt.textContent=txt;tAcc=acc;toast.hidden=false;requestAnimationFrame(function(){toast.classList.add('is-on')});clearTimeout(tTm);tTm=setTimeout(ocultarT,6500)}
+function ocultarT(){toast.classList.remove('is-on');setTimeout(function(){if(!toast.classList.contains('is-on'))toast.hidden=true},400)}
+if(tb)tb.addEventListener('click',function(){var a=tAcc;tAcc=null;ocultarT();if(a)a()});
+var cj=$('[data-cj]'),cjP=$('[data-cj-panel]'),cuerpos=$$('[data-cj-cuerpo]'),cfg=window.FMW||{},foco=null;
+function pintarCj(j){if(!j||typeof j.html!=='string')return;cuerpos.forEach(function(c){c.innerHTML=j.html});if(j.nonce)cfg.n=j.nonce;$$('.fmw-cnum').forEach(function(x){x.textContent=j.n;x.classList.toggle('is-0',!j.n)})}
+function cjPost(p){var b=new URLSearchParams(p||{});b.append('n',cfg.n||'');return fetch(cfg.ajax,{method:'POST',body:b,credentials:'same-origin'}).then(function(r){return r.json()}).then(pintarCj).catch(function(){})}
+function totalLocal(c){var t=0,n=0;$$('.fmw-ci',c).forEach(function(i){if(i.classList.contains('is-sale'))return;var q=+$('[data-cj-q]',i).textContent;t+=q*+i.dataset.precio;n+=q});var tb2=$('[data-cj-total]',c);if(tb2)tb2.textContent='$'+Math.round(t).toLocaleString('es-AR');$$('.fmw-cnum').forEach(function(x){x.textContent=n;x.classList.toggle('is-0',!n)})}
+function abrirCj(){if(!cj)return;foco=d.activeElement;cj.hidden=false;d.documentElement.classList.add('fmw-bloq');requestAnimationFrame(function(){requestAnimationFrame(function(){cj.classList.add('is-on')})});setTimeout(function(){var x=$('.fmw-cj__x',cj);if(x)x.focus({preventScroll:true})},60);cjPost()}
+function cerrarCj(){if(!cj||cj.hidden)return;cj.classList.remove('is-on');cjP.style.transform='';d.documentElement.classList.remove('fmw-bloq');setTimeout(function(){if(!cj.classList.contains('is-on'))cj.hidden=true},500);if(foco&&foco.focus)foco.focus({preventScroll:true})}
+$$('[data-cj-abrir]').forEach(function(a){a.addEventListener('click',function(e){if(!cj)return;e.preventDefault();abrirCj()})});
+if(cj){$$('[data-cj-cerrar]',cj).forEach(function(x){x.addEventListener('click',cerrarCj)});
+d.addEventListener('keydown',function(e){if(cj.hidden)return;if(e.key==='Escape'){cerrarCj();return}if(e.key==='Tab'){var fs=$$('a[href],button:not([disabled])',cjP).filter(function(x){return x.offsetParent});if(!fs.length)return;var a=fs[0],z=fs[fs.length-1];if(e.shiftKey&&d.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&d.activeElement===z){e.preventDefault();a.focus()}}});
+var x0=null,dx=0;cjP.addEventListener('touchstart',function(e){if(e.target.closest('.fmw-cant'))return;x0=e.touches[0].clientX;dx=0},{passive:true});
+cjP.addEventListener('touchmove',function(e){if(x0===null)return;dx=Math.max(0,e.touches[0].clientX-x0);if(dx>6){cjP.classList.add('is-arrastre');cjP.style.transform='translateX('+dx+'px)'}},{passive:true});
+cjP.addEventListener('touchend',function(){if(x0===null)return;x0=null;cjP.classList.remove('is-arrastre');if(dx>90)cerrarCj();else cjP.style.transform=''});}
+var qTm={};
+d.addEventListener('click',function(e){var b=e.target.closest('[data-cj-quitar],[data-cj-mas],[data-cj-menos]');if(!b)return;var it=b.closest('.fmw-ci'),c=b.closest('[data-cj-cuerpo]');if(!it||!c)return;e.preventDefault();var k=it.dataset.k;
+if(b.hasAttribute('data-cj-quitar')){var nom=$('.fmw-ci__t',it).textContent;it.style.height=it.offsetHeight+'px';it.classList.add('is-sale');totalLocal(c);setTimeout(function(){it.style.transition='height .3s cubic-bezier(.22,1,.36,1),padding .3s';it.style.height='0px';it.style.paddingTop=it.style.paddingBottom='0px';it.style.overflow='hidden'},180);
+var hecho=cjPost({op:'quitar',k:k});avisar('Sacaste el '+nom,function(){hecho.then(function(){return cjPost({op:'restaurar',k:k})})});return}
+var qe=$('[data-cj-q]',it),q=+qe.textContent+(b.hasAttribute('data-cj-mas')?1:-1),mx=+it.dataset.max||5;q=Math.max(1,Math.min(mx,q));qe.textContent=q;$('[data-cj-menos]',it).disabled=q<=1;$('[data-cj-mas]',it).disabled=q>=mx;$('[data-cj-sub]',it).textContent='$'+Math.round(q*+it.dataset.precio).toLocaleString('es-AR');totalLocal(c);
+clearTimeout(qTm[k]);qTm[k]=setTimeout(function(){cjPost({op:'cant',k:k,q:q})},450);});
 if(window.jQuery){var jq=window.jQuery;function dir(){var r=jq('input[name^="shipping_method"]:checked').val()||jq('input[name^="shipping_method"]').val()||'';jq('.fmw-dir').toggleClass('is-oculto',r.indexOf('local_pickup')===0)}jq(d.body).on('updated_checkout',dir);jq(d.body).on('change','input[name^="shipping_method"]',dir);dir();}
 })();
 JS;
