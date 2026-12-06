@@ -147,7 +147,8 @@ export type DatosDelTurno = {
   seguimiento?: number;
 };
 
-export const PREGUNTA_DE_BIENVENIDA = 'Contame para cuántas personas estás pensando el fogonero y de qué zona sos, así vemos si el envío a tu zona te sale bonificado';
+// Redacción de Santi (06/12): "los precios están en los flyers", sin "te sale" ni "que te acabamos de mandar".
+export const PREGUNTA_DE_BIENVENIDA = 'Los precios están en los flyers. Contame para cuántas personas estás pensando el fogonero y de qué zona sos, así vemos si el envío a tu zona es bonificado';
 
 function bloquePrimerContacto({ saludo, audioMandado, flyersMandados }: DatosDelTurno): string {
   const anuncio = saludo ? `Justo antes de tu respuesta el sistema le mandó este saludo: "${saludo}".` : 'El sistema no mandó saludo.';
@@ -155,7 +156,7 @@ function bloquePrimerContacto({ saludo, audioMandado, flyersMandados }: DatosDel
     const audio = audioMandado ? 'Después le mandó el audio de bienvenida de Santi y los dos flyers de bienvenida' : 'Después le mandó los dos flyers de bienvenida';
     return `${anuncio} ${audio}: el de las medidas con patas y el de los modelos con ruedas, con precios.
 Ahora va tu mensaje, que cierra la bienvenida con una pregunta. Así lo pidió Santi: primero la información, después la pregunta.
-Si la persona sólo saludó, pidió info o precios, o mandó el texto automático del anuncio: respondé un solo mensaje con esta pregunta, casi textual: "${PREGUNTA_DE_BIENVENIDA}?". No le repitas medidas ni precios, no mandes guia-medidas ni otras fotos: ya está todo en los flyers.
+Si la persona sólo saludó, pidió info o precios, o mandó el texto automático del anuncio: respondé un solo mensaje con esta pregunta, casi textual: "${PREGUNTA_DE_BIENVENIDA}". No le repitas medidas ni precios, no mandes guia-medidas ni otras fotos: ya está todo en los flyers.
 Si hizo una pregunta concreta, contestala corto con el CONTEXTO y cerrá con esa misma pregunta (o con la parte que todavía no te contó). Si ya te dijo para cuántos es o de qué zona es, no se lo vuelvas a preguntar.
 No vuelvas a saludar ni le repitas lo que dice el audio.`;
   }

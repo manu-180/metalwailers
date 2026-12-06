@@ -96,8 +96,9 @@ function guia() {
 </main></body></html>`;
 }
 
-// Primer contacto: Santi pidió (04/12) audio, dos flyers y una pregunta. Los "desde" son el
-// Combo Clásico de cada medida y los de ruedas el precio en efectivo: si cambian, van acá.
+// Primer contacto: Santi pidió (04/12) audio, dos flyers y una pregunta. Los precios son el
+// Combo Clásico (fogonero, parrilla, brasero y plancha) de cada medida y los de ruedas el precio
+// en efectivo, sin "desde" (Santi, 06/12): si cambian, van acá.
 const CABEZA = `<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Manrope:wght@400;500;600;700;800&display=block" rel="stylesheet">`;
 
 function bienvenidaPatas() {
@@ -107,8 +108,8 @@ function bienvenidaPatas() {
 <main class="flyer">
   <section class="escena">
     <header class="cabecera"><div class="marca"><img class="logo" src="rec/logo-alfa.png"></div><div class="sello"><b>Fábrica</b><span>propia en Benavídez</span></div></header>
-    <div class="titulo"><p class="tipo">Fogoneros MW</p><p class="linea">Un fogonero<br>para toda la vida</p><p class="medida">Elegí la medida según cuántos comen de la parrilla</p></div>
-    <div class="fila">${ms.map(([c, cm, pe, p]) => `<figure style="--cm:${cm}"><img src="rec/${c}.png"><figcaption><b>${cm}</b><span>cm</span><em>hasta ${pe} personas</em><small>desde ${plata(p)}</small></figcaption></figure>`).join('')}</div>
+    <div class="titulo"><p class="tipo">Fogoneros MW</p><p class="linea">Un fogonero<br>para toda la vida</p><p class="medida">Elegí la medida según cuántos comen. Precio del combo con parrilla, brasero y plancha</p></div>
+    <div class="fila">${ms.map(([c, cm, pe, p]) => `<figure style="--cm:${cm}"><img src="rec/${c}.png"><figcaption><b>${cm}</b><span>cm</span><em>hasta ${pe} personas</em><small>${plata(p)}</small></figcaption></figure>`).join('')}</div>
   </section>
   <section class="panel">
     <div class="virtudes">${virtudes.map(([n, u, t]) => `<div><p><b>${n}</b><i>${u}</i></p><span>${t}</span></div>`).join('')}</div>
