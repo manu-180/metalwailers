@@ -1428,6 +1428,7 @@ body.fmw{margin:0;background:var(--cn)!important;color:var(--tx)!important;font:
 .fmw-hecho__foto{border-radius:var(--r2);overflow:hidden;aspect-ratio:4/5}
 .fmw-hecho__foto img{width:100%;height:100%;object-fit:cover}
 .fmw-hecho__foto video{width:100%;height:100%;object-fit:cover;display:block}
+.fmw-hecho .fmw-hecho__foto--video{aspect-ratio:9/16;width:100%;max-width:420px;justify-self:center}
 .fmw-hecho__txt .fmw-h2{margin-bottom:28px}
 .fmw-hecho__txt .fmw-btn{margin-top:32px}
 .fmw-prosa{font-size:18px;color:var(--gr);margin-bottom:14px!important}
