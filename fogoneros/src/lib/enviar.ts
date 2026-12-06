@@ -147,7 +147,7 @@ export async function enviarComoHumano(chatId: string, texto: string): Promise<{
   return resultado.ok ? { ok: true } : resultado;
 }
 
-const EXTENSION_AUDIO: Record<string, string> = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/aac': 'aac' };
+const EXTENSION_AUDIO: Record<string, string> = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'audio/x-m4a': 'm4a', 'audio/3gpp': '3gp', 'audio/amr': 'amr', 'audio/wav': 'wav' };
 export const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 
 // Un audio grabado en el panel: se guarda en el bucket para que el chat lo muestre igual que
