@@ -307,7 +307,7 @@ function fmw_footer() {
 		</div>
 		<div>
 			<h3>Horarios</h3>
-			<p>Lunes a viernes de 16 a 19<br>Sábados de 11 a 16<br>Con cita previa</p>
+			<p>Martes a sábados de 15 a 19<br>Sin cita previa</p>
 		</div>
 		<div>
 			<h3>Hablemos</h3>
@@ -508,7 +508,7 @@ function fmw_faqs() {
 		['¿Cuál medida me conviene?', 'Depende de para cuántos asás. Como referencia, el de 100 cm alcanza para unas 15 personas sólo con la parrilla. Si dudás, <a href="' . esc_url(fmw_wa('Quiero que me ayuden a elegir la medida.')) . '" target="_blank" rel="noopener">escribinos</a> y te recomendamos uno.'],
 		['¿Las cuotas tienen interés?', 'Son cuotas fijas con Mercado Pago: el precio en cuotas ya incluye el recargo y lo ves completo antes de comprar, por mes y en total. Con transferencia o efectivo pagás el precio más bajo.'],
 		['¿Hacen envíos?', 'Sí, a todo el país por transporte. Coordinamos la entrega según tu localidad y te pasamos el costo por WhatsApp. En varias localidades de Zona Norte el envío es sin cargo superando el mínimo de compra.'],
-		['¿Puedo verlos antes de comprar?', 'Sí. Tenemos showroom en Altos del Encuentro Mall, Benavídez. Atendemos con cita previa: lunes a viernes de 16 a 19 y sábados de 11 a 16.'],
+		['¿Puedo verlos antes de comprar?', 'Sí. Tenemos showroom en Altos del Encuentro Mall, Benavídez. Podés pasar sin cita previa de martes a sábados de 15 a 19; si necesitás otro horario, avisanos y lo coordinamos.'],
 		['¿Tienen garantía?', 'Tres años. Somos los fabricantes, así que cualquier cosa la resolvemos nosotros.'],
 	];
 }
@@ -523,10 +523,10 @@ function fmw_bloque_showroom() {
 			<h2 class="fmw-h2 fmw-h2--claro">Vení a verlos de cerca.</h2>
 			<ul class="fmw-datos">
 				<li><?php echo fmw_icono('pin'); ?><span>Altos del Encuentro Mall<br>Av. Gral. Juan Domingo Perón 4175, Benavídez</span></li>
-				<li><?php echo fmw_icono('reloj'); ?><span>Lunes a viernes de 16 a 19 · Sábados de 11 a 16<br>Atendemos con cita previa</span></li>
+				<li><?php echo fmw_icono('reloj'); ?><span>Martes a sábados de 15 a 19<br>Sin cita previa</span></li>
 			</ul>
 			<div class="fmw-hero__cta">
-				<a class="fmw-btn fmw-btn--brasa" href="<?php echo esc_url(fmw_wa('Quiero coordinar una visita al showroom.')); ?>" target="_blank" rel="noopener"><?php echo fmw_icono('wa'); ?>Pedir una cita</a>
+				<a class="fmw-btn fmw-btn--brasa" href="<?php echo esc_url(fmw_wa('Quiero visitar el showroom.')); ?>" target="_blank" rel="noopener"><?php echo fmw_icono('wa'); ?>Consultanos por WhatsApp</a>
 				<a class="fmw-btn fmw-btn--claro" href="<?php echo esc_url(FMW_MAPS); ?>" target="_blank" rel="noopener"><?php echo fmw_icono('pin'); ?>Cómo llegar</a>
 			</div>
 		</div>
@@ -724,7 +724,7 @@ function fmw_op_titulo($o) {
 
 function fmw_op_detalle($o, $pg) {
 	if ($o['tipo'] === 'transferencia') return 'Mejor precio. Te pasamos los datos al confirmar.';
-	if ($o['tipo'] === 'efectivo') return 'Pagás al retirar en Benavídez, con cita previa.';
+	if ($o['tipo'] === 'efectivo') return 'Pagás al retirar en Benavídez.';
 	return 'Total ' . fmw_m($o['total']) . ' con Mercado Pago';
 }
 
@@ -755,7 +755,7 @@ function fmw_boton($o) {
 
 function fmw_contacto() {
 	?>
-<section class="fmw-cab"><div class="fmw-wrap"><h1 class="fmw-h1">Showroom y contacto</h1><p class="fmw-cab__p">Te respondemos por WhatsApp en el día. Para venir al showroom, pedí una cita y te esperamos.</p></div></section>
+<section class="fmw-cab"><div class="fmw-wrap"><h1 class="fmw-h1">Showroom y contacto</h1><p class="fmw-cab__p">Te respondemos por WhatsApp en el día. Al showroom podés venir de martes a sábados de 15 a 19, sin cita previa.</p></div></section>
 <?php fmw_bloque_showroom(); ?>
 <section class="fmw-sec fmw-wrap fmw-faq"><h2 class="fmw-h2">Antes de escribirnos</h2><?php fmw_faq_lista(); ?></section>
 <?php
@@ -766,7 +766,7 @@ function fmw_nosotros() {
 	?>
 <section class="fmw-cab"><div class="fmw-wrap"><h1 class="fmw-h1">Quiénes somos</h1><p class="fmw-cab__p">Una familia de metalúrgicos que hace fogoneros para reunir gente alrededor del fuego.</p></div></section>
 <section class="fmw-hecho fmw-wrap">
-	<div class="fmw-hecho__foto fmw-rv"><img src="<?php echo esc_url($b . 'noche.webp'); ?>" alt="Fogonero encendido de noche con carne y verduras a la parrilla" loading="lazy"></div>
+	<div class="fmw-hecho__foto fmw-hecho__foto--video fmw-rv"><video src="<?php echo esc_url($b . 'showroom.mp4'); ?>" poster="<?php echo esc_url($b . 'showroom-poster.jpg'); ?>" autoplay muted loop playsinline preload="metadata" aria-label="Recorrido por el showroom de Fogoneros MW en Benavídez"></video></div>
 	<div class="fmw-hecho__txt">
 		<p class="fmw-kicker fmw-kicker--osc">Fogoneros MW</p>
 		<h2 class="fmw-h2">Más de 20 años trabajando el hierro.</h2>
@@ -1204,7 +1204,7 @@ function fmw_meta_desc($v) {
 	$d = [
 		'inicio' => 'Fogoneros de hierro de 3,2 mm con parrilla, brasero y plancha, hechos por nosotros en Benavídez. Envíos a todo el país, hasta 12 cuotas fijas con Mercado Pago y 3 años de garantía.',
 		'catalogo' => 'Todos los fogoneros MW: Clásico, Full, Fogón y Ranchada y con ruedas, de 60 a 150 cm. Precio por transferencia y cuotas fijas con Mercado Pago.',
-		'contacto' => 'Showroom de Fogoneros MW en Altos del Encuentro Mall, Benavídez. Lunes a viernes de 16 a 19 y sábados de 11 a 16, con cita previa. WhatsApp 11 7107-0390.',
+		'contacto' => 'Showroom de Fogoneros MW en Altos del Encuentro Mall, Benavídez. Martes a sábados de 15 a 19, sin cita previa. WhatsApp 11 7107-0390.',
 		'nosotros' => 'Fogoneros MW: una familia de metalúrgicos con más de 20 años trabajando el hierro. Fabricamos cada fogonero y lo garantizamos 3 años.',
 	];
 	return isset($d[$v]) ? $d[$v] : '';
@@ -1427,6 +1427,7 @@ body.fmw{margin:0;background:var(--cn)!important;color:var(--tx)!important;font:
 .fmw-hecho{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center;padding:104px 0}
 .fmw-hecho__foto{border-radius:var(--r2);overflow:hidden;aspect-ratio:4/5}
 .fmw-hecho__foto img{width:100%;height:100%;object-fit:cover}
+.fmw-hecho__foto video{width:100%;height:100%;object-fit:cover;display:block}
 .fmw-hecho__txt .fmw-h2{margin-bottom:28px}
 .fmw-hecho__txt .fmw-btn{margin-top:32px}
 .fmw-prosa{font-size:18px;color:var(--gr);margin-bottom:14px!important}
