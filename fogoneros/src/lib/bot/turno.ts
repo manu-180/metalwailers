@@ -9,7 +9,7 @@ import type { Chat, Config, EntradaContexto, Mensaje, Nota } from '@/lib/tipos';
 import { adjuntosParaCargar, armarHistorial, esPosterior, sinAtender, type Adjunto } from './historial';
 import { armarSystem, bloqueTurno, FRASE_DE_PASE, FRASE_DE_TOPE, herramientas } from './prompt';
 import { cargarBienvenida, cargarCatalogo, mandarProducto, type Producto } from './catalogo';
-import { avisarAClaudiaPorWhatsApp } from './leads';
+import { avisarAClaudiaPorWhatsApp, avisarASantiPorWhatsApp, marcarAtencionYAvisar } from './leads';
 import { interpretarRespuesta, puedeMarcarPerdido } from './respuesta';
 import { conTextoSiFalta } from './completar';
 import { armarSaludo, delayHumano } from './salida';
@@ -91,14 +91,15 @@ async function avisarAClaudia(chatId: string, cambios: Record<string, unknown>):
 }
 
 async function marcarAtencion(chatId: string, motivo: string): Promise<void> {
-  await avisarAClaudia(chatId, { atencion: true, atencion_motivo: motivo });
+  await marcarAtencionYAvisar(chatId, motivo, true);
 }
 
 // El WhatsApp a Claudia sale sólo si este pase apagó el bot: si ya lo había tomado ella,
 // el filtro de bot_activo no devuelve fila y no se repite.
 async function pasarAClaudia(chatId: string, motivo: string): Promise<void> {
   const chat = await avisarAClaudia(chatId, { atencion: true, atencion_motivo: motivo, bot_activo: false });
-  if (chat) await avisarAClaudiaPorWhatsApp(chat, motivo);
+  if (!chat) return;
+  await Promise.all([avisarAClaudiaPorWhatsApp(chat, motivo), avisarASantiPorWhatsApp(chat, motivo)]);
 }
 
 // El bot sigue prendido: si la persona vuelve a escribir, la atiende igual.

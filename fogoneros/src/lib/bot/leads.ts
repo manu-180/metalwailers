@@ -125,6 +125,46 @@ export async function avisarAClaudiaPorWhatsApp(chat: Pick<Chat, 'id' | 'nombre'
   });
 }
 
+// Santi recibe todo lo que necesita una mano, a cualquier hora: si el bot se traba, mejor
+// enterarse en el momento y arreglar la causa que descubrirlo al día siguiente en el panel.
+export function armarAvisoSanti(chat: Pick<Chat, 'id' | 'nombre' | 'telefono'>, motivo: string | null): string {
+  const quien = [enLinea(chat.nombre, 60), telefonoLegible(chat.telefono)].filter(Boolean).join(' · ') || 'Sin nombre ni teléfono';
+  const porQue = enLinea(motivo, 200) ?? 'El bot no supo cómo seguir';
+  return `🛠️ *Santi, el bot necesita ayuda*\n👤 ${quien}\n\n📝 ${porQue}\n\n💬 La charla:\n${PANEL_URL}/chats/${chat.id}`;
+}
+
+export async function avisarASantiPorWhatsApp(chat: Pick<Chat, 'id' | 'nombre' | 'telefono'>, motivo: string | null): Promise<void> {
+  const destinos = numerosDe(process.env.AVISOS_ATENCION_A);
+  if (destinos.length === 0) return;
+  const texto = armarAvisoSanti(chat, motivo);
+  const resultados = await Promise.allSettled(destinos.map((numero) => enviarAviso(numero, texto)));
+  resultados.forEach((r) => {
+    if (r.status === 'rejected') console.error('[leads] no salió el aviso de atención', { chatId: chat.id, ...detalleError(r.reason) });
+  });
+}
+
+// Marca la charla como "necesita atención" y avisa a Santi sólo si recién se marcó: el motivo
+// de una charla que ya estaba marcada no se pisa y el aviso no se repite.
+export async function marcarAtencionYAvisar(chatId: string, motivo: string, soloBotActivo = false): Promise<void> {
+  const db = supabaseAdmin();
+  let nueva = db.from('fg_chats').update({ atencion: true, atencion_motivo: motivo }).eq('id', chatId).eq('atencion', false);
+  if (soloBotActivo) nueva = nueva.eq('bot_activo', true);
+  const { data, error } = await nueva.select('id,nombre,telefono');
+  if (error) {
+    console.error('[leads] no pude marcar la atención', { chatId, codigo: error.code });
+    return;
+  }
+  const chat = data?.[0] as Pick<Chat, 'id' | 'nombre' | 'telefono'> | undefined;
+  if (chat) {
+    await avisarASantiPorWhatsApp(chat, motivo);
+    return;
+  }
+  let vieja = db.from('fg_chats').update({ atencion_motivo: motivo }).eq('id', chatId).eq('atencion', true);
+  if (soloBotActivo) vieja = vieja.eq('bot_activo', true);
+  const { error: errorVieja } = await vieja;
+  if (errorVieja) console.error('[leads] no pude actualizar el motivo', { chatId, codigo: errorVieja.code });
+}
+
 async function hayMensaje(chatId: string, autor: 'cliente' | 'bot'): Promise<boolean> {
   let consulta = supabaseAdmin().from('fg_mensajes').select('id').eq('chat_id', chatId).eq('autor', autor);
   if (autor === 'bot') consulta = consulta.eq('estado', 'ok');
@@ -290,8 +330,7 @@ async function mandarSeguimiento(chat: Chat): Promise<boolean> {
 
   const envio = await enviarSeguimiento(chat);
   if (!envio.ok) {
-    const { error: errorAviso } = await db.from('fg_chats').update({ atencion: true, atencion_motivo: MOTIVO_SEGUIMIENTO_FALLIDO }).eq('id', chat.id);
-    if (errorAviso) console.error('[leads] no pude marcar el seguimiento fallido', { chatId: chat.id, codigo: errorAviso.code });
+    await marcarAtencionYAvisar(chat.id, MOTIVO_SEGUIMIENTO_FALLIDO);
   }
   return true;
 }

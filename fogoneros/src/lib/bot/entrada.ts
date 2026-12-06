@@ -7,7 +7,7 @@ import { esMedia, procesarMedia } from '@/lib/media';
 import type { Chat, Config, TipoMensaje } from '@/lib/tipos';
 import { guardarEntrante, resolverChat } from './chats';
 import type { MensajeEntrante } from './parseo';
-import { avisarLead } from './leads';
+import { avisarASantiPorWhatsApp, avisarLead } from './leads';
 import { programarTurno } from './turno';
 
 const VENTANA_SINCRONIZACION_MS = 5 * 60 * 1000;
@@ -56,6 +56,7 @@ async function registrarAtrasado(m: MensajeEntrante): Promise<Tarea | null> {
   // reintento vería el wa_id repetido y el aviso no llegaría nunca.
   const { error } = await db.from('fg_chats').update({ atencion: true, atencion_motivo: MOTIVO_ATRASADO }).eq('id', chat.id);
   if (error) throw new Error(`No pude marcar el atrasado: ${error.code}`);
+  if (!chat.atencion) await avisarASantiPorWhatsApp(chat, MOTIVO_ATRASADO);
 
   const media = esMedia(m.tipo);
   const mensajeId = await guardarEntrante({ chatId: chat.id, autor: 'cliente', estado: media ? 'enviando' : 'ok', m });
