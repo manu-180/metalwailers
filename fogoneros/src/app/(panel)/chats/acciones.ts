@@ -4,7 +4,7 @@ import { after } from 'next/server';
 import { z } from 'zod';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { avisarCorreccion, avisarVenta } from '@/lib/bot/ventas';
-import { enviarComoHumano } from '@/lib/enviar';
+import { enviarAudioComoHumano, enviarComoHumano, MAX_AUDIO_BYTES } from '@/lib/enviar';
 import { detalleError } from '@/lib/evolution';
 import { firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
 import { exigirEquipo } from '@/lib/sesion';
@@ -188,6 +188,21 @@ export async function enviarMensaje(chatId: string, texto: string): Promise<Resu
     const r = await enviarComoHumano(datos.data.chatId, datos.data.texto);
     return r.ok ? { ok: true } : { ok: false, error: r.error };
   } catch {
+    return { ok: false, error: 'No se pudo enviar. Revisá que el WhatsApp esté conectado.' };
+  }
+}
+
+export async function enviarAudio(formulario: FormData): Promise<{ ok: true; id: string } | { ok: false; error: string; id?: string }> {
+  const chatId = Id.safeParse(formulario.get('chatId'));
+  const archivo = formulario.get('audio');
+  if (!chatId.success || !(archivo instanceof Blob) || archivo.size === 0) return { ok: false, error: 'No se pudo leer el audio.' };
+  if (archivo.size > MAX_AUDIO_BYTES) return { ok: false, error: 'El audio es demasiado largo.' };
+  const sesion = await exigirEquipo();
+  if (!sesion.ok) return sesion;
+  try {
+    return await enviarAudioComoHumano(chatId.data, Buffer.from(await archivo.arrayBuffer()), archivo.type);
+  } catch (falla) {
+    console.error('[chats] falló el envío de audio', detalleError(falla));
     return { ok: false, error: 'No se pudo enviar. Revisá que el WhatsApp esté conectado.' };
   }
 }

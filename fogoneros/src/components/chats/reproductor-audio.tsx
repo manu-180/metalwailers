@@ -82,7 +82,14 @@ export function ReproductorAudio({ src, semilla, onError }: Props) {
         src={src}
         preload="metadata"
         onError={onError}
-        onLoadedMetadata={(e) => setTotal(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => {
+          const a = e.currentTarget;
+          if (Number.isFinite(a.duration)) return setTotal(a.duration);
+          // Lo que graba MediaRecorder (WebM) no trae la duración: saltar al final obliga al
+          // navegador a calcularla y dispara durationchange.
+          a.currentTime = 1e101;
+          a.addEventListener('timeupdate', () => (a.currentTime = 0), { once: true });
+        }}
         onDurationChange={(e) => Number.isFinite(e.currentTarget.duration) && setTotal(e.currentTarget.duration)}
         onTimeUpdate={(e) => setActual(e.currentTarget.currentTime)}
         onPlay={() => setSuena(true)}

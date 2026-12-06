@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   useTransition,
   type FormEvent,
   type KeyboardEvent,
@@ -13,6 +14,7 @@ import {
   cambiarBotDelChat,
   cambiarEtiquetas,
   desmarcarVenta,
+  enviarAudio,
   enviarMensaje,
   marcarAtendido,
   marcarLeido,
@@ -47,9 +49,12 @@ import type {
 import { ETIQUETAS, etiquetaPrincipal, type Etiqueta } from "@/lib/tipos";
 import { Burbuja, type MensajeLocal } from "./burbuja";
 import { ProveedorEnsenar } from "./ensenar";
+import { BarraGrabando, BotonMicrofono, mensajeDeMicrofono, puedeGrabar, useGrabadora, type AudioGrabado } from "./grabadora";
 import { COLOR_ETIQUETA } from "./etiqueta";
 import { useChats } from "./marco";
 import { BandaVenta, BotonVenta, DialogoVenta, TarjetaPerdido } from "./venta";
+
+const sinSuscripcion = () => () => {};
 
 function unir(base: MensajeLocal[], nuevos: MensajeVista[]) {
   const mapa = new Map(base.map((m) => [m.id, m]));
@@ -57,7 +62,7 @@ function unir(base: MensajeLocal[], nuevos: MensajeVista[]) {
     // El mensaje que mandó esta pantalla vuelve de la base con su id real: reemplaza al temporal.
     if (n.autor === "humano") {
       const temporal = [...mapa.values()].find(
-        (m) => m.local && m.autor === "humano" && m.texto === n.texto,
+        (m) => m.local && m.autor === "humano" && m.tipo === n.tipo && m.texto === n.texto,
       );
       if (temporal) mapa.delete(temporal.id);
     }
@@ -92,6 +97,8 @@ export function Conversacion({
   const [cargandoViejos, iniciarViejos] = useTransition();
   const [, iniciar] = useTransition();
   const renovados = useRef(new Set<string>());
+  const audios = useRef(new Map<string, AudioGrabado>());
+  const micro = useSyncExternalStore(sinSuscripcion, puedeGrabar, () => false);
   const id = chatInicial.id;
 
   useEffect(() => {
@@ -292,7 +299,69 @@ export function Conversacion({
     });
   }
 
+  function mandarAudio(audio: AudioGrabado, reemplaza?: string) {
+    const temporal: MensajeLocal = {
+      id: `temp-${crypto.randomUUID()}`,
+      chat_id: id,
+      autor: "humano",
+      tipo: "audio",
+      texto: null,
+      transcripcion: null,
+      media_path: `local/${crypto.randomUUID()}`,
+      media_mime: audio.mime,
+      media_nombre: null,
+      estado: "enviando",
+      creado: new Date().toISOString(),
+      local: true,
+    };
+    audios.current.set(temporal.id, audio);
+    setUrls((u) => ({ ...u, [temporal.media_path as string]: audio.url }));
+    setLista((l) => [...l.filter((m) => m.id !== reemplaza), temporal]);
+    setChat((c) => ({ ...c, bot_activo: false, atencion: false, atencion_motivo: null }));
+    parchar(id, {
+      bot_activo: false,
+      atencion: false,
+      atencion_motivo: null,
+      ultimo_preview: "Audio",
+      ultimo_autor: "humano",
+      ultimo_at: temporal.creado,
+    });
+    iniciar(async () => {
+      const datos = new FormData();
+      datos.set("chatId", id);
+      datos.set("audio", audio.blob, "audio");
+      let r: Awaited<ReturnType<typeof enviarAudio>>;
+      try {
+        r = await enviarAudio(datos);
+      } catch {
+        r = { ok: false, error: "No se pudo enviar el audio. Revisá tu conexión." };
+      }
+      // El audio queda guardado por si hay que reintentar: la fila real reemplaza a la temporal.
+      if (!r.ok && r.id) audios.current.set(r.id, audio);
+      setLista((l) =>
+        l.map((m) =>
+          m.id === temporal.id
+            ? { ...m, estado: r.ok ? "ok" : "error", fallo: !r.ok }
+            : m,
+        ),
+      );
+      if (!r.ok) avisar("error", r.error);
+    });
+  }
+
+  const grabadora = useGrabadora(mandarAudio, (error) => avisar("error", mensajeDeMicrofono(error)));
+
   function reintentar(m: MensajeLocal) {
+    if (m.tipo === "audio") {
+      const guardado = audios.current.get(m.id);
+      if (!guardado) {
+        avisar("error", "Grabá el audio de nuevo.");
+        return;
+      }
+      audios.current.delete(m.id);
+      mandarAudio(guardado, m.id);
+      return;
+    }
     setLista((l) =>
       m.local
         ? l.filter((x) => x.id !== m.id)
@@ -424,28 +493,44 @@ export function Conversacion({
                 Si escribís vos, el bot deja de contestar acá.
               </p>
             )}
-            <div className="flex items-end gap-2">
-              <label className="min-w-0 flex-1">
-                <span className="sr-only">Escribirle al cliente</span>
-                <textarea
-                  value={texto}
-                  onChange={(e) => setTexto(e.target.value)}
-                  onKeyDown={alTeclear}
-                  rows={1}
-                  maxLength={4000}
-                  placeholder="Escribí un mensaje"
-                  className="max-h-40 min-h-12 w-full resize-none rounded-xl border border-control bg-fondo/60 px-3.5 py-2.5 placeholder:text-tinta-3 focus:border-brasa-texto"
-                />
-              </label>
-              <button
-                type="submit"
-                aria-label="Enviar mensaje"
-                disabled={!texto.trim()}
-                className="grid size-12 shrink-0 place-items-center rounded-xl bg-brasa text-sobre-brasa transition-[background-color,transform,opacity] duration-150 ease-salida hover:bg-brasa-viva active:scale-95 disabled:opacity-55"
-              >
-                <IconoEnviar />
-              </button>
-            </div>
+            {grabadora.estado === "grabando" ? (
+              <BarraGrabando
+                segundos={grabadora.segundos}
+                onda={grabadora.onda}
+                onCancelar={grabadora.cancelar}
+                onEnviar={grabadora.enviar}
+              />
+            ) : (
+              <div className="flex items-end gap-2">
+                <label className="min-w-0 flex-1">
+                  <span className="sr-only">Escribirle al cliente</span>
+                  <textarea
+                    value={texto}
+                    onChange={(e) => setTexto(e.target.value)}
+                    onKeyDown={alTeclear}
+                    rows={1}
+                    maxLength={4000}
+                    placeholder="Escribí un mensaje"
+                    className="max-h-40 min-h-12 w-full resize-none rounded-xl border border-control bg-fondo/60 px-3.5 py-2.5 placeholder:text-tinta-3 focus:border-brasa-texto"
+                  />
+                </label>
+                {!texto.trim() && micro ? (
+                  <BotonMicrofono
+                    onClick={grabadora.empezar}
+                    pidiendo={grabadora.estado === "pidiendo"}
+                  />
+                ) : (
+                  <button
+                    type="submit"
+                    aria-label="Enviar mensaje"
+                    disabled={!texto.trim()}
+                    className="grid size-12 shrink-0 place-items-center rounded-xl bg-brasa text-sobre-brasa transition-[background-color,transform,opacity] duration-150 ease-salida hover:bg-brasa-viva active:scale-95 disabled:opacity-55"
+                  >
+                    <IconoEnviar />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </form>
       </div>
