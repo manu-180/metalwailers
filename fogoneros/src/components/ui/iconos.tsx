@@ -50,6 +50,13 @@ export const IconoCuenta = (p: Props) => (
   </Base>
 );
 
+export const IconoLupa = (p: Props) => (
+  <Base {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m20 20-4.2-4.2" />
+  </Base>
+);
+
 export const IconoCruz = (p: Props) => (
   <Base {...p}>
     <path d="M6 6l12 12M18 6 6 18" />
