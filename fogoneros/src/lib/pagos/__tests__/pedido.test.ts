@@ -47,10 +47,18 @@ describe('telefonoDeWhatsApp', () => {
 });
 
 describe('pedidoPagado', () => {
-  const base = { id: 6964, status: 'processing', date_paid: '2026-12-06T01:10:00', total: '622800.00', billing: { phone: '+5491134230847' } };
+  const base = { id: 6964, payment_method: 'woo-mercado-pago-basic', status: 'processing', date_paid: '2026-12-06T01:10:00', total: '622800.00', billing: { phone: '+5491134230847' } };
 
   it('un pedido acreditado es una venta', () => {
-    expect(pedidoPagado(base)).toEqual({ id: 6964, total: 622800, telefono: '5491134230847' });
+    expect(pedidoPagado(base)).toEqual({ id: 6964, total: 622800, telefono: '5491134230847', chatId: null });
+  });
+  it('lee el id de la charla que ponemos al armar el link', () => {
+    const id = '7a7106c3-ee7e-48a8-bd8d-f942f93450c7';
+    expect(pedidoPagado({ ...base, meta_data: [{ key: 'fg_chat_id', value: id }] })?.chatId).toBe(id);
+    expect(pedidoPagado({ ...base, meta_data: [{ key: 'fg_chat_id', value: 'x' }] })?.chatId).toBeNull();
+  });
+  it('un pago que no es de Mercado Pago lo marca Claudia', () => {
+    expect(pedidoPagado({ ...base, payment_method: 'bacs' })).toBeNull();
   });
   it('pendiente, cancelado o sin fecha de pago no', () => {
     expect(pedidoPagado({ ...base, status: 'pending' })).toBeNull();
@@ -60,7 +68,14 @@ describe('pedidoPagado', () => {
 });
 
 describe('registrarPago', () => {
-  const pedido = { id: 6964, total: 622800, telefono: '5491134230847' };
+  const pedido = { id: 6964, total: 622800, telefono: '5491134230847', chatId: null };
+
+  it('con el id de la charla no depende del teléfono que escribió el comprador', async () => {
+    const otro = d.chat({ telefono: '5491134230847', venta_at: null });
+    const renzo = d.chat({ telefono: '5491100000000', venta_at: null });
+    expect(await registrarPago({ ...pedido, chatId: renzo.id as string })).toBe('vendido');
+    expect(d.tablas.fg_chats.find((f) => f.id === otro.id)!.venta_at).toBeNull();
+  });
 
   it('marca Vendido con el monto y avisa una sola vez', async () => {
     const chat = d.chat({ telefono: '5491134230847', venta_at: null });

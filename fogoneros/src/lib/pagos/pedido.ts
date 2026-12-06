@@ -3,7 +3,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { avisarVenta } from '@/lib/bot/ventas';
 
-export type PedidoPagado = { id: number; total: number; telefono: string | null };
+export type PedidoPagado = { id: number; total: number; telefono: string | null; chatId: string | null };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // WooCommerce firma el cuerpo crudo con HMAC-SHA256 en base64 (X-WC-Webhook-Signature).
 export function firmaValida(cuerpo: string, firma: string | null, secreto: string | undefined): boolean {
@@ -14,11 +16,23 @@ export function firmaValida(cuerpo: string, firma: string | null, secreto: strin
 }
 
 // Mercado Pago pasa el pedido a "processing" y pone date_paid cuando acredita. Un pedido
-// pendiente, cancelado o reembolsado no es una venta.
+// pendiente, cancelado o reembolsado no es una venta, y uno de transferencia lo marca Claudia.
+// fg_chat_id lo ponemos nosotros al armar el link: manda sobre el teléfono, que en la web
+// lo escribe el comprador.
 export function pedidoPagado(json: unknown): PedidoPagado | null {
   if (!json || typeof json !== 'object') return null;
-  const p = json as { id?: unknown; status?: unknown; date_paid?: unknown; total?: unknown; billing?: { phone?: unknown } };
+  const p = json as {
+    id?: unknown;
+    status?: unknown;
+    date_paid?: unknown;
+    total?: unknown;
+    payment_method?: unknown;
+    billing?: { phone?: unknown };
+    meta_data?: { key?: unknown; value?: unknown }[];
+  };
   if (typeof p.id !== 'number') return null;
+  if (typeof p.payment_method !== 'string' || !p.payment_method.startsWith('woo-mercado-pago')) return null;
+  const meta = Array.isArray(p.meta_data) ? p.meta_data.find((m) => m?.key === 'fg_chat_id')?.value : null;
   if (p.status !== 'processing' && p.status !== 'completed') return null;
   if (!p.date_paid) return null;
   const total = Number(p.total);
@@ -26,6 +40,7 @@ export function pedidoPagado(json: unknown): PedidoPagado | null {
     id: p.id,
     total: Number.isFinite(total) && total > 0 ? total : 0,
     telefono: telefonoDeWhatsApp(typeof p.billing?.phone === 'string' ? p.billing.phone : null),
+    chatId: typeof meta === 'string' && UUID.test(meta) ? meta : null,
   };
 }
 
@@ -49,9 +64,13 @@ export function telefonoDeWhatsApp(crudo: string | null): string | null {
 export type ResultadoPago = 'vendido' | 'ya_vendido' | 'sin_chat';
 
 export async function registrarPago(pedido: PedidoPagado): Promise<ResultadoPago> {
-  if (!pedido.telefono) return 'sin_chat';
+  if (!pedido.chatId && !pedido.telefono) return 'sin_chat';
   const db = supabaseAdmin();
-  const { data: chats, error: errorLee } = await db.from('fg_chats').select('id').eq('telefono', pedido.telefono).limit(1);
+  const busqueda = db.from('fg_chats').select('id');
+  const { data: chats, error: errorLee } = await (pedido.chatId
+    ? busqueda.eq('id', pedido.chatId)
+    : busqueda.eq('telefono', pedido.telefono)
+  ).limit(1);
   if (errorLee) throw new Error(`No pude buscar el chat del pedido: ${errorLee.code}`);
   const chatId = (chats?.[0] as { id: string } | undefined)?.id;
   if (!chatId) return 'sin_chat';
