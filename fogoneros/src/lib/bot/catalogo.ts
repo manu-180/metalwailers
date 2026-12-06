@@ -39,7 +39,7 @@ export async function cargarBienvenida(): Promise<Producto | null> {
   return data ? aProducto(data) : null;
 }
 
-async function reclamar(chatId: string, clave: string): Promise<boolean> {
+export async function reclamar(chatId: string, clave: string): Promise<boolean> {
   const { data, error } = await supabaseAdmin().rpc('fg_reclamar_producto', { p_chat: chatId, p_clave: clave });
   if (error) throw new Error(`No pude reclamar el producto: ${error.code}`);
   return data === true;
