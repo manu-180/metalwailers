@@ -29,13 +29,14 @@ import {
 import { useAviso } from "@/components/ui/avisos";
 import { Boton } from "@/components/ui/boton";
 import {
+  IconoAbajo,
   IconoAtencion,
   IconoCopiar,
   IconoEnviar,
   IconoTilde,
   IconoVolver,
 } from "@/components/ui/iconos";
-import { Interruptor } from "@/components/ui/interruptor";
+import { Dialogo } from "@/components/ui/dialogo";
 import { useCanal } from "@/components/ui/tiempo-real";
 import { SOLO_ESCUCHAR } from "@/lib/bot/modo";
 import type {
@@ -400,9 +401,11 @@ export function Conversacion({
           className="border-t border-linea bg-placa/70 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
         >
           <div className="mx-auto max-w-3xl">
-            <p className="mb-1.5 text-base text-tinta-2">
-              Si escribís vos, el bot deja de contestar acá.
-            </p>
+            {chat.bot_activo && !SOLO_ESCUCHAR && (
+              <p className="mb-1.5 text-base text-tinta-2">
+                Si escribís vos, el bot deja de contestar acá.
+              </p>
+            )}
             <div className="flex items-end gap-2">
               <label className="min-w-0 flex-1">
                 <span className="sr-only">Escribirle al cliente</span>
@@ -447,8 +450,13 @@ function Encabezado({
 }) {
   const avisar = useAviso();
   const [copiado, setCopiado] = useState(false);
+  const [motivoEntero, setMotivoEntero] = useState(false);
   const telefono = telefonoLindo(chat.telefono);
   const nombre = nombreDeChat(chat);
+  const datos = [
+    telefono && telefono !== nombre ? telefono : null,
+    chat.desde_web && !chat.origen ? "Llegó desde la web" : null,
+  ].filter(Boolean);
 
   async function copiar() {
     if (!chat.telefono) return;
@@ -465,7 +473,7 @@ function Encabezado({
 
   return (
     <header className="border-b border-linea bg-placa/70 pt-[env(safe-area-inset-top)]">
-      <div className="flex items-center gap-1 px-2 py-1.5 md:px-4">
+      <div className="flex items-center gap-1 px-2 pt-1.5 pb-1 lg:gap-2 lg:px-4 lg:pt-3">
         <Link
           href="/chats"
           aria-label="Volver a los chats"
@@ -474,33 +482,15 @@ function Encabezado({
           <IconoVolver />
         </Link>
         <div className="min-w-0 flex-1 pl-1">
-          <h1 className="text-3xl font-bold">{nombre}</h1>
-          {telefono && telefono !== nombre && (
-            <p className="text-base whitespace-nowrap text-tinta-2">{telefono}</p>
-          )}
-          {chat.desde_web && !chat.origen && (
-            <p className="text-base text-tinta-2">Llegó desde la web</p>
-          )}
-          {chat.interes && !chat.venta_at && (
-            <p className="mt-0.5 flex items-start gap-1.5 text-base text-brasa-texto">
-              <span
-                aria-hidden="true"
-                className="mt-[0.45em] size-2 shrink-0 rounded-full bg-brasa"
-              />
-              <span>
-                <span className="font-semibold">
-                  {chat.interes === "negociando"
-                    ? "Cerca de comprar"
-                    : "Con interés"}
-                </span>
-                {chat.interes_motivo && (
-                  <span className="text-tinta-2"> · {chat.interes_motivo}</span>
-                )}
-              </span>
+          <h1 className="truncate text-2xl leading-tight font-bold [overflow-wrap:normal] lg:text-3xl">
+            {nombre}
+          </h1>
+          {datos.length > 0 && (
+            <p className="truncate text-[0.9375rem] text-tinta-2 [overflow-wrap:normal] lg:text-base">
+              {datos.join(" · ")}
             </p>
           )}
         </div>
-        {!chat.venta_at && <BotonVenta onClick={onVenta} />}
         {telefono && (
           <button
             type="button"
@@ -511,64 +501,208 @@ function Encabezado({
             {copiado ? <IconoTilde className="text-exito" /> : <IconoCopiar />}
           </button>
         )}
+        {!SOLO_ESCUCHAR && (
+          <InterruptorBot activo={chat.bot_activo} onCambio={onBot} />
+        )}
       </div>
 
-      {!SOLO_ESCUCHAR && (
-        <div className="border-t border-linea/70 px-4 py-1">
-          <Interruptor
-            activo={chat.bot_activo}
-            onCambio={onBot}
-            etiqueta="El bot contesta en este chat"
+      {chat.interes && !chat.venta_at && (
+        <p className="flex items-start gap-2 px-4 pb-1.5 text-base leading-snug text-brasa-texto">
+          <span
+            aria-hidden="true"
+            className="mt-[0.4em] size-2 shrink-0 rounded-full bg-brasa"
           />
+          <span className="line-clamp-2 min-w-0">
+            <span className="font-semibold">
+              {chat.interes === "negociando" ? "Cerca de comprar" : "Con interés"}
+            </span>
+            {chat.interes_motivo && (
+              <span className="text-tinta-2"> · {chat.interes_motivo}</span>
+            )}
+          </span>
+        </p>
+      )}
+
+      {!chat.venta_at && (
+        <div className="flex items-center gap-2 px-3 pt-1 pb-2.5 lg:px-4">
+          <SelectorEtiqueta
+            etiqueta={chat.etiqueta}
+            onEtiqueta={onEtiqueta}
+            className="lg:hidden"
+          />
+          <div
+            role="group"
+            aria-label="Etiqueta de la charla"
+            className="hidden min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] lg:flex"
+          >
+            {ETIQUETAS.filter((e) => e.valor !== "vendido").map((e) => {
+              const puesta = chat.etiqueta === e.valor;
+              return (
+                <button
+                  key={e.valor}
+                  type="button"
+                  aria-pressed={puesta}
+                  onClick={() => onEtiqueta(puesta ? null : e.valor)}
+                  className={`min-h-11 shrink-0 rounded-full border px-4 font-semibold whitespace-nowrap transition-colors duration-150 ${
+                    puesta
+                      ? `${COLOR_ETIQUETA[e.valor]} border-transparent`
+                      : "border-control text-tinta-2 hover:text-tinta"
+                  }`}
+                >
+                  {e.nombre}
+                </button>
+              );
+            })}
+          </div>
+          <BotonVenta onClick={onVenta} className="flex-1 md:ml-auto md:flex-none" />
         </div>
       )}
 
       <BandaVenta chat={chat} onCorregir={onVenta} />
       <TarjetaPerdido chat={chat} onRecuperar={() => onEtiqueta(null)} />
 
-      {!chat.venta_at && (
-        <div
-          role="group"
-          aria-label="Etiqueta de la charla"
-          className="flex gap-2 overflow-x-auto border-t border-linea/70 px-4 py-2 [scrollbar-width:none]"
-        >
-          {ETIQUETAS.filter((e) => e.valor !== "vendido").map((e) => {
-            const puesta = chat.etiqueta === e.valor;
-            return (
-              <button
-                key={e.valor}
-                type="button"
-                aria-pressed={puesta}
-                onClick={() => onEtiqueta(puesta ? null : e.valor)}
-                className={`min-h-11 shrink-0 rounded-full border px-4 font-semibold whitespace-nowrap transition-colors duration-150 ${
-                  puesta
-                    ? `${COLOR_ETIQUETA[e.valor]} border-transparent`
-                    : "border-control text-tinta-2 hover:text-tinta"
-                }`}
-              >
-                {e.nombre}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {chat.atencion && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-brasa/40 bg-brasa-fondo px-4 py-2.5">
-          <p className="flex min-w-0 flex-1 basis-52 items-start gap-2">
-            <IconoAtencion className="mt-0.5 shrink-0 text-brasa-texto" />
-            <span>
-              <span className="font-semibold text-brasa-texto">
-                Para Claudia
-              </span>
-              {chat.atencion_motivo && (
-                <span className="block">{chat.atencion_motivo}</span>
-              )}
+        <div className="flex items-center gap-3 border-t border-brasa/40 bg-brasa-fondo py-2 pr-3 pl-4">
+          <IconoAtencion className="shrink-0 text-brasa-texto" />
+          <p className="min-w-0 flex-1 leading-snug">
+            <span className="block font-semibold text-brasa-texto">
+              Para Claudia
             </span>
+            {chat.atencion_motivo && (
+              <button
+                type="button"
+                onClick={() => setMotivoEntero((v) => !v)}
+                aria-expanded={motivoEntero}
+                className={`text-left text-base ${motivoEntero ? "block" : "line-clamp-2"}`}
+              >
+                {chat.atencion_motivo}
+              </button>
+            )}
           </p>
-          <Boton onClick={onAtendido}>Ya lo atendí</Boton>
+          <Boton onClick={onAtendido} className="shrink-0">
+            Ya lo atendí
+          </Boton>
         </div>
       )}
     </header>
+  );
+}
+
+function InterruptorBot({
+  activo,
+  onCambio,
+}: {
+  activo: boolean;
+  onCambio: (activo: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={activo}
+      aria-label="El bot contesta en este chat"
+      onClick={() => onCambio(!activo)}
+      className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-1.5 hover:bg-alta"
+    >
+      <span
+        className={`text-base font-semibold ${activo ? "text-tinta" : "text-tinta-2"}`}
+      >
+        Bot
+      </span>
+      <span
+        aria-hidden="true"
+        className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-150 ${
+          activo ? "border-brasa bg-brasa" : "border-control bg-alta"
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 size-[22px] rounded-full transition-transform duration-200 ease-salida ${
+            activo ? "translate-x-5 bg-sobre-brasa" : "bg-tinta-2"
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
+function SelectorEtiqueta({
+  etiqueta,
+  onEtiqueta,
+  className = "",
+}: {
+  etiqueta: Etiqueta | null;
+  onEtiqueta: (etiqueta: Etiqueta | null) => void;
+  className?: string;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const actual = ETIQUETAS.find((e) => e.valor === etiqueta);
+  const opciones = ETIQUETAS.filter((e) => e.valor !== "vendido");
+
+  function elegir(valor: Etiqueta | null) {
+    setAbierto(false);
+    onEtiqueta(valor);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        aria-haspopup="dialog"
+        aria-label={actual ? `Etiqueta: ${actual.nombre}. Cambiar` : "Ponerle una etiqueta"}
+        className={`inline-flex min-h-11 max-w-[45%] shrink-0 items-center gap-1 rounded-full border pr-2.5 pl-3.5 font-semibold transition-colors duration-150 ${
+          actual
+            ? `${COLOR_ETIQUETA[actual.valor]} border-transparent`
+            : "border-control text-tinta-2"
+        } ${className}`}
+      >
+        <span className="truncate [overflow-wrap:normal]">
+          {actual?.nombre ?? "Etiqueta"}
+        </span>
+        <IconoAbajo tam={18} className="shrink-0" />
+      </button>
+      <Dialogo
+        abierto={abierto}
+        onCerrar={() => setAbierto(false)}
+        titulo="Etiqueta"
+        forma="hoja"
+      >
+        <ul className="flex flex-col gap-1">
+          {opciones.map((e) => {
+            const puesta = e.valor === etiqueta;
+            return (
+              <li key={e.valor}>
+                <button
+                  type="button"
+                  aria-pressed={puesta}
+                  onClick={() => elegir(puesta ? null : e.valor)}
+                  className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-4 text-left text-lg font-semibold transition-colors duration-150 ${
+                    puesta ? "bg-alta text-tinta" : "text-tinta-2 hover:bg-alta/60"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-3 shrink-0 rounded-full ${COLOR_ETIQUETA[e.valor].split(" ")[0]} ring-1 ring-control`}
+                  />
+                  <span className="flex-1">{e.nombre}</span>
+                  {puesta && <IconoTilde className="shrink-0 text-brasa-texto" />}
+                </button>
+              </li>
+            );
+          })}
+          {etiqueta && (
+            <li className="mt-2 border-t border-linea pt-2">
+              <button
+                type="button"
+                onClick={() => elegir(null)}
+                className="flex min-h-14 w-full items-center rounded-xl px-4 text-left font-semibold text-tinta-2 hover:bg-alta/60"
+              >
+                Sacar la etiqueta
+              </button>
+            </li>
+          )}
+        </ul>
+      </Dialogo>
+    </>
   );
 }

@@ -62,6 +62,12 @@ export const IconoVolver = (p: Props) => (
   </Base>
 );
 
+export const IconoAbajo = (p: Props) => (
+  <Base {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </Base>
+);
+
 export const IconoFlecha = (p: Props) => (
   <Base {...p}>
     <path d="M5 12h14M13 6l6 6-6 6" />

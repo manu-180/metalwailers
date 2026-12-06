@@ -127,7 +127,7 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
                   }`}
                 >
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 font-semibold">{nombreDeChat(c)}</span>
+                    <span className="min-w-0 truncate font-semibold [overflow-wrap:normal]">{nombreDeChat(c)}</span>
                     <span
                       suppressHydrationWarning
                       className={`shrink-0 text-base ${sinLeer ? 'font-semibold text-brasa-texto' : 'text-tinta-2'}`}
@@ -136,7 +136,7 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
                     </span>
                   </span>
                   <span className="mt-0.5 flex items-start justify-between gap-3">
-                    <span className="min-w-0 text-tinta-2">
+                    <span className="line-clamp-2 min-w-0 text-tinta-2">
                       {c.ultimo_autor === 'bot' && 'Bot: '}
                       {c.ultimo_autor === 'humano' && 'Vos: '}
                       {c.ultimo_preview}
