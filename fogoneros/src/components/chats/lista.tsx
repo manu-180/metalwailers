@@ -148,18 +148,18 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
                       </span>
                     )}
                   </span>
-                  {(c.atencion || c.etiqueta) && (
+                  {(c.atencion || (c.etiquetas ?? []).length > 0) && (
                     <span className="mt-1.5 flex flex-wrap gap-1.5">
                       {c.atencion && (
                         <span className="inline-flex rounded-md bg-brasa-fondo px-2 py-0.5 text-base font-semibold text-brasa-texto">
                           Para Claudia
                         </span>
                       )}
-                      {c.etiqueta && (
-                        <span className={`inline-flex rounded-md px-2 py-0.5 text-base font-semibold ${COLOR_ETIQUETA[c.etiqueta]}`}>
-                          {ETIQUETAS.find((e) => e.valor === c.etiqueta)?.nombre}
+                      {(c.etiquetas ?? []).map((valor) => (
+                        <span key={valor} className={`inline-flex rounded-md px-2 py-0.5 text-base font-semibold ${COLOR_ETIQUETA[valor]}`}>
+                          {ETIQUETAS.find((e) => e.valor === valor)?.nombre}
                         </span>
-                      )}
+                      ))}
                     </span>
                   )}
                 </Link>
