@@ -13,18 +13,17 @@ const soloDigitos = (texto: string) =>
 const conPuntos = (digitos: string) =>
   digitos ? fMiles.format(Number(digitos)) : "";
 
-export function BotonVenta({ onClick }: { onClick: () => void }) {
+export function BotonVenta({ onClick, className = "" }: { onClick: () => void; className?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label="Marcar como vendido"
-      className="boton-vendido inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-exito pr-4 pl-2 font-bold whitespace-nowrap text-fondo transition-[transform,filter] duration-150 ease-salida hover:brightness-110 active:scale-[0.96] md:pr-5"
+      className={`boton-vendido inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-exito pr-4 pl-1.5 font-bold max-[380px]:text-[0.9375rem] whitespace-nowrap text-fondo transition-[transform,filter] duration-150 ease-salida hover:brightness-110 active:scale-[0.96] md:pr-5 ${className}`}
     >
-      <span className="grid size-8 place-items-center rounded-full bg-fondo/15">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-fondo/15">
         <IconoTilde tam={20} strokeWidth={2.6} />
       </span>
-      Marcar como vendido
+      <span className="truncate">Marcar como vendido</span>
     </button>
   );
 }
@@ -85,7 +84,7 @@ export function BandaVenta({ chat, onCorregir }: PropsBanda) {
       <p className="min-w-0 flex-1">
         <span className="block font-bold text-exito">Venta concretada</span>
         {monto ? (
-          <span className="block font-titulo text-4xl leading-tight font-bold tabular-nums">
+          <span className="block font-titulo text-3xl leading-tight font-bold tabular-nums lg:text-4xl">
             $ {fMiles.format(monto)}
           </span>
         ) : (
