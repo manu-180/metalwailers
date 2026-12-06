@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useSelectedLayoutSegment } from 'next/navigation';
-import { useEffect, useMemo, useState, useTransition } from 'react';
-import { chatsRecientes, masChats } from '@/app/(panel)/chats/acciones';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { buscarChats, chatsRecientes, masChats } from '@/app/(panel)/chats/acciones';
 import { cuandoEnLista, nombreDeChat } from '@/components/formato';
 import { useAviso } from '@/components/ui/avisos';
 import { Boton } from '@/components/ui/boton';
+import { IconoCruz, IconoLupa } from '@/components/ui/iconos';
 import { useCanal } from '@/components/ui/tiempo-real';
 import type { ChatVista } from '@/lib/queries';
 import { ETIQUETAS } from '@/lib/tipos';
@@ -25,6 +26,19 @@ function unir(base: ChatVista[], nuevos: ChatVista[]) {
   return ordenar([...mapa.values()]);
 }
 
+function plano(texto: string | null | undefined) {
+  return (texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+function coincide(chat: ChatVista, consulta: string) {
+  const digitos = consulta.replace(/\D/g, '');
+  return (
+    plano(nombreDeChat(chat)).includes(consulta) ||
+    plano(chat.ultimo_preview).includes(consulta) ||
+    (digitos.length >= 3 && (chat.telefono ?? '').replace(/\D/g, '').includes(digitos))
+  );
+}
+
 const masViejo = (chats: ChatVista[]) => chats[chats.length - 1]?.ultimo_at ?? null;
 
 export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[]; atencion: ChatVista[]; porPagina: number }) {
@@ -36,6 +50,12 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
   const [cursor, setCursor] = useState({ todos: masViejo(todos), atencion: masViejo(atencion) });
   const [hayMas, setHayMas] = useState({ todos: todos.length === porPagina, atencion: atencion.length === porPagina });
   const [cargando, iniciar] = useTransition();
+  const [buscando, setBuscando] = useState(false);
+  const [texto, setTexto] = useState('');
+  const [remotos, setRemotos] = useState<ChatVista[]>([]);
+  const campo = useRef<HTMLInputElement>(null);
+  const consulta = plano(texto).trim();
+  const hayConsulta = consulta.length > 0;
 
   useEffect(() => {
     registrar((id, campos) => setChats((l) => l.map((c) => (c.id === id ? { ...c, ...campos } : c))));
@@ -60,7 +80,27 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
     },
   );
 
-  const visibles = useMemo(() => (filtro === 'atencion' ? chats.filter((c) => c.atencion) : chats), [chats, filtro]);
+  useEffect(() => {
+    if (consulta.length < 2) return;
+    let vigente = true;
+    const espera = setTimeout(async () => {
+      const r = await buscarChats(texto);
+      if (vigente && r.ok) setRemotos(r.chats);
+    }, 300);
+    return () => {
+      vigente = false;
+      clearTimeout(espera);
+    };
+  }, [consulta, texto]);
+
+  const visibles = useMemo(() => {
+    let base = chats;
+    if (hayConsulta) {
+      const locales = chats.filter((c) => coincide(c, consulta));
+      base = unir(locales, consulta.length < 2 ? [] : remotos.filter((c) => !chats.some((x) => x.id === c.id)));
+    }
+    return filtro === 'atencion' ? base.filter((c) => c.atencion) : base;
+  }, [chats, filtro, hayConsulta, consulta, remotos]);
   const cuantosAtencion = useMemo(() => chats.filter((c) => c.atencion).length, [chats]);
 
   function cargarMas() {
@@ -78,6 +118,17 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
     });
   }
 
+  function abrirBusqueda() {
+    setBuscando(true);
+    requestAnimationFrame(() => campo.current?.focus());
+  }
+
+  function cerrarBusqueda() {
+    setBuscando(false);
+    setTexto('');
+    setRemotos([]);
+  }
+
   const pestanas: { valor: Filtro; texto: string }[] = [
     { valor: 'todos', texto: 'Todos' },
     { valor: 'atencion', texto: cuantosAtencion > 0 ? `Para Claudia (${cuantosAtencion})` : 'Para Claudia' },
@@ -86,7 +137,47 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
   return (
     <>
       <div className="sticky top-0 z-10 border-b border-linea bg-fondo/95 px-3 pt-3 pb-2">
-        <p className="px-1 font-titulo text-4xl leading-none font-bold">Chats</p>
+        {buscando ? (
+          <div className="flex items-center gap-1">
+            <div className="relative min-w-0 flex-1">
+              <IconoLupa tam={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-tinta-3" />
+              <input
+                ref={campo}
+                type="search"
+                inputMode="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                value={texto}
+                maxLength={60}
+                onChange={(e) => setTexto(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && cerrarBusqueda()}
+                placeholder="Nombre, número o mensaje"
+                aria-label="Buscar chat"
+                className="min-h-11 w-full rounded-full border border-control bg-fondo/60 pr-4 pl-10 text-[1.0625rem] text-tinta placeholder:text-tinta-3 transition-colors duration-150 focus:border-brasa-texto [&::-webkit-search-cancel-button]:hidden"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={cerrarBusqueda}
+              aria-label="Cerrar búsqueda"
+              className="grid size-11 shrink-0 place-items-center rounded-full text-tinta-2 transition-colors duration-150 hover:bg-alta/60"
+            >
+              <IconoCruz tam={20} />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between">
+            <p className="px-1 font-titulo text-4xl leading-none font-bold">Chats</p>
+            <button
+              type="button"
+              onClick={abrirBusqueda}
+              aria-label="Buscar chat"
+              className="grid size-11 place-items-center rounded-full text-tinta-2 transition-colors duration-150 hover:bg-alta/60"
+            >
+              <IconoLupa tam={22} />
+            </button>
+          </div>
+        )}
         <div role="group" aria-label="Filtrar chats" className="mt-2 flex gap-2">
           {pestanas.map((p) => (
             <button
@@ -106,7 +197,9 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
 
       {visibles.length === 0 ? (
         <div className="px-4 py-10 text-center text-tinta-2">
-          {filtro === 'atencion' ? (
+          {hayConsulta ? (
+            <p>No encontramos chats con «{texto.trim()}».</p>
+          ) : filtro === 'atencion' ? (
             <p>Nadie está esperando a Claudia. Cuando el bot necesite ayuda, aparece acá.</p>
           ) : (
             <p>Todavía no escribió nadie. Las charlas de WhatsApp van a aparecer acá.</p>
@@ -169,7 +262,7 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
         </ul>
       )}
 
-      {hayMas[filtro] && (
+      {hayMas[filtro] && !hayConsulta && (
         <div className="px-3 pb-4">
           <Boton variante="secundario" className="w-full" onClick={cargarMas} disabled={cargando}>
             {cargando ? 'Trayendo…' : 'Cargar más'}

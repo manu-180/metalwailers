@@ -55,6 +55,23 @@ export async function leerChats(antesDe?: string | null, soloAtencion = false) {
   return firme(r) as ChatVista[];
 }
 
+export async function buscarChatsPorTexto(texto: string) {
+  const limpio = texto.replace(/[^\p{L}\p{N} +-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (limpio.length < 2) return [] as ChatVista[];
+  const digitos = limpio.replace(/\D/g, '');
+  const filtros = [`nombre.ilike.%${limpio}%`, `ultimo_preview.ilike.%${limpio}%`];
+  if (digitos.length >= 3) filtros.push(`telefono.ilike.%${digitos}%`);
+  const supabase = await supabaseServidor();
+  const r = await supabase
+    .from('fg_chats')
+    .select(COL_CHAT)
+    .not('ultimo_at', 'is', null)
+    .or(filtros.join(','))
+    .order('ultimo_at', { ascending: false })
+    .limit(POR_PAGINA_CHATS);
+  return firme(r) as ChatVista[];
+}
+
 export async function leerChat(id: string) {
   const supabase = await supabaseServidor();
   const r = await supabase.from('fg_chats').select(COL_CHAT).eq('id', id).maybeSingle();

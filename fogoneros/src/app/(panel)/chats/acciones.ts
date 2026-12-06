@@ -6,7 +6,7 @@ import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { avisarCorreccion, avisarVenta } from '@/lib/bot/ventas';
 import { enviarAudioComoHumano, enviarComoHumano, MAX_AUDIO_BYTES } from '@/lib/enviar';
 import { detalleError } from '@/lib/evolution';
-import { firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
+import { buscarChatsPorTexto, firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
 import { exigirEquipo } from '@/lib/sesion';
 import { ETIQUETAS, etiquetaPrincipal, type Etiqueta } from '@/lib/tipos';
 import type { Resultado } from '../acciones';
@@ -25,6 +25,18 @@ export async function masChats(antesDe: string, soloAtencion: boolean): Promise<
     return { ok: true, chats: await leerChats(fecha.data, soloAtencion === true) };
   } catch {
     return { ok: false, error: 'No pudimos traer más chats. Probá de nuevo.' };
+  }
+}
+
+export async function buscarChats(texto: string): Promise<Resultado<{ chats: ChatVista[] }>> {
+  const valido = z.string().max(60).safeParse(texto);
+  if (!valido.success) return { ok: false, error: 'No pudimos buscar.' };
+  const sesion = await exigirEquipo();
+  if (!sesion.ok) return sesion;
+  try {
+    return { ok: true, chats: await buscarChatsPorTexto(valido.data) };
+  } catch {
+    return { ok: false, error: 'No pudimos buscar. Probá de nuevo.' };
   }
 }
 
