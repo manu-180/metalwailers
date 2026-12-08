@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as EventoPuntero } from 'react';
 import { IconoEnviar, IconoMicrofono, IconoPapelera } from '@/components/ui/iconos';
 
 export const MAX_SEGUNDOS = 180;
@@ -50,9 +50,11 @@ export function useGrabadora(alTerminar: (audio: AudioGrabado) => void, alFallar
   const cuadro = useRef<number | null>(null);
   const cancelado = useRef(false);
   const callbacks = useRef({ alTerminar, alFallar });
+  const estadoVivo = useRef<Estado>('quieto');
 
   useEffect(() => {
     callbacks.current = { alTerminar, alFallar };
+    estadoVivo.current = estado;
   });
 
   const liberar = useCallback(() => {
@@ -66,15 +68,16 @@ export function useGrabadora(alTerminar: (audio: AudioGrabado) => void, alFallar
     contexto.current = null;
   }, []);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Al volver a montarse (navegación entre chats, modo estricto) tiene que poder grabar de nuevo.
+    cancelado.current = false;
+    return () => {
       cancelado.current = true;
       descartar.current = true;
       if (grabador.current?.state === 'recording') grabador.current.stop();
       liberar();
-    },
-    [liberar],
-  );
+    };
+  }, [liberar]);
 
   const terminar = useCallback((descartando: boolean) => {
     descartar.current = descartando;
@@ -92,6 +95,7 @@ export function useGrabadora(alTerminar: (audio: AudioGrabado) => void, alFallar
       });
       if (cancelado.current) {
         stream.getTracks().forEach((t) => t.stop());
+        setEstado('quieto');
         return;
       }
       flujo.current = stream;
@@ -154,18 +158,72 @@ export function useGrabadora(alTerminar: (audio: AudioGrabado) => void, alFallar
     }
   }, [estado, liberar, terminar]);
 
-  return { estado, segundos, onda, empezar, enviar: () => terminar(false), cancelar: () => terminar(true) };
+  return { estado, estadoVivo, segundos, onda, empezar, enviar: () => terminar(false), cancelar: () => terminar(true) };
+}
+
+const UMBRAL_MANTENER_MS = 300;
+const DESLIZAR_PARA_CANCELAR = 96;
+
+// Como en WhatsApp: mantener apretado graba y al soltar se manda; deslizar a la izquierda lo
+// descarta. Un toque corto deja grabando hasta tocar enviar. Android no dispara click en una
+// pulsación larga, así que mantener sin esto no hacía nada.
+export function useMantenerParaGrabar(grabadora: ReturnType<typeof useGrabadora>) {
+  const [manteniendo, setManteniendo] = useState(false);
+  const [arrastre, setArrastre] = useState(0);
+  const inicio = useRef({ t: 0, x: 0 });
+  const soltar = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => soltar.current?.(), []);
+
+  function alApretar(e: EventoPuntero<HTMLButtonElement>) {
+    if (e.button !== 0 || grabadora.estadoVivo.current !== 'quieto') return;
+    e.preventDefault();
+    inicio.current = { t: Date.now(), x: e.clientX };
+    setArrastre(0);
+    setManteniendo(true);
+    void grabadora.empezar();
+
+    const mover = (ev: PointerEvent) => {
+      const dx = Math.min(0, ev.clientX - inicio.current.x);
+      setArrastre(dx);
+      if (dx <= -DESLIZAR_PARA_CANCELAR) {
+        limpiar();
+        navigator.vibrate?.(20);
+        grabadora.cancelar();
+      }
+    };
+    const fin = () => {
+      limpiar();
+      const largo = Date.now() - inicio.current.t >= UMBRAL_MANTENER_MS;
+      // Si todavía está saliendo el permiso del micrófono, queda grabando como con un toque.
+      if (largo && grabadora.estadoVivo.current === 'grabando') grabadora.enviar();
+    };
+    function limpiar() {
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', fin);
+      window.removeEventListener('pointercancel', fin);
+      soltar.current = null;
+      setManteniendo(false);
+      setArrastre(0);
+    }
+    soltar.current = limpiar;
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', fin);
+    window.addEventListener('pointercancel', fin);
+  }
+
+  return { manteniendo, arrastre, alApretar };
 }
 
 export function tiempoCorto(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-type BarraProps = { segundos: number; onda: number[]; onCancelar: () => void; onEnviar: () => void };
+type BarraProps = { segundos: number; onda: number[]; onCancelar: () => void; onEnviar: () => void; manteniendo?: boolean; arrastre?: number };
 
 // Reemplaza a la caja de texto mientras se graba: papelera a la izquierda, onda en vivo
 // en el medio y enviar en el mismo lugar donde estaba el botón de siempre.
-export function BarraGrabando({ segundos, onda, onCancelar, onEnviar }: BarraProps) {
+export function BarraGrabando({ segundos, onda, onCancelar, onEnviar, manteniendo = false, arrastre = 0 }: BarraProps) {
   const relleno = Array.from({ length: Math.max(0, BARRAS - onda.length) }, () => 0);
   const restante = MAX_SEGUNDOS - segundos;
   return (
@@ -183,6 +241,14 @@ export function BarraGrabando({ segundos, onda, onCancelar, onEnviar }: BarraPro
         <span role="timer" aria-live="off" className="min-w-10 text-base font-semibold tabular-nums">
           {tiempoCorto(segundos)}
         </span>
+        {manteniendo ? (
+          <span
+            style={{ transform: `translateX(${arrastre * 0.6}px)`, opacity: Math.max(0.25, 1 + arrastre / 120) }}
+            className="flex min-w-0 flex-1 items-center justify-end gap-1 overflow-hidden text-sm font-semibold whitespace-nowrap text-tinta-2"
+          >
+            <span aria-hidden="true" className="deslizar-flecha">‹</span> Cancelar
+          </span>
+        ) : (
         <div className="flex h-8 min-w-0 flex-1 items-center justify-end gap-[2px] overflow-hidden" aria-hidden="true">
           {[...relleno, ...onda].map((n, i) => (
             <span
@@ -192,6 +258,7 @@ export function BarraGrabando({ segundos, onda, onCancelar, onEnviar }: BarraPro
             />
           ))}
         </div>
+        )}
         {restante <= 15 && (
           <span className="shrink-0 text-sm font-semibold text-peligro tabular-nums" aria-live="polite">
             {restante}s
@@ -202,9 +269,9 @@ export function BarraGrabando({ segundos, onda, onCancelar, onEnviar }: BarraPro
         type="button"
         onClick={onEnviar}
         aria-label="Enviar audio"
-        className="grid size-12 shrink-0 place-items-center rounded-xl bg-brasa text-sobre-brasa transition-[background-color,transform] duration-150 ease-salida hover:bg-brasa-viva active:scale-95"
+        className={`grid size-12 shrink-0 place-items-center rounded-xl bg-brasa text-sobre-brasa transition-[background-color,transform] duration-150 ease-salida hover:bg-brasa-viva active:scale-95 ${manteniendo ? 'scale-110' : ''}`}
       >
-        <IconoEnviar />
+        {manteniendo ? <IconoMicrofono /> : <IconoEnviar />}
       </button>
     </div>
   );
@@ -232,14 +299,25 @@ export function BotonGrabarConTelefono({ alElegir }: { alElegir: (audio: AudioGr
   );
 }
 
-export function BotonMicrofono({ onClick, pidiendo }: { onClick: () => void; pidiendo: boolean }) {
+export function BotonMicrofono({
+  onClick,
+  onPointerDown,
+  pidiendo,
+}: {
+  onClick: () => void;
+  onPointerDown: (e: EventoPuntero<HTMLButtonElement>) => void;
+  pidiendo: boolean;
+}) {
   return (
     <button
       type="button"
-      onClick={onClick}
+      // El click sólo para teclado: con dedo o mouse lo maneja onPointerDown.
+      onClick={(e) => e.detail === 0 && onClick()}
+      onPointerDown={onPointerDown}
+      onContextMenu={(e) => e.preventDefault()}
       disabled={pidiendo}
-      aria-label="Grabar audio"
-      className="grid size-12 shrink-0 place-items-center rounded-xl bg-brasa text-sobre-brasa transition-[background-color,transform,opacity] duration-150 ease-salida hover:bg-brasa-viva active:scale-95 disabled:opacity-55"
+      aria-label="Grabar audio. Tocá para grabar o mantené apretado."
+      className="grid size-12 shrink-0 touch-none place-items-center rounded-xl bg-brasa text-sobre-brasa transition-[background-color,transform,opacity] duration-150 ease-salida select-none [-webkit-touch-callout:none] hover:bg-brasa-viva active:scale-95 disabled:opacity-55"
     >
       <IconoMicrofono />
     </button>

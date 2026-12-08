@@ -4,7 +4,8 @@ import { after } from 'next/server';
 import { z } from 'zod';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { avisarCorreccion, avisarVenta } from '@/lib/bot/ventas';
-import { enviarAudioComoHumano, enviarComoHumano, MAX_AUDIO_BYTES } from '@/lib/enviar';
+import { enviarArchivoComoHumano, enviarAudioComoHumano, enviarComoHumano, MAX_AUDIO_BYTES, prepararSubidasComoHumano } from '@/lib/enviar';
+import { MAX_ADJUNTO_BYTES, MAX_ADJUNTOS } from '@/lib/adjuntos';
 import { detalleError } from '@/lib/evolution';
 import { buscarChatsPorTexto, firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
 import { exigirEquipo } from '@/lib/sesion';
@@ -215,6 +216,54 @@ export async function enviarAudio(formulario: FormData): Promise<{ ok: true; id:
     return await enviarAudioComoHumano(chatId.data, Buffer.from(await archivo.arrayBuffer()), archivo.type);
   } catch (falla) {
     console.error('[chats] falló el envío de audio', detalleError(falla));
+    return { ok: false, error: 'No se pudo enviar. Revisá que el WhatsApp esté conectado.' };
+  }
+}
+
+const ArchivosEntrada = z
+  .array(z.object({ nombre: z.string().max(255), tamano: z.number().int().positive().max(MAX_ADJUNTO_BYTES) }))
+  .min(1)
+  .max(MAX_ADJUNTOS);
+
+export async function prepararSubidas(
+  chatId: string,
+  archivos: { nombre: string; tamano: number }[],
+): Promise<Resultado<{ subidas: { path: string; url: string }[] }>> {
+  const id = Id.safeParse(chatId);
+  if (!id.success) return MAL_ID;
+  const lista = ArchivosEntrada.safeParse(archivos);
+  if (!lista.success) return { ok: false, error: `Podés mandar hasta ${MAX_ADJUNTOS} archivos de 25 MB cada uno.` };
+  const sesion = await exigirEquipo();
+  if (!sesion.ok) return sesion;
+  try {
+    return await prepararSubidasComoHumano(id.data, lista.data);
+  } catch (falla) {
+    console.error('[chats] falló la preparación de subidas', detalleError(falla));
+    return { ok: false, error: 'No se pudo preparar el envío. Probá de nuevo.' };
+  }
+}
+
+const ArchivoEntrada = z.object({
+  chatId: Id,
+  path: z.string().max(200),
+  mime: z.string().max(120),
+  nombre: z.string().max(255),
+  tamano: z.number().int().positive().max(MAX_ADJUNTO_BYTES),
+  caption: z.string().max(4000).nullable(),
+});
+
+export async function enviarArchivo(
+  datos: z.input<typeof ArchivoEntrada>,
+): Promise<{ ok: true; id: string } | { ok: false; error: string; id?: string }> {
+  const valido = ArchivoEntrada.safeParse(datos);
+  if (!valido.success) return { ok: false, error: 'No se pudo leer el archivo.' };
+  const sesion = await exigirEquipo();
+  if (!sesion.ok) return sesion;
+  const { chatId, ...archivo } = valido.data;
+  try {
+    return await enviarArchivoComoHumano(chatId, archivo);
+  } catch (falla) {
+    console.error('[chats] falló el envío de un archivo', detalleError(falla));
     return { ok: false, error: 'No se pudo enviar. Revisá que el WhatsApp esté conectado.' };
   }
 }

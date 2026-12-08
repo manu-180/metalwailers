@@ -90,7 +90,7 @@ export async function enviarAudio(numero: string, base64: string, delayMs = 0): 
   return waIdDe(cuerpo);
 }
 
-export type MediaSaliente = { tipo: 'image' | 'video'; url: string; mime: string; nombre: string; caption?: string };
+export type MediaSaliente = { tipo: 'image' | 'video' | 'document'; url: string; mime: string; nombre: string; caption?: string };
 
 // El gateway baja la URL él mismo (hasta 32 MB): se le pasa una URL firmada del bucket.
 export async function enviarMedia(numero: string, media: MediaSaliente, delayMs = 0): Promise<string | null> {
