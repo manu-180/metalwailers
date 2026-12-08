@@ -149,8 +149,6 @@ export type DatosDelTurno = {
   audioMandado: boolean;
   flyersMandados?: boolean;
   productosEnviados?: string[];
-  // Número de seguimiento (0, 1, 2) cuando el turno no lo pidió el cliente sino el cron.
-  seguimiento?: number;
 };
 
 // Redacción de Santi (06/12): "los precios están en los flyers", sin "te sale" ni "que te acabamos de mandar".
@@ -175,21 +173,6 @@ Si hizo una pregunta concreta, contestala. No vuelvas a saludar ni le repitas lo
 No vuelvas a saludar. Si hizo una pregunta concreta, contestala. Si todavía no sabés qué medida le sirve, contale para cuántas personas es cada medida y preguntale cuál se ajusta a lo que busca.`;
 }
 
-const TONO_SEGUIMIENTO = [
-  'Es el primer seguimiento, al día siguiente de la charla. Retomá lo puntual que quedó pendiente (la medida que estaba viendo, la duda que tenía) y aportá algo nuevo: si no lo viste en la charla, mandá asados o las fotos del producto que le interesaba. Terminá con una pregunta fácil de contestar.',
-  'Es el segundo seguimiento, dos días después. Probá otro ángulo: un dato que le resuelva la duda que tenía (las cuotas fijas, el envío, la garantía de 3 años, el showroom), o un recurso que no haya visto. Corto, sin repetir el primero.',
-  'Es el último seguimiento. Un mensaje corto y amable que deje la puerta abierta, sin presionar: que cuando quiera lo retoman por acá. Sin fotos.',
-];
-
-function bloqueSeguimiento(n: number): string {
-  return `# SEGUIMIENTO
-La persona dejó de contestar y vos le escribís primero para retomar la venta, como haría un buen vendedor. ${TONO_SEGUIMIENTO[Math.min(n, TONO_SEGUIMIENTO.length - 1)]}
-Un solo mensaje de dos o tres líneas, cálido, que suene escrito a mano para esta persona y esta charla: nombrá lo que estaba mirando. Nada de "te escribo para hacer un seguimiento", "quedó pendiente" ni "quedó dando vueltas", y no le reclames que no contestó.
-Salvo en el último, terminá con una pregunta concreta y fácil de contestar, como cuántos son o si quiere que Claudia le coordine la compra. Si mandás fotos, igual escribís el mensaje.
-Podés usar mandar_fotos con un producto que todavía no le mandaste.
-Si por la charla no corresponde escribirle (ya se despidió, dijo que no, quedó en avisar con fecha, o ya compró), respondé SILENCIO.`;
-}
-
 export function bloqueTurno(datos: DatosDelTurno): BloqueSystem {
   const fecha = new Intl.DateTimeFormat('es-AR', {
     timeZone: 'America/Argentina/Buenos_Aires',
@@ -198,7 +181,6 @@ export function bloqueTurno(datos: DatosDelTurno): BloqueSystem {
   }).format(datos.ahora);
   const partes = [`# ESTE TURNO\nHoy es ${fecha} en Argentina.`];
   if (datos.primerContacto) partes.push(bloquePrimerContacto(datos));
-  if (datos.seguimiento !== undefined) partes.push(bloqueSeguimiento(datos.seguimiento));
   if (datos.productosEnviados?.length) {
     partes.push(`En esta charla ya le mandaste: ${datos.productosEnviados.join(', ')}. No lo vuelvas a mandar.`);
   }
@@ -242,11 +224,6 @@ export function herramientas(catalogo: ProductoDelCatalogo[]): Anthropic.Beta.Be
       },
     },
   ];
-}
-
-// En un seguimiento la persona no dijo nada nuevo: no hay motivo para pasarla ni para darla por perdida.
-export function soloFotos(tools: Anthropic.Beta.BetaTool[]): Anthropic.Beta.BetaTool[] {
-  return tools.filter((t) => t.name === 'mandar_fotos');
 }
 
 export const HERRAMIENTAS: Anthropic.Beta.BetaTool[] = [

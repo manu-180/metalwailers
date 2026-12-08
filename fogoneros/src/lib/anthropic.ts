@@ -45,6 +45,9 @@ type Pedido = {
   // Sólo para lecturas internas (nunca el turno que le contesta al cliente): obliga a usar
   // esa herramienta. Sin effort, que con una herramienta forzada no aplica.
   forzar?: string;
+  // Para lo que no es la charla en vivo y pide mejor redacción que el modelo del bot.
+  modelo?: string;
+  esfuerzo?: 'low' | 'medium';
 };
 
 export function modeloDelBot(): string {
@@ -57,8 +60,7 @@ export function conRespaldoDelServidor(modelo: string): boolean {
   return !modelo.startsWith('claude-haiku');
 }
 
-function llamar(apiKey: string, { forzar, ...pedido }: Pedido) {
-  const modelo = modeloDelBot();
+function llamar(apiKey: string, { forzar, modelo = modeloDelBot(), esfuerzo = 'medium', ...pedido }: Pedido) {
   if (forzar) {
     return cliente(apiKey).beta.messages.create({
       model: modelo,
@@ -71,7 +73,7 @@ function llamar(apiKey: string, { forzar, ...pedido }: Pedido) {
     model: modelo,
     max_tokens: MAX_TOKENS,
     ...(conRespaldoDelServidor(modelo) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
-    output_config: { effort: 'medium' },
+    output_config: { effort: esfuerzo },
     tool_choice: { type: 'auto' },
     ...pedido,
   });

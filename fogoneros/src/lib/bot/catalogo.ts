@@ -45,7 +45,7 @@ export async function reclamar(chatId: string, clave: string): Promise<boolean> 
   return data === true;
 }
 
-async function urlFirmada(path: string): Promise<string> {
+export async function urlFirmada(path: string): Promise<string> {
   const { data, error } = await supabaseAdmin().storage.from(BUCKET).createSignedUrl(path, VIDA_URL_SEGUNDOS);
   if (error || !data?.signedUrl) throw new Error(`No pude firmar ${path}`);
   return data.signedUrl;

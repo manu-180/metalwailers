@@ -66,6 +66,7 @@ export type Chat = {
   etiqueta: Etiqueta | null;
   etiquetas: Etiqueta[];
   seguimientos: number;
+  seguimiento_at: string | null;
   anuncio_id: string | null;
   ctwa_clid: string | null;
   etiqueta_at: string | null;
