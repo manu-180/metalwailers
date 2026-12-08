@@ -2,6 +2,7 @@ import 'server-only';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { tipoParaBucket } from '@/lib/media';
+import { MAX_ADJUNTO_BYTES, extensionDe, mimeBase, nombreLimpio, rutaDelChat, tipoDeAdjunto } from '@/lib/adjuntos';
 import { BUCKET } from '@/lib/tipos';
 import type { Autor, Chat, TipoMensaje } from '@/lib/tipos';
 import { detalleError, enviarAudio, enviarMedia, enviarTexto, mensajeDeEnvio } from '@/lib/evolution';
@@ -194,5 +195,76 @@ export async function enviarAudioComoHumano(
     tipo: 'audio',
     media: { path, mime, nombre },
     mandar: (numero) => enviarAudio(numero, base64),
+  });
+}
+
+type Subida = { path: string; url: string };
+
+// El archivo va directo del navegador al bucket: por la función de Vercel no pasa más de 4,5 MB.
+export async function prepararSubidasComoHumano(
+  chatId: string,
+  archivos: { nombre: string; tamano: number }[],
+): Promise<{ ok: true; subidas: Subida[] } | { ok: false; error: string }> {
+  if (archivos.some((a) => a.tamano > MAX_ADJUNTO_BYTES)) return { ok: false, error: 'Cada archivo puede pesar hasta 25 MB.' };
+  const db = supabaseAdmin();
+  const { data: chat } = await db.from('fg_chats').select('id').eq('id', chatId).maybeSingle();
+  if (!chat) return { ok: false, error: 'Ese chat ya no existe' };
+
+  const subidas: Subida[] = [];
+  for (const archivo of archivos) {
+    const path = `salientes/${chatId}/${crypto.randomUUID()}.${extensionDe(archivo.nombre)}`;
+    const { data, error } = await db.storage.from(BUCKET).createSignedUploadUrl(path);
+    if (error || !data) {
+      console.error('[enviar] no pude preparar la subida', { chatId, nombre: error?.name });
+      return { ok: false, error: 'No se pudo preparar el envío' };
+    }
+    subidas.push({ path, url: data.signedUrl });
+  }
+  return { ok: true, subidas };
+}
+
+export async function enviarArchivoComoHumano(
+  chatId: string,
+  archivo: { path: string; mime: string; nombre: string; tamano: number; caption: string | null },
+): Promise<{ ok: true; id: string } | { ok: false; error: string; id?: string }> {
+  if (!rutaDelChat(archivo.path, chatId)) return { ok: false, error: 'No se pudo leer el archivo' };
+  const db = supabaseAdmin();
+  const { data: chat, error } = await db.from('fg_chats').select('id, jid, telefono').eq('id', chatId).maybeSingle();
+  if (error) {
+    console.error('[enviar] no pude leer el chat', { chatId, codigo: error.code });
+    return { ok: false, error: 'No se pudo leer el chat' };
+  }
+  if (!chat) return { ok: false, error: 'Ese chat ya no existe' };
+
+  const { data: config } = await db.from('fg_config').select('wa_estado').eq('id', 1).maybeSingle();
+  if (config?.wa_estado !== 'conectado') return { ok: false, error: 'WhatsApp no está conectado' };
+
+  // Si la subida no terminó, el objeto no existe y la firma falla: no sale un mensaje vacío.
+  const { data: firmada, error: errorFirma } = await db.storage.from(BUCKET).createSignedUrl(archivo.path, 900);
+  if (errorFirma || !firmada) return { ok: false, error: 'El archivo no terminó de subirse. Probá de nuevo.' };
+
+  const { error: errorChat } = await db.from('fg_chats').update(apagarBotPorHumano()).eq('id', chatId);
+  if (errorChat) {
+    console.error('[enviar] no pude apagar el bot del chat', { chatId, codigo: errorChat.code });
+    return { ok: false, error: 'No se pudo tomar la charla' };
+  }
+
+  const mime = mimeBase(archivo.mime) || 'application/octet-stream';
+  const tipo = tipoDeAdjunto(mime, archivo.tamano);
+  const nombre = nombreLimpio(archivo.nombre);
+  const caption = archivo.caption?.trim().slice(0, MAX_TEXTO) || null;
+  return registrarYEnviar(chat as Destino, {
+    autor: 'humano',
+    tipo,
+    texto: caption ?? undefined,
+    media: { path: archivo.path, mime, nombre },
+    mandar: (numero) =>
+      enviarMedia(numero, {
+        tipo: tipo === 'imagen' ? 'image' : tipo === 'video' ? 'video' : 'document',
+        url: firmada.signedUrl,
+        mime,
+        nombre,
+        ...(caption ? { caption } : {}),
+      }),
   });
 }

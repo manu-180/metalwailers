@@ -269,3 +269,37 @@ dialog.hoja {
     animation: none;
   }
 }
+
+.bandeja-entrada {
+  animation: bandeja-sube 260ms var(--ease-salida) both;
+}
+
+@keyframes bandeja-sube {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.deslizar-flecha {
+  display: inline-block;
+  animation: deslizar 1100ms var(--ease-salida) infinite;
+}
+
+@keyframes deslizar {
+  50% {
+    transform: translateX(-5px);
+  }
+}
+
+.soltar-aca {
+  animation: bandeja-sube 180ms var(--ease-salida) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandeja-entrada,
+  .deslizar-flecha,
+  .soltar-aca {
+    animation: none;
+  }
+}

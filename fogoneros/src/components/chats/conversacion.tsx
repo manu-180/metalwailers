@@ -7,6 +7,8 @@ import {
   useState,
   useSyncExternalStore,
   useTransition,
+  type ClipboardEvent,
+  type DragEvent,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
@@ -14,12 +16,14 @@ import {
   cambiarBotDelChat,
   cambiarEtiquetas,
   desmarcarVenta,
+  enviarArchivo,
   enviarAudio,
   enviarMensaje,
   marcarAtendido,
   marcarLeido,
   marcarVenta,
   mensajesDelChat,
+  prepararSubidas,
   urlsDeMensajes,
 } from "@/app/(panel)/chats/acciones";
 import {
@@ -49,7 +53,8 @@ import type {
 import { ETIQUETAS, etiquetaPrincipal, type Etiqueta } from "@/lib/tipos";
 import { Burbuja, type MensajeLocal } from "./burbuja";
 import { ProveedorEnsenar } from "./ensenar";
-import { BarraGrabando, BotonGrabarConTelefono, BotonMicrofono, mensajeDeMicrofono, microfonoBloqueado, puedeGrabar, useGrabadora, type AudioGrabado } from "./grabadora";
+import { aPendientes, Bandeja, BotonAdjuntar, subirArchivo, type Pendiente } from "./adjuntos";
+import { BarraGrabando, BotonGrabarConTelefono, BotonMicrofono, mensajeDeMicrofono, microfonoBloqueado, puedeGrabar, useGrabadora, useMantenerParaGrabar, type AudioGrabado } from "./grabadora";
 import { COLOR_ETIQUETA } from "./etiqueta";
 import { useChats } from "./marco";
 import { BandaVenta, BotonVenta, DialogoVenta, TarjetaPerdido } from "./venta";
@@ -100,6 +105,9 @@ export function Conversacion({
   const audios = useRef(new Map<string, AudioGrabado>());
   const micro = useSyncExternalStore(sinSuscripcion, puedeGrabar, () => false);
   const [sinPermiso, setSinPermiso] = useState(false);
+  const [pendientes, setPendientes] = useState<Pendiente[]>([]);
+  const [arrastrando, setArrastrando] = useState(false);
+  const archivos = useRef(new Map<string, { pendiente: Pendiente; caption: string | null }>());
   const id = chatInicial.id;
 
   useEffect(() => {
@@ -354,6 +362,121 @@ export function Conversacion({
     if (microfonoBloqueado(error)) setSinPermiso(true);
     avisar("error", mensajeDeMicrofono(error));
   });
+  const mantener = useMantenerParaGrabar(grabadora);
+
+  async function agregar(elegidos: File[]) {
+    const { nuevos, aviso } = await aPendientes(elegidos, pendientes.length);
+    if (aviso) avisar("error", aviso);
+    if (nuevos.length) setPendientes((p) => [...p, ...nuevos]);
+  }
+
+  function sacarPendiente(pid: string) {
+    setPendientes((p) => {
+      const fuera = p.find((x) => x.id === pid);
+      if (fuera) URL.revokeObjectURL(fuera.url);
+      return p.filter((x) => x.id !== pid);
+    });
+  }
+
+  function progresar(mid: string, cambios: Partial<MensajeLocal>) {
+    setLista((l) => l.map((m) => (m.id === mid ? { ...m, ...cambios } : m)));
+  }
+
+  function mandarArchivos(lote: { pendiente: Pendiente; caption: string | null }[], reemplaza?: string) {
+    const ahora = new Date().getTime();
+    const temporales = lote.map(({ pendiente: p, caption }, i): MensajeLocal => ({
+      id: `temp-${crypto.randomUUID()}`,
+      chat_id: id,
+      autor: "humano",
+      tipo: p.tipo,
+      texto: caption,
+      transcripcion: null,
+      media_path: `local/${p.id}`,
+      media_mime: p.archivo.type || null,
+      media_nombre: p.archivo.name,
+      estado: "enviando",
+      creado: new Date(ahora + i).toISOString(),
+      local: true,
+      progreso: 0,
+    }));
+    setUrls((u) => ({ ...u, ...Object.fromEntries(lote.map(({ pendiente: p }) => [`local/${p.id}`, p.url])) }));
+    setLista((l) => [...l.filter((m) => m.id !== reemplaza), ...temporales]);
+    setChat((c) => ({ ...c, bot_activo: false, atencion: false, atencion_motivo: null }));
+    const ultimo = lote[lote.length - 1].pendiente.tipo;
+    parchar(id, {
+      bot_activo: false,
+      atencion: false,
+      atencion_motivo: null,
+      ultimo_preview: ultimo === "imagen" ? "Foto" : ultimo === "video" ? "Video" : "Archivo",
+      ultimo_autor: "humano",
+      ultimo_at: temporales[temporales.length - 1].creado,
+    });
+
+    void (async () => {
+      const fallar = (mid: string, error: string, item: (typeof lote)[number]) => {
+        archivos.current.set(mid, item);
+        progresar(mid, { estado: "error", fallo: true, progreso: undefined });
+        avisar("error", error);
+      };
+      let preparadas: Awaited<ReturnType<typeof prepararSubidas>>;
+      try {
+        preparadas = await prepararSubidas(id, lote.map(({ pendiente: p }) => ({ nombre: p.archivo.name, tamano: p.archivo.size })));
+      } catch {
+        preparadas = { ok: false, error: "No se pudo enviar. Revisá tu conexión." };
+      }
+      if (!preparadas.ok) {
+        const error = preparadas.error;
+        lote.forEach((item, i) => fallar(temporales[i].id, error, item));
+        return;
+      }
+      // De a uno y en orden: así le llegan al cliente en el mismo orden en que se eligieron.
+      for (const [i, item] of lote.entries()) {
+        const mid = temporales[i].id;
+        const subida = preparadas.subidas[i];
+        try {
+          await subirArchivo(subida.url, item.pendiente.archivo, (f) => progresar(mid, { progreso: f }));
+        } catch {
+          fallar(mid, "No se pudo subir el archivo. Revisá tu conexión.", item);
+          continue;
+        }
+        progresar(mid, { progreso: 1 });
+        let r: Awaited<ReturnType<typeof enviarArchivo>>;
+        try {
+          r = await enviarArchivo({
+            chatId: id,
+            path: subida.path,
+            mime: item.pendiente.archivo.type,
+            nombre: item.pendiente.archivo.name,
+            tamano: item.pendiente.archivo.size,
+            caption: item.caption,
+          });
+        } catch {
+          r = { ok: false, error: "No se pudo enviar. Revisá tu conexión." };
+        }
+        if (!r.ok) {
+          if (r.id) archivos.current.set(r.id, item);
+          fallar(mid, r.error, item);
+          continue;
+        }
+        progresar(mid, { estado: "ok", progreso: undefined });
+      }
+    })();
+  }
+
+  function alSoltar(e: DragEvent<HTMLDivElement>) {
+    if (!e.dataTransfer.types.includes("Files")) return;
+    e.preventDefault();
+    setArrastrando(false);
+    const elegidos = Array.from(e.dataTransfer.files);
+    if (elegidos.length) void agregar(elegidos);
+  }
+
+  function alPegar(e: ClipboardEvent<HTMLTextAreaElement>) {
+    const pegados = Array.from(e.clipboardData.files);
+    if (!pegados.length) return;
+    e.preventDefault();
+    void agregar(pegados);
+  }
 
   const pidiendoMicro = grabadora.estado === "pidiendo";
   useEffect(() => {
@@ -374,6 +497,16 @@ export function Conversacion({
       mandarAudio(guardado, m.id);
       return;
     }
+    if (m.tipo === "imagen" || m.tipo === "video" || m.tipo === "documento") {
+      const guardado = archivos.current.get(m.id);
+      if (!guardado) {
+        avisar("error", "Elegí el archivo de nuevo.");
+        return;
+      }
+      archivos.current.delete(m.id);
+      mandarArchivos([guardado], m.id);
+      return;
+    }
     setLista((l) =>
       m.local
         ? l.filter((x) => x.id !== m.id)
@@ -385,6 +518,13 @@ export function Conversacion({
   function alEnviar(e?: FormEvent) {
     e?.preventDefault();
     const contenido = texto.trim();
+    if (pendientes.length) {
+      // El comentario va de pie en el primero, como en WhatsApp.
+      mandarArchivos(pendientes.map((p, i) => ({ pendiente: p, caption: i === 0 && contenido ? contenido : null })));
+      setPendientes([]);
+      setTexto("");
+      return;
+    }
     if (!contenido) return;
     setTexto("");
     mandar(contenido);
@@ -425,7 +565,18 @@ export function Conversacion({
 
   return (
     <ProveedorEnsenar notasIniciales={notas}>
-      <div className="flex h-full flex-col">
+      <div
+        className="relative flex h-full flex-col"
+        onDragEnter={(e) => e.dataTransfer.types.includes("Files") && setArrastrando(true)}
+        onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setArrastrando(false)}
+        onDrop={alSoltar}
+      >
+        {arrastrando && (
+          <div className="soltar-aca pointer-events-none absolute inset-3 z-30 grid place-items-center rounded-3xl border-2 border-dashed border-brasa-texto bg-fondo/85 backdrop-blur-sm">
+            <p className="text-xl font-semibold text-tinta">Soltá para adjuntar</p>
+          </div>
+        )}
         <Encabezado
           chat={chat}
           onBot={(activo) =>
@@ -511,39 +662,49 @@ export function Conversacion({
                 onda={grabadora.onda}
                 onCancelar={grabadora.cancelar}
                 onEnviar={grabadora.enviar}
+                manteniendo={mantener.manteniendo}
+                arrastre={mantener.arrastre}
               />
             ) : (
+              <>
+              {pendientes.length > 0 && (
+                <Bandeja pendientes={pendientes} onSacar={sacarPendiente} onSumar={(a) => void agregar(a)} />
+              )}
               <div className="flex items-end gap-2">
+                <BotonAdjuntar alElegir={(a) => void agregar(a)} />
                 <label className="min-w-0 flex-1">
                   <span className="sr-only">Escribirle al cliente</span>
                   <textarea
                     value={texto}
                     onChange={(e) => setTexto(e.target.value)}
                     onKeyDown={alTeclear}
+                    onPaste={alPegar}
                     rows={1}
                     maxLength={4000}
-                    placeholder="Escribí un mensaje"
+                    placeholder={pendientes.length ? "Agregá un comentario" : "Escribí un mensaje"}
                     className="max-h-40 min-h-12 w-full resize-none rounded-xl border border-control bg-fondo/60 px-3.5 py-2.5 placeholder:text-tinta-3 focus:border-brasa-texto"
                   />
                 </label>
-                {!texto.trim() && micro && sinPermiso ? (
+                {!texto.trim() && !pendientes.length && micro && sinPermiso ? (
                   <BotonGrabarConTelefono alElegir={(a) => mandarAudio(a)} />
-                ) : !texto.trim() && micro ? (
+                ) : !texto.trim() && !pendientes.length && micro ? (
                   <BotonMicrofono
                     onClick={grabadora.empezar}
+                    onPointerDown={mantener.alApretar}
                     pidiendo={grabadora.estado === "pidiendo"}
                   />
                 ) : (
                   <button
                     type="submit"
                     aria-label="Enviar mensaje"
-                    disabled={!texto.trim()}
+                    disabled={!texto.trim() && !pendientes.length}
                     className="grid size-12 shrink-0 place-items-center rounded-xl bg-brasa text-sobre-brasa transition-[background-color,transform,opacity] duration-150 ease-salida hover:bg-brasa-viva active:scale-95 disabled:opacity-55"
                   >
                     <IconoEnviar />
                   </button>
                 )}
               </div>
+              </>
             )}
           </div>
         </form>

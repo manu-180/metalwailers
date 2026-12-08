@@ -7,7 +7,7 @@ import type { MensajeVista } from '@/lib/queries';
 import { useEnsenar } from './ensenar';
 import { ReproductorAudio } from './reproductor-audio';
 
-export type MensajeLocal = MensajeVista & { local?: boolean; fallo?: boolean; reintentado?: boolean };
+export type MensajeLocal = MensajeVista & { local?: boolean; fallo?: boolean; reintentado?: boolean; progreso?: number };
 
 type Props = {
   mensaje: MensajeLocal;
@@ -50,7 +50,7 @@ export function Burbuja({ mensaje: m, url, onRenovar, onReintentar }: Props) {
         )}
         <Contenido mensaje={m} url={url} onRenovar={onRenovar} />
         <p className="mt-1 text-right text-base text-tinta-2" suppressHydrationWarning>
-          {propio && m.estado === 'enviando' ? 'Enviando…' : horaCorta(m.creado)}
+          {propio && m.estado === 'enviando' ? (m.progreso !== undefined && m.progreso < 1 ? `Subiendo ${Math.round(m.progreso * 100)}%` : 'Enviando…') : horaCorta(m.creado)}
         </p>
       </div>
 
@@ -92,7 +92,21 @@ function Contenido({ mensaje: m, url, onRenovar }: { mensaje: MensajeLocal; url?
   const texto = m.texto?.trim();
   return (
     <div className="flex flex-col gap-1.5">
-      {m.tipo !== 'texto' && <Medio mensaje={m} url={url} onRenovar={onRenovar} />}
+      {m.tipo !== 'texto' && (
+        <div className="relative">
+          <Medio mensaje={m} url={url} onRenovar={onRenovar} />
+          {m.progreso !== undefined && m.progreso < 1 && (
+            <div
+              role="progressbar"
+              aria-label="Subiendo"
+              aria-valuenow={Math.round(m.progreso * 100)}
+              className="absolute inset-x-2 bottom-2 h-1.5 overflow-hidden rounded-full bg-black/45"
+            >
+              <div className="h-full rounded-full bg-brasa-viva transition-[width] duration-200" style={{ width: `${Math.max(4, m.progreso * 100)}%` }} />
+            </div>
+          )}
+        </div>
+      )}
       {texto && <p className="whitespace-pre-wrap">{texto}</p>}
       {m.tipo === 'audio' && m.transcripcion && (
         <p className="border-l-2 border-control pl-2.5 whitespace-pre-wrap text-tinta-2">{m.transcripcion}</p>
@@ -138,7 +152,7 @@ function Medio({ mensaje: m, url, onRenovar }: { mensaje: MensajeLocal; url?: st
       {/* eslint-disable-next-line @next/next/no-img-element -- URL firmada de 15 minutos: no sirve pasarla por el optimizador */}
       <img
         src={url}
-        alt={m.tipo === 'sticker' ? 'Sticker que mandó el cliente' : 'Foto que mandó el cliente'}
+        alt={m.tipo === 'sticker' ? 'Sticker' : m.autor === 'cliente' ? 'Foto que mandó el cliente' : 'Foto enviada'}
         loading="lazy"
         onError={alFallar}
         className={`rounded-lg ${m.tipo === 'sticker' ? 'size-32 object-contain' : 'max-h-80 object-cover'}`}
