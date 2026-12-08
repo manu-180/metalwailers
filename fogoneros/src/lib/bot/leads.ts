@@ -1,11 +1,11 @@
 import 'server-only';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { enviarTextoDelBot } from '@/lib/enviar';
+import { enviarMediaDelBot } from '@/lib/enviar';
 import { detalleError, enviarAviso } from '@/lib/evolution';
 import type { Chat, Config, Etiqueta } from '@/lib/tipos';
-import { delayHumano, primerNombre } from './salida';
-import type { SeguimientoEscrito } from './seguimiento';
+import { delayHumano } from './salida';
+import { MAX_SEGUIMIENTOS, type Decision } from './seguimiento-pedido';
 
 const ZONA = 'America/Argentina/Buenos_Aires';
 export const PANEL_URL = 'https://app.metalwailers.com';
@@ -20,16 +20,14 @@ const AVISO_TARDIO_MS = 3 * MIN;
 const AVISO_VENTANA_MS = 6 * HORA;
 const AVISOS_POR_CORRIDA = 10;
 
-// Espera desde nuestro último mensaje para el seguimiento n (0, 1, 2) y, después del
-// tercero, para darlo por perdido.
-const ESPERAS_MS = [18 * HORA, 2 * DIA, 4 * DIA];
-const ESPERA_PERDIDO_MS = 3 * DIA;
+// Uno por día mientras no conteste; pasado el último sin respuesta queda "No responde".
+const ESPERA_SEGUIMIENTO_MS = 18 * HORA;
+const ESPERA_PERDIDO_MS = 2 * DIA;
 const SEGUIMIENTO_VENTANA_MS = 30 * DIA;
-// El modelo y las fotos llevan ~30 s por chat y el cron muere a los 120 s, después de los
-// turnos pendientes: dos por corrida (24 por hora) y ninguno nuevo pasados 45 s.
-const SEGUIMIENTOS_POR_CORRIDA = 2;
+// El modelo y la imagen llevan ~20 s por chat y el cron muere a los 120 s, después de los
+// turnos pendientes: tres por corrida y ninguno nuevo pasados 45 s.
+const SEGUIMIENTOS_POR_CORRIDA = 3;
 const PLAZO_SEGUIMIENTOS_MS = 45_000;
-const MEDIOS_EN_SEGUIMIENTO = 3;
 const HORA_DESDE = 10;
 const HORA_HASTA = 20;
 const CLAUDIA_DESDE = 9;
@@ -240,21 +238,13 @@ export async function avisarLeadsAtrasados(): Promise<void> {
   }
 }
 
-export function textoSeguimiento(n: number, pushName: string | null): string {
-  const nombre = primerNombre(pushName);
-  const hola = nombre ? `Hola ${nombre}` : 'Hola';
-  if (n === 0) return `${hola}, cómo va? Te escribo por los fogoneros. Si te quedó alguna duda con las medidas o los precios decime y lo vemos`;
-  if (n === 1) return `${nombre ? `${nombre}, s` : 'S'}eguís buscando fogonero? Si me contás dónde lo vas a usar te digo qué medida te conviene`;
-  return `${hola}, no te quiero llenar de mensajes. Si más adelante te interesa escribime por acá y lo retomamos`;
-}
-
 export function enHorario(ahora: Date): boolean {
   const hora = Number(fHora.format(ahora)) % 24;
   return hora >= HORA_DESDE && hora < HORA_HASTA;
 }
 
 type ParaSeguir = Pick<Chat, 'ultimo_at' | 'ultimo_autor' | 'pendiente' | 'atencion' | 'origen' | 'etiqueta' | 'seguimientos'> &
-  Partial<Pick<Chat, 'desde_web' | 'interes'>>;
+  Partial<Pick<Chat, 'desde_web' | 'interes' | 'seguimiento_at'>>;
 
 // Un lead es quien vino de la campaña o de la web, o mostró interés en la charla: así no se
 // le escribe a un proveedor o a un conocido que habla con el número de Fogoneros.
@@ -267,12 +257,12 @@ export function queSeguimiento(chat: ParaSeguir, ahora: Date): 'mandar' | 'perdi
   if (chat.ultimo_autor !== 'bot' && chat.ultimo_autor !== 'humano') return null;
   if (chat.etiqueta && SIN_SEGUIMIENTO.includes(chat.etiqueta)) return null;
 
-  const ultimo = new Date(chat.ultimo_at);
+  // El día se cuenta desde el último mensaje o el último intento, lo que sea más nuevo:
+  // un "hoy no" no deja mensaje y sin esto se reintentaría en la corrida siguiente.
+  const ultimo = new Date(Math.max(Date.parse(chat.ultimo_at), chat.seguimiento_at ? Date.parse(chat.seguimiento_at) : 0));
   const pasado = ahora.getTime() - ultimo.getTime();
-  if (chat.seguimientos >= ESPERAS_MS.length) return pasado >= ESPERA_PERDIDO_MS ? 'perdido' : null;
-  if (pasado < ESPERAS_MS[chat.seguimientos]) return null;
-  // "Al día siguiente": el primero nunca sale el mismo día de la charla.
-  if (chat.seguimientos === 0 && fDia.format(ultimo) === fDia.format(ahora)) return null;
+  if (chat.seguimientos >= MAX_SEGUIMIENTOS) return pasado >= ESPERA_PERDIDO_MS ? 'perdido' : null;
+  if (pasado < ESPERA_SEGUIMIENTO_MS || fDia.format(ultimo) === fDia.format(ahora)) return null;
   return enHorario(ahora) ? 'mandar' : null;
 }
 
@@ -285,51 +275,52 @@ async function marcarPerdido(chat: Chat): Promise<void> {
   if (error) console.error('[leads] no pude marcar el perdido', { chatId: chat.id, codigo: error.code });
 }
 
-async function seguimientoConIA(chat: Chat): Promise<SeguimientoEscrito | null> {
-  if (!chat.bot_activo) return null;
-  try {
-    const { escribirSeguimiento } = await import('./seguimiento');
-    return await escribirSeguimiento(chat, chat.seguimientos);
-  } catch (falla) {
-    console.error('[leads] no pude escribir el seguimiento, va el fijo', { chatId: chat.id, ...detalleError(falla) });
-    return null;
-  }
+async function enviarPieza(chat: Chat, decision: Extract<Decision, { accion: 'enviar' }>) {
+  const { reclamar, urlFirmada } = await import('./catalogo');
+  await reclamar(chat.id, decision.clave);
+  return enviarMediaDelBot(
+    chat,
+    { tipo: 'imagen', path: decision.path, mime: 'image/jpeg', caption: decision.mensaje },
+    () => urlFirmada(decision.path),
+    delayHumano(decision.mensaje),
+  );
 }
 
-// Con el bot prendido lo escribe el modelo leyendo la charla y puede sumar fotos de algo que
-// no vio; en un chat que tomó Claudia, o si el modelo falla, sale el texto fijo de siempre.
-async function enviarSeguimiento(chat: Chat): Promise<{ ok: boolean }> {
-  const escrito = await seguimientoConIA(chat);
-  if (escrito === 'silencio') return { ok: true };
-  if (!escrito) {
-    const texto = textoSeguimiento(chat.seguimientos, chat.nombre);
-    return enviarTextoDelBot(chat, texto, delayHumano(texto));
-  }
-  for (const parte of escrito.partes) {
-    const envio = await enviarTextoDelBot(chat, parte, delayHumano(parte));
-    if (!envio.ok) return envio;
-  }
-  if (escrito.producto) {
-    const { mandarProducto } = await import('./catalogo');
-    const resultado = await mandarProducto(chat, escrito.producto, async () => {}, MEDIOS_EN_SEGUIMIENTO);
-    if (resultado === 'fallo') return { ok: false };
-  }
-  return { ok: true };
+async function descartar(chatId: string, motivo: string): Promise<void> {
+  const ahora = new Date().toISOString();
+  const { error } = await supabaseAdmin()
+    .from('fg_chats')
+    .update({ etiqueta: 'descartado', etiqueta_at: ahora, perdido_motivo: motivo, perdido_at: ahora })
+    .eq('id', chatId);
+  if (error) console.error('[leads] no pude descartar', { chatId, codigo: error.code });
 }
 
-async function mandarSeguimiento(chat: Chat): Promise<boolean> {
+// Nunca sale un texto genérico: si el modelo falla, ese chat se reintenta al día siguiente
+// sin gastar uno de sus seguimientos.
+async function mandarSeguimiento(chat: Chat, ahora: Date): Promise<boolean> {
   const db = supabaseAdmin();
   const { data, error } = await db
     .from('fg_chats')
-    .update({ seguimientos: chat.seguimientos + 1 })
+    .update({ seguimientos: chat.seguimientos + 1, seguimiento_at: ahora.toISOString() })
     .eq('id', chat.id)
     .eq('seguimientos', chat.seguimientos)
     .select('id');
   if (error) throw new Error(`No pude reclamar el seguimiento: ${error.code}`);
   if (!data?.length) return false;
 
-  const envio = await enviarSeguimiento(chat);
-  if (!envio.ok) {
+  let decision: Decision | null = null;
+  try {
+    const { decidirSeguimiento } = await import('./seguimiento');
+    decision = await decidirSeguimiento(chat, chat.seguimientos);
+  } catch (falla) {
+    console.error('[leads] no pude escribir el seguimiento', { chatId: chat.id, ...detalleError(falla) });
+  }
+  if (!decision) {
+    await db.from('fg_chats').update({ seguimientos: chat.seguimientos }).eq('id', chat.id).eq('seguimientos', chat.seguimientos + 1);
+    return true;
+  }
+  if (decision.accion === 'no_quiere') await descartar(chat.id, decision.motivo);
+  if (decision.accion === 'enviar' && !(await enviarPieza(chat, decision)).ok) {
     await marcarAtencionYAvisar(chat.id, MOTIVO_SEGUIMIENTO_FALLIDO);
   }
   return true;
@@ -348,7 +339,7 @@ export async function seguirLeads(ahora = new Date()): Promise<number> {
     .eq('pendiente', false)
     .eq('atencion', false)
     .in('ultimo_autor', ['bot', 'humano'])
-    .lt('ultimo_at', new Date(ahora.getTime() - ESPERAS_MS[0]).toISOString())
+    .lt('ultimo_at', new Date(ahora.getTime() - ESPERA_SEGUIMIENTO_MS).toISOString())
     .gte('ultimo_at', new Date(ahora.getTime() - SEGUIMIENTO_VENTANA_MS).toISOString())
     .order('ultimo_at', { ascending: true })
     .limit(200);
@@ -360,7 +351,7 @@ export async function seguirLeads(ahora = new Date()): Promise<number> {
     if (mandados >= SEGUIMIENTOS_POR_CORRIDA || Date.now() - inicio > PLAZO_SEGUIMIENTOS_MS) break;
     const accion = queSeguimiento(chat, ahora);
     if (accion === 'perdido') await marcarPerdido(chat);
-    if (accion === 'mandar' && (await mandarSeguimiento(chat))) mandados++;
+    if (accion === 'mandar' && (await mandarSeguimiento(chat, ahora))) mandados++;
   }
   return mandados;
 }

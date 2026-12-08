@@ -175,6 +175,7 @@ export function crearDoble() {
         aviso_lead_at: null,
         etiqueta: null,
         seguimientos: 0,
+        seguimiento_at: null,
         venta_at: null,
         venta_aviso_at: null,
         venta_monto: null,

@@ -180,8 +180,45 @@ function accesorio(x) {
 </main></body></html>`;
 }
 
+
+// Seguimiento (08/12): una idea por pieza, van como imagen del mensaje diario. Las de cuotas
+// llevan precios: salen de `productos`.
+const base = (clase, cuerpo) => `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">${CABEZA}<style>${css}</style></head><body class="seg ${clase}"><main class="flyer">${cuerpo}</main></body></html>`;
+const logo = '<div class="marca"><img class="logo" src="rec/logo-alfa.png"></div>';
+const wa = (izq = '') => `<footer class="pie"><span>${izq}</span><span class="wa">11 7107-0390</span></footer>`;
+
+function segCuotas(x) {
+  const planes = [[3, x.p[1]], [6, x.p[2]], [12, x.p[3]]].filter(([, t]) => t);
+  const [n, total] = planes.at(-1);
+  const ancho = { 60: 476, 80: 544, 100: 629, 120: 697 }[x.cm];
+  const alto = { 60: 400, 80: 425, 100: 450, 120: 465 }[x.cm];
+  const tam = /^(clasico|ranchada)/.test(x.clave) ? `width:${ancho}px` : `height:${alto}px`;
+  return base('cuotas', `<section class="escena"><img class="producto" src="rec/${x.clave}.png" style="${tam}">
+    <header class="cabecera">${logo}<div class="sello"><b>3 años</b><span>de garantía de fábrica</span></div></header>
+    <div class="titulo"><p class="linea">${x.linea}</p><p class="medida">Fogonero de ${x.cm} cm · hasta ${P[x.cm]} personas</p></div></section>
+  <section class="panel"><p class="etq">${n} cuotas fijas de</p><p class="heroe">${plata(Math.round(total / n))}</p>
+    <div class="otras">${planes.slice(0, -1).map(([c, t]) => `<div><span>${c} cuotas de</span><b>${plata(Math.round(t / c))}</b></div>`).join('')}</div>
+    <p class="efectivo">En efectivo o transferencia: ${plata(x.p[0])}</p>${wa('Con link de Mercado Pago')}</section>`);
+}
+
+const seguimientos = {
+  durar: () => base('durar', `<section class="escena"><img class="foto-full" src="rec/foto-carreton-120.jpg"><header class="cabecera">${logo}</header><p class="grande">Lo comprás<br>una vez</p></section>
+    <section class="panel"><div class="virtudes">${[['3,2', 'mm', 'Chapa gruesa en todo el fogonero'], ['650°', '', 'Pintura de alta temperatura'], ['8', 'mm', 'Parrilla de barrote redondo, no se revira'], ['3', 'años', 'De garantía de fábrica']].map(([n, u, t]) => `<div><p><b>${n}</b><i>${u}</i></p><span>${t}</span></div>`).join('')}</div>${wa('Fábrica propia en Benavídez')}</section>`),
+  fuego: () => base('sangre fuego', `<img class="foto-full" src="rec/foto-fuego.jpg"><header class="cabecera">${logo}</header>
+    <div class="abajo"><p class="grande">Prendé<br>el fuego</p><p class="apoyo">Lo demás viene solo</p></div>${wa()}`),
+  showroom: () => base('sangre showroom', `<img class="foto-full" src="rec/foto-showroom.webp"><header class="cabecera">${logo}</header>
+    <div class="abajo"><p class="grande">Vení<br>a verlo</p><p class="horario">Martes a sábados · 15 a 19</p><p class="apoyo">Showroom en Altos Mall, Benavídez. Sin cita previa</p></div>${wa()}`),
+  envio: () => base('envio', `<section class="escena"><div class="numero"><span>50</span><i>km</i></div><img class="producto" src="rec/full-80.png" style="height:520px">
+    <header class="cabecera">${logo}</header><div class="titulo"><p class="grande">Te lo<br>llevamos</p></div></section>
+    <section class="panel"><div class="dos"><div><h3>Envío propio</h3><p>Hasta 50 km de Benavídez</p></div><div><h3>Andreani</h3><p>A todo el país</p></div></div><p class="nota">Decinos tu localidad y te pasamos el costo</p>${wa()}</section>`),
+};
+const trabajosSeg = [
+  ...productos.filter((x) => x.p.length > 1 && !x.soloEfectivo && !x.personas).map((x) => [`seg-cuotas-${x.clave}`, segCuotas(x)]),
+  ...Object.entries(seguimientos).map(([c, f]) => [`seg-${c}`, f()]),
+];
+
 fs.mkdirSync(path.join(DIR, 'out'), { recursive: true });
-const trabajos = [...productos.map((x) => [x.clave, html(x)]), ['guia-medidas', guia()], ['bienvenida-patas', bienvenidaPatas()], ['bienvenida-ruedas', bienvenidaRuedas()], ...accesorios.map((x) => [x.clave, accesorio(x)])].filter(([c]) => !solo || c === solo);
+const trabajos = [...productos.map((x) => [x.clave, html(x)]), ['guia-medidas', guia()], ['bienvenida-patas', bienvenidaPatas()], ['bienvenida-ruedas', bienvenidaRuedas()], ...accesorios.map((x) => [x.clave, accesorio(x)]), ...trabajosSeg].filter(([c]) => !solo || c === solo || (solo === 'seg' && c.startsWith('seg-')));
 for (const [clave, contenido] of trabajos) {
   const archivo = path.join(DIR, `_${clave}.html`);
   fs.writeFileSync(archivo, contenido);

@@ -5,18 +5,19 @@ const h = vi.hoisted(() => ({
   doble: null as unknown,
   enviarAviso: vi.fn(),
   enviarTextoDelBot: vi.fn(),
-  escribirSeguimiento: vi.fn(),
+  decidirSeguimiento: vi.fn(),
+  enviarMediaDelBot: vi.fn(),
   mandarProducto: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: () => h.doble }));
 vi.mock('@/lib/bot/modo', () => ({ SOLO_ESCUCHAR: false }));
 vi.mock('@/lib/evolution', () => ({ enviarAviso: h.enviarAviso, detalleError: (e: unknown) => ({ e }) }));
-vi.mock('@/lib/enviar', () => ({ enviarTextoDelBot: h.enviarTextoDelBot }));
-vi.mock('../seguimiento', () => ({ escribirSeguimiento: h.escribirSeguimiento }));
-vi.mock('../catalogo', () => ({ mandarProducto: h.mandarProducto }));
+vi.mock('@/lib/enviar', () => ({ enviarTextoDelBot: h.enviarTextoDelBot, enviarMediaDelBot: h.enviarMediaDelBot }));
+vi.mock('../seguimiento', () => ({ decidirSeguimiento: h.decidirSeguimiento }));
+vi.mock('../catalogo', () => ({ mandarProducto: h.mandarProducto, reclamar: vi.fn(), urlFirmada: vi.fn() }));
 
-import { armarAviso, armarAvisoClaudia, avisarLead, avisarLeadsAtrasados, queSeguimiento, seguirLeads, telefonoLegible, textoSeguimiento } from '../leads';
+import { armarAviso, armarAvisoClaudia, avisarLead, avisarLeadsAtrasados, queSeguimiento, seguirLeads, telefonoLegible } from '../leads';
 
 let d: Doble;
 const hace = (ms: number, desde = Date.now()) => new Date(desde - ms).toISOString();
@@ -31,7 +32,8 @@ beforeEach(() => {
   vi.stubEnv('AVISOS_LEADS_A', '5491162913437, 5491134272488');
   h.enviarAviso.mockResolvedValue(undefined);
   h.enviarTextoDelBot.mockResolvedValue({ ok: true, id: 'x' });
-  h.escribirSeguimiento.mockResolvedValue(null);
+  h.decidirSeguimiento.mockResolvedValue({ accion: 'enviar', mensaje: 'Rolando, mirá el Full 80', clave: 'seg-fuego', path: 'catalogo/seg-fuego.jpg' });
+  h.enviarMediaDelBot.mockResolvedValue({ ok: true, id: 'x' });
   h.mandarProducto.mockResolvedValue('enviado');
 });
 
@@ -157,48 +159,54 @@ describe('queSeguimiento', () => {
     expect(queSeguimiento({ ...base, ultimo_at: viejo, origen: null, interes: 'interesado' }, TARDE)).toBe('mandar');
   });
 
-  it('después del tercero sin respuesta lo da por perdido', () => {
-    expect(queSeguimiento({ ...base, seguimientos: 3, ultimo_at: hace(4 * 24 * HORA, TARDE.getTime()) }, TARDE)).toBe('perdido');
-    expect(queSeguimiento({ ...base, seguimientos: 3, ultimo_at: hace(24 * HORA, TARDE.getTime()) }, TARDE)).toBeNull();
+  it('uno por día, hasta cinco, y después lo da por perdido', () => {
+    const viejo = hace(30 * HORA, TARDE.getTime());
+    expect(queSeguimiento({ ...base, seguimientos: 4, ultimo_at: viejo }, TARDE)).toBe('mandar');
+    expect(queSeguimiento({ ...base, seguimientos: 1, ultimo_at: viejo, seguimiento_at: hace(2 * HORA, TARDE.getTime()) }, TARDE)).toBeNull();
+    expect(queSeguimiento({ ...base, seguimientos: 5, ultimo_at: hace(3 * 24 * HORA, TARDE.getTime()) }, TARDE)).toBe('perdido');
+    expect(queSeguimiento({ ...base, seguimientos: 5, ultimo_at: viejo }, TARDE)).toBeNull();
   });
 });
 
 describe('seguirLeads', () => {
-  it('manda el seguimiento una vez y suma la cuenta', async () => {
-    d.chat({ origen: 'instagram', nombre: 'Rolando', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
+  const quieto = () => d.chat({ origen: 'instagram', nombre: 'Rolando', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
+
+  it('manda la imagen con el mensaje escrito para esa charla', async () => {
+    quieto();
     expect(await seguirLeads(TARDE)).toBe(1);
-    expect(h.enviarTextoDelBot.mock.calls[0][1]).toBe(textoSeguimiento(0, 'Rolando'));
+    expect(h.enviarMediaDelBot.mock.calls[0][1]).toMatchObject({ path: 'catalogo/seg-fuego.jpg', caption: 'Rolando, mirá el Full 80' });
     expect(d.tablas.fg_chats[0].seguimientos).toBe(1);
   });
 
-  it('con el bot prendido manda lo que escribió el modelo y las fotos que eligió', async () => {
-    const producto = { clave: 'asados', nombre: 'Asados', link: null, medios: [] };
-    h.escribirSeguimiento.mockResolvedValue({ partes: ['Rolando, te paso unos asados hechos con el Full 80'], producto });
-    d.chat({ origen: 'instagram', nombre: 'Rolando', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
-    expect(await seguirLeads(TARDE)).toBe(1);
-    expect(h.enviarTextoDelBot.mock.calls[0][1]).toBe('Rolando, te paso unos asados hechos con el Full 80');
-    expect(h.mandarProducto.mock.calls[0][1]).toBe(producto);
+  it('a quien dijo que no, no le escribe y queda descartado', async () => {
+    h.decidirSeguimiento.mockResolvedValue({ accion: 'no_quiere', motivo: 'Ya compró en otro lado' });
+    quieto();
+    await seguirLeads(TARDE);
+    expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
+    expect(d.tablas.fg_chats[0]).toMatchObject({ etiqueta: 'descartado', perdido_motivo: 'Ya compró en otro lado' });
   });
 
-  it('si el modelo decide no escribir, no manda nada pero cuenta el seguimiento', async () => {
-    h.escribirSeguimiento.mockResolvedValue('silencio');
-    d.chat({ origen: 'instagram', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
+  it('si hoy no corresponde no manda nada pero cuenta el día', async () => {
+    h.decidirSeguimiento.mockResolvedValue({ accion: 'ahora_no', motivo: 'Quedó en avisar' });
+    quieto();
+    await seguirLeads(TARDE);
+    expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
+    expect(d.tablas.fg_chats[0]).toMatchObject({ seguimientos: 1, seguimiento_at: TARDE.toISOString() });
+  });
+
+  it('si el modelo falla no sale nada genérico y no gasta el seguimiento', async () => {
+    h.decidirSeguimiento.mockRejectedValue(new Error('caído'));
+    quieto();
     await seguirLeads(TARDE);
     expect(h.enviarTextoDelBot).not.toHaveBeenCalled();
-    expect(d.tablas.fg_chats[0].seguimientos).toBe(1);
-  });
-
-  it('si el modelo falla sale el texto fijo', async () => {
-    h.escribirSeguimiento.mockRejectedValue(new Error('caído'));
-    d.chat({ origen: 'instagram', nombre: 'Rolando', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
-    await seguirLeads(TARDE);
-    expect(h.enviarTextoDelBot.mock.calls[0][1]).toBe(textoSeguimiento(0, 'Rolando'));
+    expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
+    expect(d.tablas.fg_chats[0].seguimientos).toBe(0);
   });
 
   it('marca no responde al final', async () => {
-    d.chat({ origen: 'instagram', ultimo_autor: 'bot', seguimientos: 3, ultimo_at: hace(4 * 24 * HORA, TARDE.getTime()) });
+    d.chat({ origen: 'instagram', ultimo_autor: 'bot', seguimientos: 5, ultimo_at: hace(4 * 24 * HORA, TARDE.getTime()) });
     await seguirLeads(TARDE);
-    expect(h.enviarTextoDelBot).not.toHaveBeenCalled();
+    expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
     expect(d.tablas.fg_chats[0].etiqueta).toBe('no_responde');
   });
 

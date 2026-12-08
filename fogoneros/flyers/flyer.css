@@ -151,3 +151,53 @@ body{font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased
 .ruedas .carreton-100 .img img{height:385px}
 .ruedas .carreton-120 .img img{height:auto;width:100%;max-height:400px}
 .ruedas .panel{padding-top:40px}
+
+/* seguimiento: una idea por pieza */
+.seg .grande{font-family:"Big Shoulders Display";font-weight:900;font-size:150px;line-height:.86;text-transform:uppercase;color:#f6efe4}
+.seg .foto-full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.seg .panel{display:block}
+.seg .pie span{white-space:nowrap}
+body.seg.cuotas .escena{height:700px}
+.seg.cuotas .producto{left:50%;bottom:40px}
+.seg.cuotas .titulo{top:190px;max-width:none}
+.seg.cuotas .panel{padding-top:56px}
+.seg .heroe{font-family:"Big Shoulders Display";font-weight:900;font-size:224px;line-height:1;font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#f4dcb0 0%,#d8ab6c 100%);-webkit-background-clip:text;color:transparent}
+.seg .otras{display:flex;gap:56px;margin-top:18px}
+.seg .otras div+div{border-left:1px solid rgba(255,255,255,.08);padding-left:56px}
+.seg .otras span{display:block;font-size:22px;font-weight:700;color:#a8957c}
+.seg .otras b{font-family:"Big Shoulders Display";font-weight:800;font-size:60px;color:#f2e6d2;font-variant-numeric:tabular-nums}
+.seg .efectivo{margin-top:30px;font-size:27px;font-weight:700;color:#d9cfc1}
+.seg.durar .escena{height:760px;background:#1b1815}
+.seg.durar .escena::after{display:none}
+.seg.durar .escena::before{opacity:1;z-index:1;background:linear-gradient(180deg,rgba(27,24,21,.75) 0,rgba(27,24,21,0) 30%,rgba(27,24,21,0) 55%,#1b1815 100%)}
+.seg.durar .foto-full{transform:scale(1.45);object-position:48% 62%}
+.seg.durar .logo,.seg.sangre .logo{filter:brightness(0) invert(.94)}
+.seg.durar .grande{position:absolute;left:64px;bottom:24px;z-index:2}
+.seg.durar .virtudes{gap:44px 56px}
+.seg.durar .virtudes b{font-size:96px}
+.seg.durar .virtudes span{font-size:24px}
+.seg.sangre .flyer{position:relative}
+.seg.sangre .flyer::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,17,16,.6) 0,rgba(18,17,16,0) 18%,rgba(18,17,16,0) 46%,rgba(18,17,16,.82) 70%,#121110 100%)}
+.seg.sangre .cabecera,.seg.sangre .abajo,.seg.sangre .pie{z-index:2}
+.seg.sangre .abajo{position:absolute;left:64px;right:64px;bottom:130px}
+.seg .apoyo{margin-top:18px;font-size:30px;font-weight:600;color:#d8ccbb}
+.seg .horario{margin-top:34px;font-family:"Big Shoulders Display";font-weight:800;font-size:66px;line-height:1;text-transform:uppercase;color:#e8c68e}
+.seg.showroom .foto-full{object-position:50% 35%}
+.seg.envio .escena{height:820px}
+.seg.envio .numero{font-size:700px;bottom:-60px}
+.seg.envio .producto{left:50%;bottom:48px}
+.seg.envio .titulo{top:200px}
+.seg.envio .grande{color:#1c1916}
+.seg.envio .panel{padding-top:64px}
+.seg .dos{display:grid;grid-template-columns:1fr 1fr;column-gap:56px}
+.seg .dos div+div{border-left:1px solid rgba(255,255,255,.08);padding-left:56px}
+.seg .dos h3{font-family:"Big Shoulders Display";font-weight:800;font-size:62px;line-height:1;text-transform:uppercase;color:#e8c68e}
+.seg .dos p{margin-top:10px;font-size:28px;font-weight:600;color:#d9cfc1}
+.seg .nota{margin-top:56px;font-size:25px;font-weight:600;color:#a8957c}
+.seg.cuotas .producto{bottom:34px;max-height:350px;max-width:640px;left:58%}
+.seg.fuego .foto-full{object-position:50% 38%}
+.seg.envio .producto{left:76%;max-height:430px}
+.seg.envio .titulo{top:200px;max-width:none}
+.seg.envio .grande{font-size:132px}
+.seg.envio .escena::after{left:76%;width:380px}
