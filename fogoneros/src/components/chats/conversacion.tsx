@@ -25,6 +25,7 @@ import {
   mensajesDelChat,
   prepararSubidas,
   urlsDeMensajes,
+  agendarRetomar,
 } from "@/app/(panel)/chats/acciones";
 import {
   etiquetaDia,
@@ -58,6 +59,7 @@ import { BarraGrabando, BotonGrabarConTelefono, BotonMicrofono, mensajeDeMicrofo
 import { COLOR_ETIQUETA } from "./etiqueta";
 import { useChats } from "./marco";
 import { BandaVenta, BotonVenta, DialogoVenta, TarjetaPerdido } from "./venta";
+import { BandaRetomar, BotonRetomar, DialogoRetomar, diaLegible } from "./retomar";
 
 const sinSuscripcion = () => () => {};
 
@@ -99,6 +101,7 @@ export function Conversacion({
   const [hayMas, setHayMas] = useState(hayAnteriores);
   const [texto, setTexto] = useState("");
   const [ventaAbierta, setVentaAbierta] = useState(false);
+  const [retomarAbierto, setRetomarAbierto] = useState(false);
   const [cargandoViejos, iniciarViejos] = useTransition();
   const [, iniciar] = useTransition();
   const renovados = useRef(new Set<string>());
@@ -204,29 +207,31 @@ export function Conversacion({
     });
   }
 
-  function guardarVenta(monto: number | null) {
+  function guardarVenta(monto: number | null, dia: string) {
     setVentaAbierta(false);
     const previo = {
       venta_at: chat.venta_at,
       venta_monto: chat.venta_monto,
       venta_por: chat.venta_por,
+      venta_el: chat.venta_el,
       etiqueta: chat.etiqueta,
       etiquetas: chat.etiquetas ?? [],
     };
     if (previo.venta_at) {
-      if (monto === previo.venta_monto) return;
-      cambiar({ venta_monto: monto }, () => marcarVenta(id, monto));
-      avisar("ok", "Monto corregido.");
+      if (monto === previo.venta_monto && dia === previo.venta_el) return;
+      cambiar({ venta_monto: monto, venta_el: dia }, () => marcarVenta(id, monto, dia));
+      avisar("ok", "Venta corregida.");
       return;
     }
     cambiar(
       {
         venta_at: new Date().toISOString(),
         venta_monto: monto,
+        venta_el: dia,
         etiqueta: "vendido",
         etiquetas: ["vendido"],
       },
-      () => marcarVenta(id, monto),
+      () => marcarVenta(id, monto, dia),
     );
     avisar("ok", "Venta anotada. En unos segundos le avisamos a Santi.", {
       texto: "Deshacer",
@@ -246,6 +251,7 @@ export function Conversacion({
       venta_at: chat.venta_at,
       venta_monto: chat.venta_monto,
       venta_por: chat.venta_por,
+      venta_el: chat.venta_el,
       etiqueta: chat.etiqueta,
       etiquetas: chat.etiquetas ?? [],
     };
@@ -254,6 +260,7 @@ export function Conversacion({
         venta_at: null,
         venta_monto: null,
         venta_por: null,
+        venta_el: null,
         etiqueta: null,
         etiquetas: [],
       },
@@ -261,7 +268,19 @@ export function Conversacion({
     );
     avisar("ok", "Sacamos la venta de esta charla.", {
       texto: "Deshacer",
-      alHacer: () => cambiar(previo, () => marcarVenta(id, previo.venta_monto)),
+      alHacer: () => cambiar(previo, () => marcarVenta(id, previo.venta_monto, previo.venta_el)),
+    });
+  }
+
+  function agendar(dia: string | null, nota: string | null) {
+    setRetomarAbierto(false);
+    const previo = { retomar_el: chat.retomar_el, retomar_nota: chat.retomar_nota };
+    if (dia === previo.retomar_el && nota === previo.retomar_nota) return;
+    cambiar({ retomar_el: dia, retomar_nota: dia ? nota : null }, () => agendarRetomar(id, dia, nota));
+    avisar("ok", dia ? `El bot le escribe el ${diaLegible(dia)}.` : "Ya no se retoma.", {
+      texto: "Deshacer",
+      alHacer: () =>
+        cambiar(previo, () => agendarRetomar(id, previo.retomar_el, previo.retomar_nota)),
     });
   }
 
@@ -589,11 +608,21 @@ export function Conversacion({
           }
           onEtiqueta={etiquetar}
           onVenta={() => setVentaAbierta(true)}
+          onRetomar={() => setRetomarAbierto(true)}
+        />
+        <DialogoRetomar
+          abierto={retomarAbierto}
+          diaInicial={chat.retomar_el}
+          notaInicial={chat.retomar_nota}
+          onCerrar={() => setRetomarAbierto(false)}
+          onGuardar={agendar}
+          onQuitar={() => agendar(null, null)}
         />
         <DialogoVenta
           abierto={ventaAbierta}
           vendida={Boolean(chat.venta_at)}
           montoInicial={chat.venta_monto ? Number(chat.venta_monto) : null}
+          diaInicial={chat.venta_el}
           onCerrar={() => setVentaAbierta(false)}
           onGuardar={guardarVenta}
           onSacar={sacarVenta}
@@ -719,12 +748,14 @@ function Encabezado({
   onAtendido,
   onEtiqueta,
   onVenta,
+  onRetomar,
 }: {
   chat: ChatVista;
   onBot: (activo: boolean) => void;
   onAtendido: () => void;
   onEtiqueta: (etiquetas: Etiqueta[]) => void;
   onVenta: () => void;
+  onRetomar: () => void;
 }) {
   const avisar = useAviso();
   const [copiado, setCopiado] = useState(false);
@@ -807,11 +838,13 @@ function Encabezado({
             etiquetas={chat.etiquetas ?? []}
             onCambio={onEtiqueta}
           />
+          <BotonRetomar agendado={Boolean(chat.retomar_el)} onClick={onRetomar} />
           <BotonVenta onClick={onVenta} className="flex-1 md:ml-auto md:flex-none" />
         </div>
       )}
 
       <BandaVenta chat={chat} onCorregir={onVenta} />
+      <BandaRetomar chat={chat} onCambiar={onRetomar} />
       <TarjetaPerdido chat={chat} onRecuperar={() => onEtiqueta([])} />
 
       {chat.atencion && (

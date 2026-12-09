@@ -244,7 +244,7 @@ export function enHorario(ahora: Date): boolean {
 }
 
 type ParaSeguir = Pick<Chat, 'ultimo_at' | 'ultimo_autor' | 'pendiente' | 'atencion' | 'origen' | 'etiqueta' | 'seguimientos'> &
-  Partial<Pick<Chat, 'desde_web' | 'interes' | 'seguimiento_at'>>;
+  Partial<Pick<Chat, 'desde_web' | 'interes' | 'seguimiento_at' | 'retomar_el'>>;
 
 // Un lead es quien vino de la campaña o de la web, o mostró interés en la charla: así no se
 // le escribe a un proveedor o a un conocido que habla con el número de Fogoneros.
@@ -256,6 +256,8 @@ export function queSeguimiento(chat: ParaSeguir, ahora: Date): 'mandar' | 'perdi
   if (!esLead(chat) || chat.pendiente || chat.atencion || !chat.ultimo_at) return null;
   if (chat.ultimo_autor !== 'bot' && chat.ultimo_autor !== 'humano') return null;
   if (chat.etiqueta && SIN_SEGUIMIENTO.includes(chat.etiqueta)) return null;
+  // Con una fecha para retomar, ese día escribe retomar.ts y hasta entonces nadie.
+  if (chat.retomar_el) return null;
 
   // El día se cuenta desde el último mensaje o el último intento, lo que sea más nuevo:
   // un "hoy no" no deja mensaje y sin esto se reintentaría en la corrida siguiente.

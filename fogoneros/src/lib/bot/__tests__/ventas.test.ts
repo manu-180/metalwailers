@@ -36,6 +36,12 @@ describe('armarAvisoVenta', () => {
     expect(texto).not.toContain('📣');
   });
 
+  it('una venta de un día anterior llega como anotada tarde, con su fecha', () => {
+    const ahora = new Date('2026-12-09T14:00:00Z');
+    expect(armarAvisoVenta({ ...chat, venta_el: '2026-12-06' }, ahora)).toMatch(/^📝 \*Venta anotada tarde\*: fue el 6\/12\n/);
+    expect(armarAvisoVenta({ ...chat, venta_el: '2026-12-09' }, ahora)).toMatch(/^🎉 \*Venta concretada\* 🔥\n/);
+  });
+
   it('dice si llegó desde la web', () => {
     expect(armarAvisoVenta({ ...chat, origen: null, desde_web: true })).toContain('🌐 Llegó desde la web');
   });

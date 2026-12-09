@@ -3,6 +3,7 @@
 import { after } from 'next/server';
 import { z } from 'zod';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
+import { hoyEnArgentina } from '@/lib/bot/dia';
 import { avisarCorreccion, avisarVenta } from '@/lib/bot/ventas';
 import { enviarArchivoComoHumano, enviarAudioComoHumano, enviarComoHumano, MAX_AUDIO_BYTES, prepararSubidasComoHumano } from '@/lib/enviar';
 import { MAX_ADJUNTO_BYTES, MAX_ADJUNTOS } from '@/lib/adjuntos';
@@ -123,15 +124,18 @@ export async function cambiarEtiquetas(chatId: string, etiquetas: string[]) {
   return actualizarChat(chatId, { etiquetas: lista, etiqueta: etiquetaPrincipal(lista), seguimientos: 0 });
 }
 
+const Dia = z.iso.date();
+
 const Monto = z.number().finite().positive().max(100_000_000_000).nullable();
 // El aviso a Santi espera a que se vaya el "Deshacer" de la pantalla (8 s).
 const ESPERA_AVISO_MS = 12_000;
 
 // La venta queda con quién la anotó y deja la charla como Vendido. Si ya estaba anotada,
 // sólo corrige el monto: la fecha y el aviso que ya salió no se tocan.
-export async function marcarVenta(chatId: string, monto: number | null): Promise<Resultado> {
-  const datos = z.object({ chatId: Id, monto: Monto }).safeParse({ chatId, monto });
+export async function marcarVenta(chatId: string, monto: number | null, fecha: string | null = null): Promise<Resultado> {
+  const datos = z.object({ chatId: Id, monto: Monto, fecha: Dia.nullable() }).safeParse({ chatId, monto, fecha });
   if (!datos.success) return { ok: false, error: 'Revisá el monto: tiene que ser un número mayor a cero.' };
+  if (datos.data.fecha && datos.data.fecha > hoyEnArgentina(new Date())) return { ok: false, error: 'La fecha de la venta no puede ser de un día que no pasó.' };
   const sesion = await exigirEquipo();
   if (!sesion.ok) return sesion;
   const { supabase, nombre } = sesion;
@@ -142,6 +146,7 @@ export async function marcarVenta(chatId: string, monto: number | null): Promise
       venta_at: new Date().toISOString(),
       venta_monto: datos.data.monto,
       venta_por: nombre.slice(0, 80),
+      venta_el: datos.data.fecha,
       venta_aviso_at: null,
       etiqueta: 'vendido',
       seguimientos: 0,
@@ -152,7 +157,7 @@ export async function marcarVenta(chatId: string, monto: number | null): Promise
   if (error) return { ok: false, error: 'No pudimos anotar la venta. Probá de nuevo.' };
 
   if (!nueva?.length) {
-    const { error: errorMonto } = await supabase.from('fg_chats').update({ venta_monto: datos.data.monto }).eq('id', datos.data.chatId);
+    const { error: errorMonto } = await supabase.from('fg_chats').update({ venta_monto: datos.data.monto, venta_el: datos.data.fecha }).eq('id', datos.data.chatId);
     if (errorMonto) return { ok: false, error: 'No pudimos corregir el monto. Probá de nuevo.' };
     return { ok: true };
   }
@@ -179,7 +184,7 @@ export async function desmarcarVenta(chatId: string): Promise<Resultado> {
 
   const { error } = await sesion.supabase
     .from('fg_chats')
-    .update({ venta_at: null, venta_monto: null, venta_por: null, venta_aviso_at: null, etiqueta: null })
+    .update({ venta_at: null, venta_monto: null, venta_por: null, venta_el: null, venta_aviso_at: null, etiqueta: null })
     .eq('id', id.data);
   if (error) return { ok: false, error: 'No pudimos sacar la venta. Probá de nuevo.' };
 
@@ -325,4 +330,17 @@ export async function desactivarNota(notaId: string): Promise<Resultado> {
     .eq('id', id.data);
   if (error) return { ok: false, error: 'No pudimos sacarla. Probá de nuevo.' };
   return { ok: true };
+}
+
+const NotaRetomar = z.string().trim().max(500);
+
+// Una fecha por chat: ese día, entre las 10 y las 20, el bot le escribe con lo que pidió Claudia.
+export async function agendarRetomar(chatId: string, fecha: string | null, nota: string | null): Promise<Resultado> {
+  const datos = z.object({ fecha: Dia.nullable(), nota: NotaRetomar.nullable() }).safeParse({ fecha, nota });
+  if (!datos.success) return { ok: false, error: 'Revisá la fecha y el mensaje.' };
+  if (datos.data.fecha && datos.data.fecha <= hoyEnArgentina(new Date())) return { ok: false, error: 'Elegí un día a partir de mañana.' };
+  return actualizarChat(chatId, {
+    retomar_el: datos.data.fecha,
+    retomar_nota: datos.data.fecha ? datos.data.nota || null : null,
+  });
 }

@@ -2,6 +2,7 @@ import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { detalleError, enviarAviso } from '@/lib/evolution';
 import type { Chat } from '@/lib/tipos';
+import { hoyEnArgentina } from './dia';
 import { destinosDelAviso, enLinea, numerosDe, PANEL_URL, telefonoLegible } from './leads';
 
 const MIN = 60 * 1000;
@@ -12,14 +13,23 @@ const AVISO_VENTANA_MS = 24 * 60 * MIN;
 const fPesos = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 export const enPesos = (monto: number) => `$ ${fPesos.format(monto)}`;
 
-type ChatVendido = Pick<Chat, 'id' | 'nombre' | 'telefono' | 'origen' | 'desde_web' | 'venta_monto' | 'venta_por'>;
+type ChatVendido = Pick<Chat, 'id' | 'nombre' | 'telefono' | 'origen' | 'desde_web' | 'venta_monto' | 'venta_por'> & Partial<Pick<Chat, 'venta_el'>>;
 
 function quien(chat: Pick<Chat, 'nombre' | 'telefono'>, separador: string): string {
   return [enLinea(chat.nombre, 60), telefonoLegible(chat.telefono)].filter(Boolean).join(separador) || 'Sin nombre ni teléfono';
 }
 
-export function armarAvisoVenta(chat: ChatVendido): string {
-  const lineas = [`🎉 *Venta concretada* 🔥`, quien(chat, '\n'), ''];
+// venta_el es AAAA-MM-DD: una venta de un día anterior se anotó tarde y el aviso lo dice.
+function diaDeVenta(ventaEl: string | null | undefined, ahora: Date): string | null {
+  if (!ventaEl || ventaEl >= hoyEnArgentina(ahora)) return null;
+  const [, mes, dia] = ventaEl.split('-');
+  return `${Number(dia)}/${Number(mes)}`;
+}
+
+export function armarAvisoVenta(chat: ChatVendido, ahora = new Date()): string {
+  const dia = diaDeVenta(chat.venta_el, ahora);
+  const titulo = dia ? `📝 *Venta anotada tarde*: fue el ${dia}` : `🎉 *Venta concretada* 🔥`;
+  const lineas = [titulo, quien(chat, '\n'), ''];
   if (chat.venta_monto) lineas.push(`💰 ${enPesos(Number(chat.venta_monto))}`);
   if (chat.origen) lineas.push('📣 Llegó por la campaña del Supermanu');
   else if (chat.desde_web) lineas.push('🌐 Llegó desde la web');
@@ -58,7 +68,7 @@ export async function avisarVenta(chatId: string): Promise<boolean> {
     .eq('id', chatId)
     .not('venta_at', 'is', null)
     .is('venta_aviso_at', null)
-    .select('id, nombre, telefono, origen, desde_web, venta_monto, venta_por');
+    .select('id, nombre, telefono, origen, desde_web, venta_monto, venta_por, venta_el');
   if (error) throw new Error(`No pude reclamar el aviso de venta: ${error.code}`);
   const chat = (data?.[0] ?? null) as ChatVendido | null;
   if (!chat) return false;

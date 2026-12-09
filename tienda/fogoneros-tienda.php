@@ -307,7 +307,7 @@ function fmw_footer() {
 		</div>
 		<div>
 			<h3>Horarios</h3>
-			<p>Martes a sábados de 15 a 19<br>Sin cita previa</p>
+			<p>Martes a viernes de 16 a 19<br>Sábados de 11 a 16<br>Domingos y feriados con cita previa</p>
 		</div>
 		<div>
 			<h3>Hablemos</h3>
@@ -508,7 +508,7 @@ function fmw_faqs() {
 		['¿Cuál medida me conviene?', 'Depende de para cuántos asás. Como referencia, el de 100 cm alcanza para unas 15 personas sólo con la parrilla. Si dudás, <a href="' . esc_url(fmw_wa('Quiero que me ayuden a elegir la medida.')) . '" target="_blank" rel="noopener">escribinos</a> y te recomendamos uno.'],
 		['¿Las cuotas tienen interés?', 'Son cuotas fijas con Mercado Pago: el precio en cuotas ya incluye el recargo y lo ves completo antes de comprar, por mes y en total. Con transferencia o efectivo pagás el precio más bajo.'],
 		['¿Hacen envíos?', 'Sí, a todo el país por transporte. Coordinamos la entrega según tu localidad y te pasamos el costo por WhatsApp. En varias localidades de Zona Norte el envío es sin cargo superando el mínimo de compra.'],
-		['¿Puedo verlos antes de comprar?', 'Sí. Tenemos showroom en Altos del Encuentro Mall, Benavídez. Podés pasar sin cita previa de martes a sábados de 15 a 19; si necesitás otro horario, avisanos y lo coordinamos.'],
+		['¿Puedo verlos antes de comprar?', 'Sí. Tenemos showroom en Altos del Encuentro Mall, Benavídez. Podés pasar sin cita previa de martes a viernes de 16 a 19 y los sábados de 11 a 16. Domingos y feriados, con cita previa: avisanos y lo coordinamos.'],
 		['¿Tienen garantía?', 'Tres años. Somos los fabricantes, así que cualquier cosa la resolvemos nosotros.'],
 	];
 }
@@ -523,7 +523,7 @@ function fmw_bloque_showroom() {
 			<h2 class="fmw-h2 fmw-h2--claro">Vení a verlos de cerca.</h2>
 			<ul class="fmw-datos">
 				<li><?php echo fmw_icono('pin'); ?><span>Altos del Encuentro Mall<br>Av. Gral. Juan Domingo Perón 4175, Benavídez</span></li>
-				<li><?php echo fmw_icono('reloj'); ?><span>Martes a sábados de 15 a 19<br>Sin cita previa</span></li>
+				<li><?php echo fmw_icono('reloj'); ?><span>Martes a viernes de 16 a 19<br>Sábados de 11 a 16<br>Domingos y feriados con cita previa</span></li>
 			</ul>
 			<div class="fmw-hero__cta">
 				<a class="fmw-btn fmw-btn--brasa" href="<?php echo esc_url(fmw_wa('Quiero visitar el showroom.')); ?>" target="_blank" rel="noopener"><?php echo fmw_icono('wa'); ?>Consultanos por WhatsApp</a>
@@ -755,7 +755,7 @@ function fmw_boton($o) {
 
 function fmw_contacto() {
 	?>
-<section class="fmw-cab"><div class="fmw-wrap"><h1 class="fmw-h1">Showroom y contacto</h1><p class="fmw-cab__p">Te respondemos por WhatsApp en el día. Al showroom podés venir de martes a sábados de 15 a 19, sin cita previa.</p></div></section>
+<section class="fmw-cab"><div class="fmw-wrap"><h1 class="fmw-h1">Showroom y contacto</h1><p class="fmw-cab__p">Te respondemos por WhatsApp en el día. Al showroom podés venir sin cita previa de martes a viernes de 16 a 19 y los sábados de 11 a 16.</p></div></section>
 <?php fmw_bloque_showroom(); ?>
 <section class="fmw-sec fmw-wrap fmw-faq"><h2 class="fmw-h2">Antes de escribirnos</h2><?php fmw_faq_lista(); ?></section>
 <?php
@@ -1204,7 +1204,7 @@ function fmw_meta_desc($v) {
 	$d = [
 		'inicio' => 'Fogoneros de hierro de 3,2 mm con parrilla, brasero y plancha, hechos por nosotros en Benavídez. Envíos a todo el país, hasta 12 cuotas fijas con Mercado Pago y 3 años de garantía.',
 		'catalogo' => 'Todos los fogoneros MW: Clásico, Full, Fogón y Ranchada y con ruedas, de 60 a 150 cm. Precio por transferencia y cuotas fijas con Mercado Pago.',
-		'contacto' => 'Showroom de Fogoneros MW en Altos del Encuentro Mall, Benavídez. Martes a sábados de 15 a 19, sin cita previa. WhatsApp 11 7107-0390.',
+		'contacto' => 'Showroom de Fogoneros MW en Altos del Encuentro Mall, Benavídez. Martes a viernes de 16 a 19 y sábados de 11 a 16, sin cita previa. WhatsApp 11 7107-0390.',
 		'nosotros' => 'Fogoneros MW: una familia de metalúrgicos con más de 20 años trabajando el hierro. Fabricamos cada fogonero y lo garantizamos 3 años.',
 	];
 	return isset($d[$v]) ? $d[$v] : '';
@@ -1222,7 +1222,7 @@ function fmw_ld_tienda() {
 		'priceRange' => '$$',
 		'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'Av. Gral. Juan Domingo Perón 4175, Altos del Encuentro Mall', 'addressLocality' => 'Benavídez', 'addressRegion' => 'Buenos Aires', 'addressCountry' => 'AR'],
 		'openingHoursSpecification' => [
-			['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], 'opens' => '16:00', 'closes' => '19:00'],
+			['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => ['Tuesday', 'Wednesday', 'Thursday', 'Friday'], 'opens' => '16:00', 'closes' => '19:00'],
 			['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => 'Saturday', 'opens' => '11:00', 'closes' => '16:00'],
 		],
 		'sameAs' => [FMW_IG],
