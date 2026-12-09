@@ -3,9 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { fechaConHora } from "@/components/formato";
 import { Boton } from "@/components/ui/boton";
+import { Campo } from "@/components/ui/campo";
 import { Dialogo } from "@/components/ui/dialogo";
 import { IconoTilde } from "@/components/ui/iconos";
+import { hoyEnArgentina } from "@/lib/bot/dia";
 import type { ChatVista } from "@/lib/queries";
+import { diaLegible } from "./retomar";
 
 const fMiles = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 const soloDigitos = (texto: string) =>
@@ -51,6 +54,9 @@ export function TarjetaPerdido({ chat, onRecuperar }: PropsPerdido) {
           {chat.perdido_motivo && (
             <span className="block text-tinta">{chat.perdido_motivo}</span>
           )}
+          <span className="block text-base text-tinta-2">
+            El bot ya no le hace seguimiento.
+          </span>
           {chat.perdido_at && (
             <span
               suppressHydrationWarning
@@ -69,13 +75,17 @@ export function TarjetaPerdido({ chat, onRecuperar }: PropsPerdido) {
 }
 
 type PropsBanda = {
-  chat: Pick<ChatVista, "venta_at" | "venta_monto" | "venta_por">;
+  chat: Pick<ChatVista, "venta_at" | "venta_monto" | "venta_por" | "venta_el">;
   onCorregir: () => void;
 };
 
 export function BandaVenta({ chat, onCorregir }: PropsBanda) {
   if (!chat.venta_at) return null;
   const monto = chat.venta_monto ? Number(chat.venta_monto) : null;
+  const tarde =
+    chat.venta_el && chat.venta_el < hoyEnArgentina(new Date(chat.venta_at))
+      ? `Fue el ${diaLegible(chat.venta_el)} · `
+      : "";
   return (
     <div className="banda-venta flex items-center gap-3 border-t border-exito/30 px-4 py-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-exito text-fondo">
@@ -91,6 +101,7 @@ export function BandaVenta({ chat, onCorregir }: PropsBanda) {
           <span className="block text-tinta-2">Falta cargar el monto</span>
         )}
         <span suppressHydrationWarning className="block text-base text-tinta-2">
+          {tarde}
           {chat.venta_por ? `La anotó ${chat.venta_por} · ` : ""}
           {fechaConHora(chat.venta_at)}
         </span>
@@ -107,8 +118,9 @@ type PropsDialogo = {
   // Con venta ya anotada el diálogo corrige el monto y deja sacarla.
   vendida: boolean;
   montoInicial: number | null;
+  diaInicial: string | null;
   onCerrar: () => void;
-  onGuardar: (monto: number | null) => void;
+  onGuardar: (monto: number | null, dia: string) => void;
   onSacar: () => void;
 };
 
@@ -116,21 +128,26 @@ export function DialogoVenta({
   abierto,
   vendida,
   montoInicial,
+  diaInicial,
   onCerrar,
   onGuardar,
   onSacar,
 }: PropsDialogo) {
   const [digitos, setDigitos] = useState("");
+  const [dia, setDia] = useState("");
   const [previo, setPrevio] = useState(false);
+  const hoy = hoyEnArgentina(new Date());
   if (abierto !== previo) {
     setPrevio(abierto);
-    if (abierto)
+    if (abierto) {
       setDigitos(montoInicial ? String(Math.round(montoInicial)) : "");
+      setDia(diaInicial ?? hoy);
+    }
   }
 
   function alGuardar(e: FormEvent) {
     e.preventDefault();
-    onGuardar(digitos ? Number(digitos) : null);
+    onGuardar(digitos ? Number(digitos) : null, dia && dia <= hoy ? dia : hoy);
   }
 
   return (
@@ -169,6 +186,15 @@ export function DialogoVenta({
             Si todavía no lo sabés, dejalo vacío y lo cargás después.
           </span>
         </label>
+
+        <Campo
+          etiqueta="¿Cuándo fue?"
+          type="date"
+          max={hoy}
+          value={dia}
+          onChange={(e) => setDia(e.target.value)}
+          ayuda={dia && dia < hoy ? "A Santi le llega como venta anotada tarde." : undefined}
+        />
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           {vendida && (

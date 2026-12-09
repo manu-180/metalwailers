@@ -14,7 +14,7 @@ const PIEZAS = {
   cuotas: 'las cuotas fijas del producto que está mirando (requiere producto)',
   fuego: 'foto de un asado real con el fogonero prendido, para que se imagine usándolo',
   durar: 'por qué dura: chapa 3,2 mm, pintura 650°, parrilla de barrote 8 mm, 3 años de garantía',
-  showroom: 'el showroom de Benavídez, martes a sábados de 15 a 19 sin cita',
+  showroom: 'el showroom de Benavídez (horario en el CONTEXTO)',
   envio: 'cómo le llega: envío propio cerca de Benavídez y Andreani a todo el país',
 } as const;
 type Pieza = keyof typeof PIEZAS;
@@ -56,6 +56,7 @@ Si es enviar, escribí mensaje y elegí pieza. El mensaje va como pie de la imag
 - El nombre sólo si es claramente un nombre de pila; un apellido o un usuario no se usa.
 - La imagen tiene que acompañar lo que decís. Hablale a la persona de lo suyo, no le repitas un texto de envíos o de medidas que serviría para cualquiera.
 - Que la oración se entienda sola y suene hablada. Sumá algo nuevo, no repitas mensajes anteriores ni aperturas anteriores.
+- Cada seguimiento con información distinta. Lo que ya le ofrecimos (cuotas, envío, showroom, fotos de asados) y no contestó no se vuelve a ofrecer, y no le preguntes por algo que no le interesó: así se siente perseguido.
 - Prohibido: "te quedó alguna duda", "te escribo para", "cómo va? te escribo por los fogoneros", "quedó pendiente", "te quedó dando vueltas", "te quedó buenísimo", "mirá cómo se ve", reclamar que no contestó, urgencias, descuentos o cualquier dato que no esté en el CONTEXTO.
 - Salvo el quinto, cerrá con una sola pregunta concreta que se conteste en dos palabras.
 - ${ANGULOS[Math.min(n, ANGULOS.length - 1)]} Es una guía: manda lo que pide la charla.
@@ -137,4 +138,83 @@ export function leerDecision(respuesta: Respuesta): Decision | null {
   if (!(pieza in PIEZAS) || (pieza === 'cuotas' && !CON_CUOTAS.includes(producto))) pieza = 'fuego';
   const clave = clavePieza(pieza, producto);
   return { accion: 'enviar', mensaje, clave, path: `catalogo/${clave}.jpg` };
+}
+
+// Retomar: Claudia agenda un día y, si quiere, qué decirle. El bot escribe ese día un solo mensaje.
+export const HERRAMIENTA_RETOMAR = 'decidir_retomar';
+
+export type DecisionRetomar = { accion: 'enviar'; mensaje: string } | { accion: 'ahora_no'; motivo: string };
+
+function bloqueRetomar(nota: string | null): string {
+  return `# RETOMAR LA CHARLA
+Claudia agendó retomar hoy esta charla. ${nota ? `Lo que pidió que le digas: "${nota}".` : 'No dejó indicaciones: retomá desde donde quedó.'}
+En este turno no conversás: decidís y escribís un solo mensaje, llamando siempre a ${HERRAMIENTA_RETOMAR}: sin esa llamada no sale nada.
+
+accion:
+- ahora_no: la charla ya siguió por otro lado después de que se agendó (la persona escribió y se está atendiendo) o lo que pidió Claudia ya no tiene sentido.
+- enviar: en todos los demás casos.
+
+El mensaje:
+- Retomá lo último que quedó hablado y lo que pidió Claudia, con sus datos (medida, para cuántos, zona, la fecha que dijo la persona). Si dijo "después de las fiestas" o "a fin de mes", nombralo.
+- De una a tres líneas, con la voz de Santi: cálido, sin presión, sin reclamar que no contestó.
+- Precios, horarios y promociones sólo si están en el CONTEXTO de hoy o en lo que pidió Claudia. Nada inventado.
+- El nombre sólo si es claramente un nombre de pila.
+- Sumá algo nuevo: no repitas lo último que ya le dijimos ni le vuelvas a preguntar lo que no contestó.
+- Prohibido: "te escribo para", "te escribo por", "retomar", "te quedó alguna duda", "quedó pendiente", "cómo va? te escribo", urgencias o descuentos que no estén en el CONTEXTO.
+- Cerrá con una sola pregunta concreta que se conteste fácil.`;
+}
+
+function herramientaRetomar(): Anthropic.Beta.BetaTool {
+  return {
+    name: HERRAMIENTA_RETOMAR,
+    description: 'Decide si hoy se retoma la charla y con qué mensaje.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        accion: { type: 'string', enum: ['enviar', 'ahora_no'] },
+        motivo: { type: 'string', description: 'Una línea: en qué se basa la decisión.' },
+        mensaje: { type: 'string', description: 'El mensaje para la persona. Vacío si es ahora_no.' },
+      },
+      required: ['accion', 'motivo', 'mensaje'],
+      additionalProperties: false,
+    },
+  };
+}
+
+export type DatosRetomar = Omit<DatosSeguimiento, 'n' | 'enviados'> & { nota: string | null };
+
+// A diferencia del seguimiento, el último mensaje puede ser de la persona ("te escribo en enero").
+export function armarPedidoRetomar({ mensajes, contexto, notas, ahora, nota }: DatosRetomar) {
+  const historial = armarHistorial(mensajes);
+  if (historial.length === 0) return null;
+  const aviso = { type: 'text' as const, text: '[Retomar: hoy es el día que agendó Claudia.]' };
+  const ultimo = historial.at(-1)!;
+  const previo = typeof ultimo.content === 'string' ? [{ type: 'text' as const, text: ultimo.content }] : (ultimo.content ?? []);
+  const messages =
+    ultimo.role === 'user'
+      ? [...historial.slice(0, -1), { role: 'user' as const, content: [...previo, aviso] }]
+      : [...historial, { role: 'user' as const, content: [aviso] }];
+  return {
+    system: [
+      ...armarSystem(contexto, notas),
+      bloqueTurno({ ahora, primerContacto: false, saludo: null, audioMandado: false }),
+      { type: 'text' as const, text: bloqueRetomar(nota) },
+    ],
+    messages,
+    tools: [herramientaRetomar()],
+    modelo: MODELO_SEGUIMIENTO,
+    esfuerzo: 'low' as const,
+  };
+}
+
+export function leerDecisionRetomar(respuesta: Respuesta): DecisionRetomar | null {
+  if (respuesta.stop_reason === 'refusal' || respuesta.stop_reason === 'max_tokens') return null;
+  const llamada = respuesta.content.find((b) => b.type === 'tool_use' && b.name === HERRAMIENTA_RETOMAR);
+  const dato = (llamada?.input ?? {}) as Record<string, unknown>;
+  const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  if (dato.accion === 'ahora_no') return { accion: 'ahora_no', motivo: texto(dato.motivo).slice(0, 200) || 'Sin motivo' };
+  if (dato.accion !== 'enviar') return null;
+  const mensaje = limpiarSalida(texto(dato.mensaje)).join('\n\n');
+  return mensaje ? { accion: 'enviar', mensaje } : null;
 }

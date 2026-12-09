@@ -207,7 +207,7 @@ const seguimientos = {
   fuego: () => base('sangre fuego', `<img class="foto-full" src="rec/foto-fuego.jpg"><header class="cabecera">${logo}</header>
     <div class="abajo"><p class="grande">Prendé<br>el fuego</p><p class="apoyo">Lo demás viene solo</p></div>${wa()}`),
   showroom: () => base('sangre showroom', `<img class="foto-full" src="rec/foto-showroom.webp"><header class="cabecera">${logo}</header>
-    <div class="abajo"><p class="grande">Vení<br>a verlo</p><p class="horario">Martes a sábados · 15 a 19</p><p class="apoyo">Showroom en Altos Mall, Benavídez. Sin cita previa</p></div>${wa()}`),
+    <div class="abajo"><p class="grande">Vení<br>a verlo</p><p class="horario">Mar a vie 16 a 19<br>Sábados 11 a 16</p><p class="apoyo">Showroom en Altos Mall, Benavídez. Sin cita previa</p></div>${wa()}`),
   envio: () => base('envio', `<section class="escena"><div class="numero"><span>50</span><i>km</i></div><img class="producto" src="rec/full-80.png" style="height:520px">
     <header class="cabecera">${logo}</header><div class="titulo"><p class="grande">Te lo<br>llevamos</p></div></section>
     <section class="panel"><div class="dos"><div><h3>Envío propio</h3><p>Hasta 50 km de Benavídez</p></div><div><h3>Andreani</h3><p>A todo el país</p></div></div><p class="nota">Decinos tu localidad y te pasamos el costo</p>${wa()}</section>`),

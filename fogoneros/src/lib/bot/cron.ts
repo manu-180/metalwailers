@@ -7,6 +7,7 @@ import { refrescarEstado } from '@/lib/vinculacion';
 import { mandarSenales } from '@/lib/senales';
 import { leerInteres } from './interes';
 import { avisarASantiPorWhatsApp, avisarLeadsAtrasados, seguirLeads } from './leads';
+import { retomarAgendados } from './retomar';
 import { avisarVentasAtrasadas } from './ventas';
 import { procesarChat } from './turno';
 
@@ -82,6 +83,7 @@ export async function correrCron(inicioMs: number): Promise<number> {
 
   // Después de los turnos: el aviso dice si el bot tomó la charla.
   await avisarLeadsAtrasados();
+  await retomarAgendados().catch((error) => console.error('[cron] falló el retomar', detalleError(error)));
   await seguirLeads().catch((error) => console.error('[cron] falló el seguimiento', detalleError(error)));
   await cerrarLaVuelta();
   return resultados.length;

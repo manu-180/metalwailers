@@ -153,6 +153,11 @@ describe('queSeguimiento', () => {
     expect(queSeguimiento({ ...base, ultimo_at: viejo, etiqueta: 'descartado' }, TARDE)).toBeNull();
   });
 
+  it('con un día para retomar no manda seguimientos: ese día escribe retomar', () => {
+    const viejo = hace(30 * HORA, TARDE.getTime());
+    expect(queSeguimiento({ ...base, ultimo_at: viejo, retomar_el: '2026-12-20' }, TARDE)).toBeNull();
+  });
+
   it('sigue también a los que llegaron por la web o mostraron interés', () => {
     const viejo = hace(30 * HORA, TARDE.getTime());
     expect(queSeguimiento({ ...base, ultimo_at: viejo, origen: null, desde_web: true }, TARDE)).toBe('mandar');
