@@ -12,6 +12,7 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 | Base | Supabase `ktmbtpuhqqofdkisqseq`, compartido: tablas `fg_*`, bucket privado `fogoneros` |
 | WhatsApp | Instancia `fogoneros-mw` del Evolution compartido con los closers |
 | Secretos | envkit `fogoneros-mw` (`.envkit` en esta carpeta). En local: `envkit run -- npx next dev` |
+| Mercado Libre | Estrategia, envíos, publicidad, Claudia y bot de preguntas: `docs/mercado-libre/ESTRATEGIA.md` (leerlo entero antes de tocar la cuenta de Santi) |
 | Modelo | `claude-haiku-5-5`, effort medium; override con `BOT_MODELO`. Haiku sin fallback del servidor (`conRespaldoDelServidor`) |
 
 ## Invariantes
