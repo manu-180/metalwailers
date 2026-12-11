@@ -16,7 +16,12 @@ ya funciona por WhatsApp, y sin perder plata en comisiones ni en fletes.
 
 - **Meta de la prueba (30 días, hasta ~10/01/2027):** 8 a 15 ventas por Mercado Libre con
   publicidad, sin ningún envío que le cueste a Santi más de lo que cobra.
-- **Presupuesto de publicidad:** 100.000 ARS para los 30 días (lo que Santi pasó para esto el 09/12).
+- **Presupuesto de publicidad (propuesta del 11/12):** 5.000 ARS por día (~150.000 en 30 días), con
+  pico de 8.000 del 18 al 23/12 si el ACOS da. Arranca con los 100.000 que Santi pasó el 09/12 y se
+  repone antes de que se terminen. Por qué no más: Mercado Ads no se puede segmentar por zona, así
+  que parte de los clics viene de gente lejana que sólo puede retirar; la plata para la zona de El
+  Talar ya la pone Meta (50.000 por día desde el 09/12). Mercado Libre se paga por clic: si no hay
+  búsquedas, no gasta.
 - **Regla de oro:** en Mercado Libre Santi tiene que cobrar neto, después de la comisión, lo mismo o
   más que en efectivo. La comisión la paga el precio, no su margen (que es ~20%).
 
@@ -106,6 +111,19 @@ Datos de Flex (portal de vendedores de Mercado Libre): disponible en AMBA y Cór
 elige las zonas por código postal o por mapa en *Ventas → Envíos → Mercado Envíos Flex → Zonas*, y
 se puede configurar hasta 80 kg y 300 cm por lado para productos grandes. Pide reputación amarilla o
 verde. Verificar en pantalla que la cuenta de Santi lo tenga habilitado; si no, ver **Plan B**.
+
+**Cómo se apunta igual a El Talar (la palanca de zona):** quien busca desde zona norte ve "Llega
+mañana" o "Envío gratis" (Flex) en la lista de resultados; quien busca desde otra provincia ve sólo
+"Retiro en el local". Esa etiqueta pesa en el clic y en la compra, así que la publicidad termina
+rindiendo sobre todo en la zona aunque se muestre en todo el país. Además:
+
+- Descripción y primera línea de cada respuesta del bot: "Envío sin cargo en zona norte (Tigre,
+  Escobar, Pilar, San Isidro...)" para que el de lejos no compre por error.
+- En el seguimiento semanal se mira de qué partido viene cada venta y cada pregunta. Si más de la
+  mitad de los clics viene de lejos sin comprar, se baja el presupuesto de la campaña "resto" antes
+  que el de "más buscados".
+- Navidad: Flex sólo sirve si se entrega a tiempo. Fecha tope de compra con entrega antes del 24/12
+  la pone Santi; después de esa fecha se pasa a "disponibilidad de stock" con los días reales.
 
 Reglas de envío que no se rompen:
 
@@ -199,10 +217,10 @@ personalizado. Va **personalizado**, dos campañas:
 
 | Campaña | Publicaciones | Presupuesto diario | Objetivo |
 |---|---|---|---|
-| **Fogoneros · más buscados** | Clásico 80, Clásico 100, Full 80, Full 100 | 2.300 ARS | Rentabilidad / ROAS alto |
-| **Fogoneros · resto** | Clásico 60 y 120, Full 60 y 120, Ranchada 80, Campero, Carretones, Parrilla móvil | 1.000 ARS | Crecimiento |
+| **Fogoneros · más buscados** | Clásico 80, Clásico 100, Full 80, Full 100 (ajustar con el que Santi diga que más vende) | 3.500 ARS | Rentabilidad / ROAS alto |
+| **Fogoneros · resto** | Clásico 60 y 120, Full 60 y 120, Ranchada 80, Campero, Carretones, Parrilla móvil | 1.500 ARS | Crecimiento |
 
-Total ~3.300 ARS por día ≈ 100.000 en 30 días.
+Total 5.000 ARS por día ≈ 150.000 en 30 días (el monto final lo aprueba Santi).
 
 Cuánto se puede gastar por venta: con el precio de 3 cuotas, a Santi le queda ~20% del precio de
 efectivo + ~3% extra ≈ **19% del precio publicado** antes de publicidad. Eso es el ACOS de empate.
@@ -218,7 +236,7 @@ Reglas de manejo (las aplica Claude cada semana; ver **Seguimiento**):
 2. A los 7 días, una publicación con más de 60 clics y ninguna venta sale de la campaña y se revisa
    (precio, primera foto, título).
 3. Una publicación con ACOS menor al 8% y presupuesto agotado todos los días: se sube 30% el
-   presupuesto de su campaña, sin pasar el total de 100.000 del mes sin que Santi apruebe más.
+   presupuesto de su campaña, sin pasar el total del mes que aprobó Santi.
 4. ACOS mayor al 19% dos semanas seguidas: se pausa esa publicación en la publicidad (sigue publicada).
 5. Del 20 al 24/12 es el pico: si las campañas venden, se sube 50% esos días y se vuelve después.
 
@@ -319,15 +337,21 @@ Dos caminos, se usan los dos:
 
 Cada paso que hace una persona va de a uno, diciendo qué tocar y qué debería ver.
 
-**Antes de publicar (datos que faltan, se los pide Manuel a Claudia o Santi por WhatsApp):**
+**Antes de publicar: las preguntas para Santi** (11/12, las manda Manuel por WhatsApp; las
+respuestas se anotan acá con fecha):
 
-- [ ] Peso y medidas del bulto de cada combo armado para entregar (o al menos de 60, 80, 100, 120,
-      Campero, Carretón y Parrilla móvil).
-- [ ] Días de fabricación si no hay stock armado.
-- [ ] Si Santi ya factura (monotributo) y con qué datos: Mercado Libre pide la factura de cada venta.
-- [ ] OK de Santi al precio de 3 cuotas (o el que él quiera).
-- [ ] Hasta qué distancia lleva gratis (25 km como en Meta, o 50 km como dice hoy el bot).
-- [ ] Mail para Claudia sin cuenta de Mercado Libre.
+1. ¿Ya tenés cuenta de Mercado Libre con ventas? ¿De qué color está tu reputación? (si es nueva, la
+   publicidad tarda unas semanas en habilitarse)
+2. ¿Publicamos al precio de 3 cuotas? Así, después de la comisión, te queda lo mismo que en efectivo.
+3. ¿Hasta dónde llevás gratis con tu flete? ¿25 km de El Talar como en Meta, o también CABA?
+4. Desde que alguien compra, ¿en cuántos días se lo entregás? ¿Qué días no entregás y hasta qué día
+   podés entregar antes de Navidad?
+5. Fuera de esa zona, ¿sólo retiro en el showroom, o envío a todo el país cobrándolo aparte?
+6. ¿Cuánto pesa y cuánto mide embalado el de 80 y el de 100? ¿Cuál es el que más vendés?
+7. ¿Facturás? ¿Monotributo o responsable inscripto? (Mercado Libre pide factura de cada venta)
+8. ¿Te parece bien 5.000 por día de publicidad, con 8.000 del 18 al 23/12?
+
+Y a Claudia: un mail sin cuenta de Mercado Libre para entrar como colaboradora.
 
 **Día 1 (navegador, con Manuel al lado):**
 
