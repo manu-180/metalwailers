@@ -5,8 +5,16 @@ final y otra el que tengo facturado, no sé cómo hay que hacer eso" y "¿cómo 
 ML?". Esto es información general armada con la cuenta y la doc vigente, **no reemplaza al
 contador de Santi**: lo marcado con **[contador]** se confirma con él antes de aplicarlo.
 
+> **Vender sin facturar no es una opción.** Mercado Libre y Mercado Pago le informan a ARCA cada
+> venta y cada cobro con el CUIT de Santi, y le retienen impuestos igual, facture o no. Una venta
+> sin factura queda registrada como ingreso no declarado: es evasión, se detecta por cruce de datos
+> y además hace que esas retenciones se pierdan. El objetivo es **pagar lo menos posible dentro de
+> la ley**: ver "Cómo pagar lo menos posible, legal".
+
 ## Para Santi (lo corto)
 
+- Lo que se busca es que pagues lo menos posible, **siempre en regla**. Vender por Mercado Libre
+  sin facturar no se puede: Mercado Libre le pasa todas las ventas a ARCA y te retiene igual.
 - En Mercado Libre **se factura lo que pagó el comprador, completo**. Si el fogonero sale 505.500,
   la factura es por 505.500. No hay "precio facturado" distinto del precio de la publicación:
   Mercado Libre y Mercado Pago le informan a ARCA cada venta y cada cobro, así que facturar menos
@@ -19,6 +27,12 @@ contador de Santi**: lo marcado con **[contador]** se confirma con él antes de 
 - Lo más simple es el **Facturador de Mercado Libre**: es gratis, se configura una sola vez con tu
   contador y después **cada venta sale facturada sola** y le llega al comprador. No tenés que hacer
   nada venta por venta.
+- El monotributo no te sirve: con lo que vendés pasás el tope, y varios combos cuestan más de lo
+  que el monotributo deja vender por unidad. Seguís como estás.
+- Lo que sí baja lo que pagás: pedir siempre factura A a los proveedores (chapa, insumos, fletes),
+  que el contador descuente todo lo que Mercado Libre y Mercado Pago te retienen, y vender en el
+  showroom o por WhatsApp, con factura, cuando el cliente ya es tuyo: ahí no pagás la comisión de
+  Mercado Libre.
 - Lo que hay que hacer: pasarle esta guía a tu contador para que configure el Facturador (necesita
   tu clave fiscal), y preguntarle por las ventas que ya hiciste por Mercado Libre.
 
@@ -81,12 +95,22 @@ depende del crédito fiscal que tenga Santi por sus compras (chapa, insumos).
 La letra la decide la condición fiscal que el comprador cargó en Mercado Libre, no si puso DNI o
 CUIT. El Facturador la toma sola de los datos de facturación de la compra.
 
-### ¿Monotributo o Responsable Inscripto?
+### ¿Le conviene pasarse al monotributo?
 
-Santi está como **Responsable Inscripto**, así que lo de monotributo (Factura C, siempre por el
-total) no le aplica. Si alguna vez cambia de condición, hay que actualizarla en *Mi perfil →
-Información de tu perfil → Datos fiscales* y en el Facturador, y crear un punto de venta del tipo
-que corresponda.
+No, y además no podría. Escala vigente desde el 01/08/2026, venta de bienes:
+
+| Límite del monotributo | Valor | Fogoneros |
+|---|---|---|
+| Facturación anual máxima (categoría K, la más alta) | 126.610.839 | 20 a 40 fogoneros por mes a ~600.000 = **144 a 288 millones por año**, sin contar Metal Wailers si sale por el mismo CUIT |
+| Precio máximo por unidad (cosas muebles) | 716.841 | Clásico 120, Full 100 y 120, Campero, Carretones y Parrilla móvil cuestan más |
+| Cuota mensual de la K (bienes) | 702.103 | — |
+
+Y la Factura C no simplifica lo del "precio final": también va por el total que paga el comprador.
+Lo único que cambia es que no muestra IVA. Queda como Responsable Inscripto. **[contador]**
+Confirmar los topes del semestre y si el CUIT factura también otras actividades.
+
+Si alguna vez cambia de condición, se actualiza en *Mi perfil → Información de tu perfil → Datos
+fiscales* y en el Facturador.
 
 ### ¿Cuándo?
 
@@ -104,6 +128,64 @@ Con pocas ventas por mes, casi todos usan una de estas tres:
 | **Facturador de Mercado Libre** | Gratis, conectado a ARCA. Configurás una vez y cada venta sale facturada y le llega al comprador | **La recomendada** |
 | Comprobantes en línea de ARCA, a mano | Por cada venta: entrar a ARCA, armar la factura con los datos del comprador y subir el PDF a la venta | Sirve, pero es trabajo por venta y se olvida |
 | Sistema de facturación pago (Facturante, Contabilium, etc.) | Lo mismo que el Facturador, integrado con otras ventas y stock | Para el volumen de hoy, no hace falta |
+
+## Cómo pagar lo menos posible, legal
+
+Para un Responsable Inscripto la carga baja por tres lados: más crédito fiscal, menos retenciones
+que quedan sin usar y menos comisión. Todo **[contador]**, que es quien lo aplica.
+
+1. **Factura A de todo lo que compra.** Chapa, consumibles, gas, fletes, herramientas, servicios:
+   con factura A a nombre de su CUIT, el IVA de esas compras se resta del IVA de sus ventas. Una
+   compra "sin factura" para ahorrar le sale más cara: pierde el 21%.
+2. **Usar todo lo que le retienen.** En diciembre, Mercado Libre y Mercado Pago le cobraron 46.696
+   de percepciones en sus facturas, y además Mercado Pago le retiene Ingresos Brutos en cada cobro
+   (~1,5% de la venta, según el plan). Todo eso es **pago a cuenta**: se descuenta del IVA y de
+   Ingresos Brutos que tiene que pagar. Sólo sirve si las ventas están facturadas y declaradas.
+3. **Bajar las retenciones de Ingresos Brutos:**
+   - Que esté bien inscripto en Ingresos Brutos con la actividad correcta y al día: el padrón de
+     ARBA le asigna la alícuota de retención según su riesgo, y el que cumple tiene la más baja.
+   - Si le queda saldo a favor mes tras mes, el contador puede pedir en ARBA la exclusión o
+     reducción de las retenciones, y subir ese certificado en Mercado Libre (*Mi perfil →
+     Información de tu perfil → "Subí el certificado de tus exclusiones de impuestos"*).
+   - Si vende a compradores de CABA u otras provincias, ver si le corresponde Convenio
+     Multilateral: desde el 01/01/2027 CABA retiene por SIRTAC (hasta 5%, y 1,5% al que opera en
+     CABA sin estar inscripto). Hoy figura como contribuyente **Local**.
+4. **Gastos deducibles en Ganancias:** comisiones y cargos de Mercado Libre, publicidad de
+   Mercado Libre y de Meta, fletes, el local. Las facturas de Mercado Libre se bajan todos los
+   meses para el contador.
+5. **Menos comisión:** en el showroom y por WhatsApp no hay 14% de Mercado Libre ni costo de
+   cuotas. Ver "Qué conviene cerrar en el showroom".
+
+### Cuánto le cuesta no estar en regla en Mercado Libre
+
+Ejemplo con un Clásico 80 a 525.250:
+
+| | Facturado y declarado | Sin facturar |
+|---|---|---|
+| IVA de la venta (21/121) | 91.162, menos el IVA de la comisión y de sus compras | 91.162 que ARCA puede reclamar igual, con intereses y multa (en general, del 50% al 100% del impuesto omitido; más si lo toma como defraudación) |
+| Retención de Ingresos Brutos de Mercado Pago (~1,5%) | ~7.900 que se descuentan de lo que paga | ~7.900 perdidos |
+| Percepciones de las facturas de Mercado Libre | Se descuentan | Se pierden |
+| Gastos (comisión, publicidad) | Bajan Ganancias | No se pueden usar |
+
+Hoy, como Responsable Inscripto sin el Facturador, cada venta de Mercado Libre que no tenga factura
+emitida por otro lado ya está en esa columna. **[contador]** Revisar las 15 ventas del año.
+
+### Qué conviene cerrar en el showroom (siempre con factura)
+
+En el showroom o por WhatsApp la venta también lleva factura B, igual que en Mercado Libre. La
+diferencia es que no se paga la comisión de Mercado Libre ni el costo de las cuotas.
+
+- **Conviene cerrarlas ahí:** el que ya llegó por WhatsApp, Instagram, la web o el boca a boca; el
+  que vive cerca y quiere verlo; el que paga por transferencia o efectivo. Precio de lista, sin
+  comisión.
+- **Mercado Libre queda para:** el que encuentra a Fogoneros buscando ahí, el que quiere cuotas
+  con su tarjeta y la protección de compra. Ahí se paga comisión a cambio de un cliente que no
+  hubiera llegado.
+- **Prohibido:** pasar al showroom a quien preguntó o compró en Mercado Libre. Mercado Libre
+  suspende la cuenta por ofrecer otra vía de pago o contacto (ver ESTRATEGIA.md § Preguntas).
+- **[contador]** Si en el showroom hoy hay un precio de efectivo sin factura, ese precio tiene que
+  absorber el IVA. Por eso el precio con factura en el showroom no es el mismo número que el de
+  efectivo sin factura.
 
 ## Recomendación
 
@@ -157,5 +239,12 @@ capturas en la Central de vendedores.
   https://cace.org.ar/wp-content/uploads/2023/06/PreguntasFrecuentes_AspectosImpositivos_-CACE.pdf
 - RG 5614/2024 de ARCA (Transparencia Fiscal al Consumidor, IVA contenido en la Factura B):
   https://www.argentina.gob.ar/normativa/nacional/norma-407183/texto
+- Escala del monotributo desde el 01/08/2026 (tope K, cuota y precio unitario máximo):
+  https://hacecuentas.com/datos-monotributo-2026 ·
+  https://www.iprofesional.com/impuestos/460033-monotributo-cuanto-podes-facturar-por-mes-sin-salir-del-regimen-de-arca
+- SIRTAC en CABA desde 2027, Resolución 431/AGIP/2026:
+  https://boletinoficial.buenosaires.gob.ar/normativaba/norma/886469
+- Retenciones de Ingresos Brutos de ARBA en Mercado Pago:
+  https://www.iprofesional.com/impuestos/439039-retenciones-en-mercado-pago-como-funcionara-el-nuevo-regimen-de-arba-en-buenos-aires
 - Yo Facturo, empezar a vender en Mercado Libre y facturar:
   https://yo-facturo.com/blog/empezar-a-vender-en-mercado-libre-y-facturar-correctamente/
