@@ -1,184 +1,118 @@
-# Mercado Libre de Fogoneros MW: estrategia y manual de ejecución
+# Mercado Libre de Fogoneros MW: plan de campaña
 
-Escrito el 10/12/2026 para que una sesión de Claude en otra PC (la que tiene abierta la cuenta de
-Mercado Libre de Santi) arme todo sin volver a preguntar lo que ya se sabe. Si sos esa sesión:
-leé este archivo entero, después `fogoneros/CLAUDE.md`, y arrancá por **Cómo se ejecuta** al final.
+Versión del 12/12/2026. Reemplaza a las anteriores. **Las decisiones ya están tomadas** (Manuel delegó
+todo el criterio en Claude el 12/12; ni él ni Santi saben de Mercado Libre): quien ejecute no vuelve a
+preguntar lo que acá figura como decidido. Sólo se le piden a Santi los tres datos de **Lo único que
+falta de Santi**. Si sos la sesión que ejecuta: leé esto entero, después `fogoneros/CLAUDE.md`, y
+arrancá por **Ejecución**.
 
-Lo que dice "verificar en pantalla" no se pudo confirmar con una fuente oficial al escribir esto:
-se mira en el panel de Mercado Libre al hacerlo y se corrige este archivo con lo que se vio.
-
----
+"Verificar en pantalla" = no se pudo confirmar todavía; se mira en el panel al hacerlo y se corrige acá.
 
 ## Objetivo
 
-Sumar un segundo canal de ventas para la temporada (Navidad, fin de año, verano) sin romper lo que
-ya funciona por WhatsApp, y sin perder plata en comisiones ni en fletes.
+Que Mercado Libre sea el segundo canal de ventas para Navidad, fin de año y verano, vendiendo sobre
+todo **cerca de El Talar** (flete propio gratis, entrega rápida), sin perder plata en comisiones ni
+en fletes largos, y sin tocar lo que ya funciona por WhatsApp.
 
-- **Meta de la prueba (30 días, hasta ~10/01/2027):** 8 a 15 ventas por Mercado Libre con
-  publicidad, sin ningún envío que le cueste a Santi más de lo que cobra.
-- **Presupuesto de publicidad (propuesta del 11/12):** 5.000 ARS por día (~150.000 en 30 días), con
-  pico de 8.000 del 18 al 23/12 si el ACOS da. Arranca con los 100.000 que Santi pasó el 09/12 y se
-  repone antes de que se terminen. Por qué no más: Mercado Ads no se puede segmentar por zona, así
-  que parte de los clics viene de gente lejana que sólo puede retirar; la plata para la zona de El
-  Talar ya la pone Meta (50.000 por día desde el 09/12). Mercado Libre se paga por clic: si no hay
-  búsquedas, no gasta.
-- **Regla de oro:** en Mercado Libre Santi tiene que cobrar neto, después de la comisión, lo mismo o
-  más que en efectivo. La comisión la paga el precio, no su margen (que es ~20%).
+- **Meta a 30 días (hasta ~12/01/2027):** 10 a 15 ventas, más de la mitad en zona norte, ninguna con
+  un envío que le cueste a Santi más de lo que cobra, reputación verde intacta.
+- **Regla de oro:** en cada venta Santi cobra neto lo mismo o más que en efectivo.
 
-## Lo que ya sabemos del negocio (no volver a preguntar)
+## Cómo está la cuenta (visto el 12/12 en el Edge de la notebook de Manuel)
 
-| Dato | Valor | Fuente |
-|---|---|---|
-| Fábrica y showroom | Benavídez: Altos Mall, Av. Juan D. Perón 4175, local 17 (Tigre) | `fg_contexto` |
-| Horario showroom | mar a vie 16-19, sáb 11-16; dom y feriados con cita (Claudia) | Claudia, 09/12 |
-| Producto | chapa 3,2 mm, pintura hasta 650°, 3 años de garantía, doble altura de parrilla | `fg_contexto` |
-| Margen | ~20% neto, a ojo | Santi, 01/12 |
-| Ventas | 20 por mes en mes flojo, 40 en uno bueno; capacidad 500 por mes | Santi, 01/12 |
-| Envíos hoy | entrega propia hasta 50 km; resto del país por Andreani, el costo lo coordina Claudia | `fg_contexto` |
-| Envío caro de referencia | uno al sur salió ~200.000 ARS de flete | Manuel, 10/12 |
-| Zona de la pauta de Meta | círculo de 25 km con centro en El Talar (-34.4733, -58.6553), envío gratis ahí | 09/12 |
-| Quién atiende | Claudia (no es vendedora); el bot de WhatsApp contesta y le pasa los casos | |
+| Dato | Valor |
+|---|---|
+| Usuario | FOGONEROSMW |
+| Reputación | **Verde** propia: 15 ventas en 365 días, 0 reclamos, 0 canceladas. Programa de despegue activo (109 días, 45.000 en garantía; se pierde con 5 ventas afectadas) |
+| Publicidad | **Habilitada**, 0 campañas, 3.000/día cargado sin usar |
+| Comisión | **14%** Clásica + ~1,5% de retenciones: a Santi le queda **~84,5%** del precio (505.500 → recibe 427.147) |
+| Categoría | Jardín y Aire Libre → Hornos, Parrillas y Accesorios → Parrillas → A Carbón → Fogonero |
+| Publicaciones | 25: 7 activas, 11 inactivas "por incumplir políticas" (precio viejo, sin ventas, preguntas sin responder), 3 finalizadas por categoría incorrecta, 2 sin stock. **Ninguna con video.** Calidad 42-47 sobre 100 |
+| Envío | "Envío por tu cuenta" o "Acordás la entrega" en casi todas: sin Flex, sin etiqueta de envío gratis |
+| Rendimiento | Combo plancha 80 (#1844734452): 584 visitas en 7 días, 1 venta (0,2%). **Hay tráfico; falla la conversión** |
+| Competencia | En la misma búsqueda, casi todos muestran "Envío gratis" y "+100 vendidos"; precios de 300.000 a 1.500.000 |
+| Ventas sin cerrar | 2 ventas del combo 80 (14/11 y 08/12) esperan "Avisar entrega": Santi o Claudia tienen que marcarlas |
+| Flex | No se pudo ver (la página dio error). Verificar en pantalla |
 
-Precios vigentes (efectivo o transferencia, y total en 3 cuotas con link de Mercado Pago):
+Conclusión: no hay que crear nada de cero ni esperar permisos. El problema no es que no lo vean:
+lo ven y no compran. Por eso el orden es **primero arreglar las publicaciones y el envío, después
+la publicidad**. Poner plata en clics hacia una publicación que convierte 0,2% es tirarla.
 
-| Producto | Efectivo | 3 cuotas (total) |
-|---|---|---|
-| Clásico 60 | 295.000 | 355.500 |
-| Clásico 80 | 436.000 | 525.250 |
-| Clásico 100 | 565.000 | 680.500 |
-| Clásico 120 | 760.000 | 915.600 |
-| Full 60 | 397.000 | 480.000 |
-| Full 80 | 517.000 | 622.800 |
-| Full 100 | 650.000 | 783.100 |
-| Full 120 | 795.000 | 957.700 |
-| Fogón y Ranchada 80 | 390.000 | 470.000 |
-| Fogón y Ranchada 100 | 515.000 | a confirmar (Claudia) |
-| Campero 100 | 907.000 | 1.092.500 |
-| Carretón 100 | 960.000 | 1.160.000 |
-| Carretón 120 | 1.138.000 | 1.370.000 |
-| Parrilla rectangular móvil 1,50 m | 1.300.000 | 1.565.000 |
+## Lo que sabemos del negocio
 
-Antes de publicar, releer los precios de `fg_contexto` (base `ktmbtpuhqqofdkisqseq`): si cambiaron,
-manda la base, no esta tabla.
+| Dato | Valor |
+|---|---|
+| Fábrica y showroom | Benavídez: Altos Mall, Av. Juan D. Perón 4175, local 17 |
+| Horario showroom | mar a vie 16-19, sáb 11-16; dom y feriados con cita |
+| Producto | chapa 3,2 mm, pintura hasta 650°, 3 años de garantía, parrilla con doble altura |
+| Margen | ~20% neto |
+| Zona de Meta | 25 km alrededor de El Talar (-34.4733, -58.6553), envío gratis |
+| Quién atiende | Claudia (no es vendedora) |
 
----
+## Decisiones
 
-## Decisiones de la estrategia (y por qué)
+### 1. Precio: el de lista en 3 cuotas, publicación Clásica
 
-### Precio: el de 3 cuotas
+Cada combo se publica al precio "3 cuotas" de la lista de Santi. Con el 84,5% que queda, en todos
+cobra un poco más que en efectivo:
 
-**Propuesta:** en Mercado Libre cada combo se publica al precio total en 3 cuotas de la lista
-(columna de la derecha). Es ~20% más que el efectivo.
+| Combo | Efectivo | **Precio en Mercado Libre** | Le queda (84,5%) |
+|---|---|---|---|
+| Clásico 60 | 295.000 | **355.500** | 300.400 |
+| Clásico 80 | 436.000 | **525.250** | 443.800 |
+| Clásico 100 | 565.000 | **680.500** | 575.000 |
+| Clásico 120 | 760.000 | **915.600** | 773.700 |
+| Full 60 | 397.000 | **480.000** | 405.600 |
+| Full 80 | 517.000 | **622.800** | 526.300 |
+| Full 100 | 650.000 | **783.100** | 661.700 |
+| Full 120 | 795.000 | **957.700** | 809.300 |
+| Fogón y Ranchada 80 | 390.000 | **470.000** | 397.200 |
+| Campero 100 | 907.000 | **1.092.500** | 923.200 |
+| Carretón 100 | 960.000 | **1.160.000** | 980.200 |
+| Carretón 120 | 1.138.000 | **1.370.000** | 1.157.700 |
+| Parrilla móvil 1,50 m | 1.300.000 | **1.565.000** | 1.322.400 |
 
-Cuenta con el Clásico 80: se publica a 525.250. La comisión de Hogar, Muebles y Jardín en publicación
-Clásica ronda el 13-14% (verificar en pantalla: Mercado Libre la muestra al publicar). Al 14% son
-73.535, y a Santi le quedan ~451.700: un 3,6% más que los 436.000 en efectivo. O sea: **en Mercado
-Libre cobra lo mismo que en efectivo y la comisión la paga el comprador**, que igual ya está
-acostumbrado a que el precio de lista sea el de cuotas.
+- Antes de cambiar un precio, releer `fg_contexto` (base `ktmbtpuhqqofdkisqseq`): manda la base.
+- Hoy el combo 100 con plancha está a 824.000 (20% arriba de la lista): por eso no vende. Baja a lista.
+- **Clásica, sin cuotas pagadas por Santi.** El comprador igual ve "3x con Mercado Crédito". No se
+  activa la promo "más cuotas por Navidad" ni Premium: con 20% de margen no dan.
+- Nunca el precio de efectivo ni "por afuera sale menos": Mercado Libre sanciona.
+- Sin descuentos ni ofertas el primer mes. Si a los 15 días un combo tiene más de 300 visitas y 0
+  ventas, se prueba 5% de descuento **sólo en ese** (sigue dejando más que el efectivo menos 3%).
 
-- Nunca publicar al precio de efectivo: la comisión se come 14 de los ~20 puntos de margen.
-- Mercado Libre no deja anunciar un precio más bajo "por fuera" ni mandar al comprador a WhatsApp
-  para pagar menos. No se menciona el precio de efectivo en ningún lado de la publicación.
-- Esto es plata y lo decide Santi: el precio de 3 cuotas es la propuesta; si quiere otro, se recalcula
-  con la misma cuenta (neto después de comisión ≥ precio en efectivo).
+### 2. Publicaciones: se arreglan las que ya existen, no se hacen de cero
 
-### Tipo de publicación: Clásica
+Las publicaciones con visitas y ventas tienen historia que Mercado Libre premia en el orden de
+búsqueda. Se conservan y se mejoran.
 
-- **Clásica** (comisión ~13-14%): el comprador igual puede pagar en cuotas, con el interés de su
-  tarjeta. Es la que va.
-- **Premium** (comisión ~16,5-19,5%, verificar en pantalla) agrega cuotas sin interés pagadas por
-  Santi. Con 20% de margen no da. Se reconsidera sólo si en 30 días las Clásicas no venden y se sube
-  el precio en la misma proporción.
+- **Se conservan y se mejoran:** las 7 activas y las inactivas que correspondan a un combo de la
+  lista (una publicación por combo y medida).
+- **Se eliminan:** las 5 "Combo Fogonero Brasero Parrilla..." pausadas (precios de 225.000 a
+  403.000, 6 cuotas y envío gratis pagado por Santi: en esas recibía 160.000 por un fogonero), las 3
+  finalizadas por categoría incorrecta (son duplicados) y cualquier duplicado del mismo combo.
+- **El pincho de 2.000** queda pausado: no paga ni el envío.
+- **Cruce publicación ↔ combo de la lista:** se hace al ejecutar, comparando lo que trae cada combo
+  en `fg_contexto` con el título (parrilla + brasero + plancha = Clásico; con estaca = Full o
+  Ranchada; con ruedas = Campero o Carretón). Si una publicación no coincide con ningún combo de la
+  lista, se pausa y se anota acá; no se inventa un precio.
+- **Combo sin publicación:** se crea nueva con todo lo de abajo.
 
-### Envíos: cerca gratis, lejos nunca a pérdida
+Qué se le hace a cada una (esto es lo que sube la conversión):
 
-Mercado Libre **no deja elegir en qué zona se ve una publicación** ni a quién se le muestra un
-anuncio de Product Ads (no hay segmentación geográfica como en Meta). La zona se controla con
-**las formas de entrega que se ofrecen**. Ese es el centro de la estrategia.
-
-Los combos pesan mucho (chapa de 3,2 mm). Mercado Envíos común (colecta o despacho en punto) tiene
-tope de ~30 kg de peso real y 260 cm sumando los tres lados de la caja (tabla de noviembre de 2026,
-verificar en pantalla). Casi seguro los combos no entran y los accesorios chicos sí. Por eso:
-
-| Zona | Cómo llega | Quién paga |
-|---|---|---|
-| **Zona 1:** hasta 25 km de El Talar (la misma de Meta: zona norte, Tigre, Escobar, Pilar, San Isidro, San Fernando, Malvinas, José C. Paz, San Miguel) | **Mercado Envíos Flex** con el flete propio de Santi | **Gratis** para el comprador |
-| **Zona 2:** de 25 a 50 km (CABA y resto del AMBA que Santi ya cubre) | Flex, sólo si Santi acepta llevarlo; si no, retiro | Gratis o costo a definir con Santi |
-| **Resto del país** | **Retiro en el showroom** (lo único que se ofrece) | El comprador |
-| Accesorios livianos (sartenes, fundas, discos chicos) | Mercado Envíos común a todo el país | Lo que marque Mercado Libre |
-
-Datos de Flex (portal de vendedores de Mercado Libre): disponible en AMBA y Córdoba, el vendedor
-elige las zonas por código postal o por mapa en *Ventas → Envíos → Mercado Envíos Flex → Zonas*, y
-se puede configurar hasta 80 kg y 300 cm por lado para productos grandes. Pide reputación amarilla o
-verde. Verificar en pantalla que la cuenta de Santi lo tenga habilitado; si no, ver **Plan B**.
-
-**Cómo se apunta igual a El Talar (la palanca de zona):** quien busca desde zona norte ve "Llega
-mañana" o "Envío gratis" (Flex) en la lista de resultados; quien busca desde otra provincia ve sólo
-"Retiro en el local". Esa etiqueta pesa en el clic y en la compra, así que la publicidad termina
-rindiendo sobre todo en la zona aunque se muestre en todo el país. Además:
-
-- Descripción y primera línea de cada respuesta del bot: "Envío sin cargo en zona norte (Tigre,
-  Escobar, Pilar, San Isidro...)" para que el de lejos no compre por error.
-- En el seguimiento semanal se mira de qué partido viene cada venta y cada pregunta. Si más de la
-  mitad de los clics viene de lejos sin comprar, se baja el presupuesto de la campaña "resto" antes
-  que el de "más buscados".
-- Navidad: Flex sólo sirve si se entrega a tiempo. Fecha tope de compra con entrega antes del 24/12
-  la pone Santi; después de esa fecha se pasa a "disponibilidad de stock" con los días reales.
-
-Reglas de envío que no se rompen:
-
-1. **Medidas y peso reales del bulto armado para entregar** (pesarlo en una balanza). Mercado Libre
-   re-mide en la colecta y si se declaró de menos cobra la diferencia y puede sancionar.
-2. **Nunca ofrecer envío a todo el país en los combos.** Con eso se evita el flete de 200.000 al sur.
-3. Si alguien de lejos compra con retiro y después pide envío: Claudia le cotiza Andreani por la
-   mensajería de la venta y lo paga el comprador aparte (por la mensajería de Mercado Libre, nunca
-   pasando a WhatsApp). Si no quiere, que cancele **él**: una cancelación del vendedor baja la reputación.
-4. Flex obliga a entregar en el día o al siguiente según el horario de corte que se configure. Poner un
-   corte que Santi pueda cumplir (ej. 13 h, sin domingos). Una entrega tarde baja la reputación más
-   que cualquier otra cosa.
-
-**Plan B** si Flex no está habilitado o no acepta el peso: publicar los combos con **retiro en
-persona** como única forma de entrega y, en la descripción, "Envío sin cargo en zona norte: lo
-coordinamos por la mensajería después de la compra" (sin teléfono ni dirección; ver reglas). La
-entrega propia sigue siendo gratis en Zona 1, pero sin la etiqueta de "Llega mañana" que da Flex.
-
-### Qué se publica
-
-Una publicación por combo y medida, no una con variantes: cada medida aparece en su búsqueda
-("fogonero 80 cm") y la publicidad se mide por publicación.
-
-**Tanda 1 (ya, para Navidad):** los 13 combos con precio: Clásico 60/80/100/120, Full 60/80/100/120,
-Fogón y Ranchada 80, Campero 100, Carretón 100 y 120, Parrilla rectangular móvil.
-
-**Tanda 2 (cuando Claudia pase precios):** Fogón y Ranchada 100, accesorios sueltos (extensiones,
-discos, sartenes, fundas, tapa mesa, estaca libro, cuarto de parrilla). Los accesorios son el
-producto ideal para Mercado Envíos a todo el país: livianos y sin flete caro.
-
-### Cómo se arma cada publicación
-
-- **Título** (máximo 60 caracteres, sin mayúsculas sostenidas, sin "envío gratis", "oferta" ni
-  signos): producto + medida + lo que trae + material. Ejemplos:
-  - `Fogonero 80 Cm Con Parrilla Brasero Y Plancha Chapa 3,2mm`
-  - `Fogonero 100 Cm Con Estaca Asador Parrilla Y Plancha`
-  - `Fogonero Carreton 120 Cm Con Ruedas Parrilla Y Accesorios`
-  - `Parrilla Movil 1,50 M Con Ruedas Para 50 Personas Brasero`
-- **Categoría:** la que proponga Mercado Libre para "fogonero" (suele ser Hogar, Muebles y Jardín →
-  Jardín y Aire Libre → Parrillas/Fogoneros). Verificar en pantalla.
-- **Fotos:** entre 6 y 10. La primera, el fogonero solo sobre fondo claro, de frente y entero
-  (Mercado Libre penaliza la primera foto con texto, logos o collage). Después: armado con fuego,
-  detalle de la chapa, la parrilla en sus dos alturas, el brasero, una con gente para dar escala, el
-  showroom. Mínimo 1200×1200. Salen de `fg_producto_medios` (bucket `fogoneros`, carpeta `catalogo/`)
-  y de la tienda de fogonerosmw.com.ar. Ninguna foto puede tener teléfono, Instagram ni web.
-- **Video:** el clip de cada producto que ya está en `fg_producto_medios` (vertical, corto), si la
-  pantalla lo acepta; si no, el video del canal (clips de Mercado Libre).
-- **Ficha técnica:** completar todos los atributos que pida (material: acero; espesor 3,2 mm; diámetro;
-  altura; cantidad de personas; con ruedas sí/no; marca: Fogoneros MW; modelo). Las publicaciones con
-  ficha completa rankean más arriba.
-- **Garantía:** de fábrica, 3 años.
-- **Stock y disponibilidad:** se fabrican. Poner stock 5 por publicación y, si se vende sin stock
-  armado, usar "disponibilidad de stock" con los días reales de fabricación que diga Santi (verificar
-  en pantalla cuántos días deja). Que nunca se venda algo que no se puede entregar a tiempo.
-- **Descripción** (texto plano, sin links, sin teléfono, sin dirección, sin Instagram):
+1. **Primera foto:** el fogonero solo, entero, fondo claro, sin texto ni logo. De 6 a 10 fotos de
+   1200×1200 o más: con fuego, detalle de la chapa, parrilla en sus dos alturas, brasero, con gente
+   para dar escala, el showroom. Salen de `fg_producto_medios` (bucket `fogoneros`, `catalogo/`).
+   Ninguna con teléfono, Instagram ni web.
+2. **Video (clip):** el del producto que ya está en `fg_producto_medios`. Hoy ninguna tiene y
+   Mercado Libre lo marca como motivo de ventas perdidas.
+3. **Título** (60 caracteres, sin "envío gratis", "oferta" ni signos): producto + medida + lo que
+   trae + material. Ej.: `Fogonero 80 Cm Con Parrilla Brasero Y Plancha Chapa 3,2mm`. En una
+   publicación con ventas el título sólo se cambia si Mercado Libre lo permite sin perder historia.
+4. **Ficha técnica completa** (material, espesor 3,2 mm, diámetro, alto, personas, ruedas, marca
+   Fogoneros MW, modelo). Completar los "objetivos de calidad" que pide cada una hasta pasar de 80.
+5. **Garantía:** de fábrica, 3 años.
+6. **Stock:** el real. Si no hay armados, "disponibilidad de stock" con los días de fabricación.
+7. **Descripción** (texto plano, sin links, teléfono, dirección ni Instagram):
 
 ```
 FOGONERO {MEDIDA} CM · COMBO {CLÁSICO|FULL|...}
@@ -205,66 +139,132 @@ Entrega:
 ¿Dudas con la medida? Preguntanos y te decimos cuál te conviene según cuántos son.
 ```
 
-### Publicidad (Product Ads de Mercado Ads)
 
-Requisitos (documentación de Mercado Libre): reputación amarilla o mejor, cuenta con más de 15 días,
-alguna venta previa y sin facturas vencidas. Si la cuenta de Santi no los cumple, la publicidad
-espera y se arranca sólo con las publicaciones (ver **Si no se puede pautar**).
+### 3. Envíos: gratis y rápido cerca de El Talar, sólo retiro para el resto
 
-Se paga por clic, el presupuesto es diario y se cobra a la cuenta de Mercado Libre de Santi (no a la
-tarjeta de Manuel como Meta). Hay dos modos: automático (Mercado Libre elige qué publicaciones) y
-personalizado. Va **personalizado**, dos campañas:
+Mercado Libre no deja elegir en qué zona se muestra una publicación ni un anuncio. **La zona se
+controla con la forma de entrega**: el que busca desde zona norte ve "Envío gratis" y "Llega
+mañana"; el de lejos ve sólo "Retiro". Esa etiqueta es la que hoy les falta frente a la competencia.
 
-| Campaña | Publicaciones | Presupuesto diario | Objetivo |
+| Zona | Cómo llega | Quién paga |
+|---|---|---|
+| **Hasta 25 km de El Talar** (Tigre, Benavídez, Pacheco, Don Torcuato, Escobar, Garín, Pilar, San Fernando, San Isidro, Vicente López, Malvinas, José C. Paz, San Miguel) | **Mercado Envíos Flex** con el flete de Santi | **Gratis** |
+| **Resto del país** | **Retiro en el showroom** | — |
+
+- **Sin Zona 2:** CABA y el resto del AMBA quedan con retiro. Se evalúa sumarlos a los 30 días con
+  números, no antes: Flex castiga cada entrega tarde y el Programa de despegue se pierde con 5
+  ventas afectadas.
+- **Nunca envío a todo el país en los combos** (un flete al sur salió ~200.000).
+- Flex se configura por partido o código postal, hasta 80 kg y 300 cm por lado. Horario de corte
+  13 h, sin domingos ni feriados (se ajusta con lo que diga Santi del plazo).
+- **Peso y medidas reales** del bulto: declarar de menos se cobra y se sanciona.
+- Si alguien de lejos compra con retiro y pide envío: se le cotiza Andreani por la mensajería de la
+  venta y lo paga aparte. Si no quiere, que cancele **él** (cancelar nosotros baja la reputación).
+- **Plan B si Flex no está o no acepta el peso:** "Envío por tu cuenta" con costo 0 para los
+  partidos de la zona (verificar en pantalla si deja cargar zonas) o, si no deja, retiro + la línea
+  "Envío sin cargo en zona norte, lo coordinamos por la mensajería de la compra" arriba de todo en
+  la descripción. Se pierde la etiqueta, no la promesa.
+- **Navidad:** la fecha tope de compra con entrega antes del 24/12 sale del plazo que diga Santi.
+  Pasada esa fecha, las publicaciones pasan a disponibilidad con los días reales.
+
+### 4. Publicidad: 5.000 por día, recién con las publicaciones arregladas
+
+- **No se prende hasta que** las 4 publicaciones principales tengan fotos nuevas, video, precio de
+  lista y la entrega de zona norte configurada.
+- Product Ads, modo personalizado. Se paga por clic y **se cobra en la cuenta de Mercado Libre de
+  Santi** (se descuenta de sus ventas o de su Mercado Pago), no en la tarjeta de Manuel.
+
+| Campaña | Publicaciones | Por día | ACOS objetivo |
 |---|---|---|---|
-| **Fogoneros · más buscados** | Clásico 80, Clásico 100, Full 80, Full 100 (ajustar con el que Santi diga que más vende) | 3.500 ARS | Rentabilidad / ROAS alto |
-| **Fogoneros · resto** | Clásico 60 y 120, Full 60 y 120, Ranchada 80, Campero, Carretones, Parrilla móvil | 1.500 ARS | Crecimiento |
+| **Fogoneros · principales** | Clásico 80, Clásico 100, Full 80, Full 100 | 3.500 | 10% (ROAS 10) |
+| **Fogoneros · resto** | las demás medidas, Ranchada, Campero, Carretones, Parrilla móvil | 1.500 | 15% (ROAS 7) |
 
-Total 5.000 ARS por día ≈ 150.000 en 30 días (el monto final lo aprueba Santi).
+- **Total 5.000 por día (~150.000 al mes).** Del 18 al 23/12 sube a 8.000 sólo si la primera semana
+  hubo ventas con ACOS menor al 15%. Tope del mes: 170.000; pasarlo requiere avisarle a Santi.
+- Por qué no más: los clics llegan de todo el país y sólo la zona norte tiene envío. Meta ya pone
+  50.000 por día en esa zona.
+- Empate: a Santi le queda ~18% del precio publicado antes de publicidad. Con ACOS 10% gana; arriba
+  de 18% pierde.
 
-Cuánto se puede gastar por venta: con el precio de 3 cuotas, a Santi le queda ~20% del precio de
-efectivo + ~3% extra ≈ **19% del precio publicado** antes de publicidad. Eso es el ACOS de empate.
-El objetivo es la mitad:
+Reglas (las aplica Claude cada lunes):
 
-- **ACOS objetivo 10%** (en la campaña de más buscados) y 15% en la de resto.
-- Si el panel ya no tiene ACOS sino **ROAS objetivo** (en algunos países cambió en marzo de 2026;
-  verificar en pantalla): ROAS 10 y ROAS 7, que es lo mismo dicho al revés.
+1. 7 días sin tocar nada.
+2. Publicación con más de 60 clics y 0 ventas: sale de la campaña y se revisa foto, precio y título.
+3. ACOS menor al 8% y presupuesto agotado todos los días: +30% a esa campaña, dentro del tope.
+4. ACOS mayor al 18% dos semanas seguidas: sale de la publicidad (sigue publicada).
+5. Se mira de dónde son los compradores. Si la mayoría de los clics no compra y las ventas son
+   todas de zona norte, se baja la campaña "resto" antes que la principal.
 
-Reglas de manejo (las aplica Claude cada semana; ver **Seguimiento**):
+### 5. Preguntas y atención: Claudia, con respuestas armadas
 
-1. Los primeros 7 días no se toca nada: Mercado Ads aprende.
-2. A los 7 días, una publicación con más de 60 clics y ninguna venta sale de la campaña y se revisa
-   (precio, primera foto, título).
-3. Una publicación con ACOS menor al 8% y presupuesto agotado todos los días: se sube 30% el
-   presupuesto de su campaña, sin pasar el total del mes que aprobó Santi.
-4. ACOS mayor al 19% dos semanas seguidas: se pausa esa publicación en la publicidad (sigue publicada).
-5. Del 20 al 24/12 es el pico: si las campañas venden, se sube 50% esos días y se vuelve después.
+Una pregunta sin responder pierde la venta y además inactiva la publicación (ya pasó en dos).
 
-### Si no se puede pautar
+- **Claudia entra como Colaboradora** (*Configuración → Colaboradores*, verificar en pantalla), con
+  un mail sin cuenta de Mercado Libre, y permisos de preguntas, ventas, mensajes y envíos. Sin
+  publicaciones, facturación ni publicidad. Atiende desde la app en su celular.
+- Meta: responder en menos de 1 hora de 9 a 21.
+- **Prohibido en respuestas y mensajes:** teléfono, WhatsApp, mail, Instagram, links, dirección,
+  "escribinos por afuera", precio de efectivo. Mercado Libre suspende por eso.
+- Respuestas armadas para Claudia (copiar y adaptar):
+  - Envío en la zona: "¡Hola! Sí, a {partido} llega sin cargo con nuestro flete. ¡Saludos!"
+  - Envío lejos: "¡Hola! Por Mercado Libre lo entregamos en zona norte del GBA o se retira en
+    nuestro showroom de Benavídez. Si comprás con retiro, por los mensajes de la compra te cotizamos
+    el envío. ¡Saludos!"
+  - Medida: 60 cm hasta 6 personas, 80 hasta 10, 100 hasta 15, 120 hasta 25.
+  - Otro precio: "El precio es el publicado y podés pagarlo en cuotas con Mercado Pago."
+  - Material: "Chapa de 3,2 mm, pintura para alta temperatura y 3 años de garantía de fábrica."
+- Cada venta: Claudia coordina la entrega por los mensajes de la venta y toca "Avisar entrega"
+  cuando se entregó.
 
-Publicar igual las 13 publicaciones, con Flex en zona norte: las primeras ventas sin publicidad dan
-la reputación y la antigüedad que pide Product Ads. Los 100.000 quedan guardados hasta que se pueda
-pautar; la campaña de Meta no se toca por esto.
+### 6. Lo que no se hace ahora
 
----
+- Accesorios sueltos (tanda 2, cuando haya precios y peso; son ideales para envío a todo el país).
+- Premium, cuotas sin interés, promociones, Mercado Shops, Full.
+- El bot que responde solo (ver **Upsell**).
 
-## Atención: Claudia y el bot
+## Lo único que falta de Santi (tres datos, no decisiones)
 
-### Acceso para Claudia: Colaboradores
+1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120) y de los de ruedas.
+2. **En cuántos días entrega** desde la compra, cuántos tiene armados hoy y hasta qué día llega antes de Navidad.
+3. **Cómo factura** (monotributo o responsable inscripto): Mercado Libre pide factura de cada venta.
 
-Mercado Libre tiene **Colaboradores**: cada persona entra con su propio usuario a la cuenta de Santi,
-con los permisos que él elige, sin compartir la contraseña.
+Y de Claudia: un mail sin cuenta de Mercado Libre. Mientras no llegan, se avanza con todo lo que no
+depende de eso (limpieza, precios, fotos, video, ficha, descripción).
 
-- Se hace desde la cuenta de Santi: *Mi perfil → Configuración → Colaboradores* (verificar el camino
-  en pantalla). Se elige el rol y los permisos.
-- Claudia necesita **un mail que no tenga cuenta de Mercado Libre**. Si el suyo ya tiene cuenta,
-  crearle uno nuevo (ej. un Gmail tipo `claudia.fogonerosmw@gmail.com`) y anotarlo en envkit
-  `fogoneros-mw` como `ML_CLAUDIA_MAIL` (la contraseña la elige ella, no se guarda).
-- Permisos para Claudia: preguntas, ventas, mensajes y envíos. **Sin** permiso para publicaciones,
-  facturación, publicidad ni datos de la cuenta.
-- Ella atiende desde la app de Mercado Libre en su celular con su usuario.
+## Ejecución
 
-### El bot contesta las preguntas de Mercado Libre
+Se hace desde la notebook de Manuel, en Edge, donde está la sesión de FOGONEROSMW con Claude in
+Chrome. Claude nunca escribe contraseñas ni códigos. Cada cambio se anota en **Bitácora**.
+
+1. **Limpieza** (no depende de Santi): eliminar las publicaciones de la decisión 2, cruzar cada una
+   con su combo, anotar la tabla publicación ↔ combo acá.
+2. **Precios** de lista en todas las que quedan.
+3. **Calidad:** fotos, video, ficha, descripción y garantía, empezando por Clásico 80, Clásico 100,
+   Full 80 y Full 100. Reactivar las inactivas ya corregidas. Responder las preguntas pendientes.
+4. **Envíos** (con los datos de Santi): Flex en la zona o Plan B, retiro en showroom, peso y medidas.
+   Mirar cada publicación desde el celular: tiene que decir envío gratis en zona norte.
+5. **Claudia** como colaboradora, con las respuestas armadas. Marcar "Avisar entrega" en las 2
+   ventas pendientes si ya se entregaron.
+6. **Publicidad:** crear las dos campañas. Anotar los IDs.
+7. **Lunes:** seguimiento.
+
+## Seguimiento
+
+- **Cada lunes:** visitas, preguntas, ventas, clics, gasto, ACOS y conversión por publicación; de
+  qué partido es cada venta; se aplican las reglas. A Manuel le llega una línea: ventas, gasto, ACOS.
+- **Señal de que va bien:** la conversión del combo 80 pasa de 0,2% a más de 0,5% en dos semanas.
+- **A los 30 días (~12/01/2027):** ventas, ganancia neta después de comisión, flete y publicidad, y
+  cuántas fueron de zona norte. Se decide seguir, agrandar (CABA, accesorios) o cortar.
+
+## Upsell: el bot que responde solo las preguntas (no construir todavía)
+
+Manuel se lo va a ofrecer a Santi como un adicional. **No se construye ni se menciona hasta que
+Manuel avise que lo vendió.** El argumento sale del seguimiento: cuántas preguntas llegaron, cuánto
+tardó la respuesta y cuántas quedaron sin contestar fuera de horario. Anotar esos tres números cada
+lunes para tenerlos cuando lo ofrezca.
+
+Diseño ya pensado, para cuando se haga:
+
 
 Se puede: la API oficial de Mercado Libre avisa cada pregunta nueva por webhook (tópico `questions`)
 y se contesta con `POST /answers`. Se construye en esta app (`fogoneros/`), con el mismo
@@ -315,87 +315,14 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 5. **Evaluación** antes de prender el modo automático: `scripts/eval-ml.mts` con 30 preguntas reales
    o típicas, que verifica cero datos de contacto y respuestas correctas de medida, envío y precio.
 
-### Claude manejando la cuenta
 
-Dos caminos, se usan los dos:
+## Bitácora
 
-1. **Navegador (para publicar y armar la publicidad la primera vez):** en la PC donde está la sesión
-   de Santi, Claude maneja el navegador. Lo más simple es el navegador integrado de la app de Claude
-   (Santi o Manuel entran una vez a mercadolibre.com.ar ahí) o Claude in Chrome, si la sesión está en
-   Chrome. Edge no lo maneja Claude in Chrome: si la sesión está en Edge, iniciar sesión también en
-   Chrome o en el navegador integrado. Claude nunca escribe la contraseña ni los códigos: el login lo
-   hace la persona.
-2. **API (para todo lo que se repite):** con la app y el OAuth del punto anterior, Claude puede crear
-   y editar publicaciones (`POST /items`, `PUT /items/{id}`), subir fotos, cambiar precio y stock,
-   leer ventas y preguntas, y manejar Product Ads (`.../advertising/.../product_ads/campaigns`: crear,
-   cambiar presupuesto y objetivo, leer métricas). Si la API de publicidad devuelve 404 "No permissions
-   found", la cuenta todavía no tiene Product Ads: se hace desde el navegador.
-
----
-
-## Cómo se ejecuta (checklist para la sesión en la otra PC)
-
-Cada paso que hace una persona va de a uno, diciendo qué tocar y qué debería ver.
-
-**Antes de publicar: las preguntas para Santi** (11/12, las manda Manuel por WhatsApp; las
-respuestas se anotan acá con fecha):
-
-1. (Respondida mirando la cuenta el 12/12: verde, 15 ventas, publicidad habilitada.) Nueva: ya
-   tenés 25 publicaciones viejas; ¿las rehacemos de cero con fotos y video, o arreglamos esas?
-2. ¿Publicamos al precio de 3 cuotas? Así, después de la comisión, te queda lo mismo que en efectivo.
-3. ¿Hasta dónde llevás gratis con tu flete? ¿25 km de El Talar como en Meta, o también CABA?
-4. Desde que alguien compra, ¿en cuántos días se lo entregás? ¿Qué días no entregás y hasta qué día
-   podés entregar antes de Navidad?
-5. Fuera de esa zona, ¿sólo retiro en el showroom, o envío a todo el país cobrándolo aparte?
-6. ¿Cuánto pesa y cuánto mide embalado el de 80 y el de 100? ¿Cuál es el que más vendés?
-7. ¿Facturás? ¿Monotributo o responsable inscripto? (Mercado Libre pide factura de cada venta)
-8. ¿Te parece bien 5.000 por día de publicidad, con 8.000 del 18 al 23/12?
-
-Y a Claudia: un mail sin cuenta de Mercado Libre para entrar como colaboradora.
-
-**Día 1 (navegador, con Manuel al lado):**
-
-1. Entrar a la cuenta de Santi y leer: reputación (color), antigüedad, ventas, si tiene facturas
-   vencidas, si Flex aparece en *Ventas → Envíos*, si Mercado Ads está disponible. Anotar acá abajo en
-   **Estado de la cuenta**.
-2. Configurar Flex: zonas = los partidos dentro de 25 km de El Talar (y Zona 2 si Santi dice que sí),
-   horario de corte, días sin entrega (domingos y feriados), peso y medidas máximas que acepta.
-3. Configurar retiro en persona en el showroom con el horario real.
-4. Publicar los 13 combos de la tanda 1 con todo lo de **Cómo se arma cada publicación**. Revisar
-   cada una publicada en el celular: primera foto, precio, que diga envío gratis en zona norte.
-5. Invitar a Claudia como colaboradora.
-6. Si Mercado Ads está disponible: crear las dos campañas con presupuesto, objetivo y publicaciones
-   de la tabla.
-7. Crear la app de developers y hacer el OAuth (para el bot y para que Claude siga por API).
-
-**Después (sesión de código, en un worktree):** el bot de preguntas, con su evaluación, y el
-seguimiento semanal automático.
-
-## Seguimiento
-
-- **Cada lunes** Claude lee por API: visitas, preguntas, ventas, clics, gasto, ACOS por publicación,
-  y aplica las reglas de manejo. Le manda a Manuel una línea con ventas, gasto y ACOS.
-- **A los 30 días (~10/01/2027):** se decide con números si sigue, se agranda o se corta. Ventas
-  totales, ganancia neta después de comisión, envío y publicidad, y cuántas vinieron de zona norte.
-- Lo que se aprende se escribe en este archivo (sección de abajo), con fecha.
-
-## Estado de la cuenta
-
-*(Lo completa la sesión que entre a la cuenta de Santi.)*
-
-| Dato | Valor | Fecha |
-|---|---|---|
-| Usuario | FOGONEROSMW (Santi ya vendía por acá) | 12/12 |
-| Reputación | **Verde** por cuenta propia, 0 reclamos, 0 canceladas; Programa de despegue activo (109 días, 45.000 en garantía) | 12/12 |
-| Ventas históricas | 15 en 365 días, 0 con Mercado Envíos | 12/12 |
-| Flex habilitado | no se pudo ver (la página no cargó) | 12/12 |
-| Mercado Ads habilitado | **Sí**: 0 campañas, presupuesto cargado 3.000/día sin usar | 12/12 |
-| Comisión real Clásica de la categoría | **14%** (ej. 505.500 → paga 70.770) | 12/12 |
-| Publicaciones existentes | 25: 7 activas, 11 inactivas "por incumplir políticas" (precio viejo, sin ventas, preguntas sin responder, 3 finalizadas por categoría incorrecta), 2 sin stock. Ninguna con video | 12/12 |
-| Precios publicados hoy | Combo plancha 80: 505.500 · 100: 824.000 · 120: 930.450 · ruedas 100: 1.168.750 · ruedas 120: 1.548.250. No coinciden con la lista: el 100 está ~20% arriba del de 3 cuotas | 12/12 |
-| Envío | "Envío por tu cuenta" en casi todas (sin Mercado Envíos ni Flex) | 12/12 |
-| Rendimiento | Combo plancha 80 #1844734452: 584 visitas en 7 días, 1 venta (0,2%). Tráfico hay; falta convertir | 12/12 |
-| Campañas creadas (IDs) | | |
+| Fecha | Qué se hizo |
+|---|---|
+| 10/12 | Primera estrategia (PR 58) |
+| 11/12 | Preguntas para Santi y presupuesto de 5.000 (PR 59) |
+| 12/12 | Se leyó la cuenta real. Manuel delegó las decisiones. Plan consolidado. Nada cambiado en la cuenta todavía |
 
 ## Fuentes
 
