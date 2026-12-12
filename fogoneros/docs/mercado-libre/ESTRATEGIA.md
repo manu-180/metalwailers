@@ -222,6 +222,32 @@ Una pregunta sin responder pierde la venta y además inactiva la publicación (y
 - Premium, cuotas sin interés, promociones, Mercado Shops, Full.
 - El bot que responde solo (ver **Upsell**).
 
+## Publicación ↔ combo (cruzado el 12/12)
+
+| Publicación | Combo de la lista | Estado | Precio antes | Precio ahora | Visitas / ventas totales |
+|---|---|---|---|---|---|
+| #1844734452 Parrilla + Plancha + Brasero 80 | Clásico 80 | Activa | 505.500 | **525.250** | 10.871 / 9 |
+| #1844824918 Parrilla + Plancha + Brasero 100 | Clásico 100 | Activa | 824.000 | **680.500** | 8.441 / 7 |
+| #1859727432 + Plancha + Brasero + Estaca 80 | Full 80 | Activa | 586.500 | **622.800** | 901 / 4 |
+| #1437578311 Ruedas 100 (ficha: "Carretón 100cm") | Carretón 100 | Activa | 1.168.750 | **1.160.000** | — / 2 |
+| #1437565429 Ruedas 120 + sartén | Carretón 120 | Activa | 1.548.250 | **1.370.000** | 5.996 / 0 |
+| #1844812046 Parrilla + Plancha + Brasero 120 | Clásico 120 | Inactiva | 930.450 | **915.600** | 1.415 / 1 |
+| #1859521736 + Plancha + Brasero + Estaca 120 | Full 120 | Inactiva (pregunta sin responder) | 1.015.000 | **957.700** | 966 / 0 |
+| #1859484478 Estaca Cruz + brasero + plancha 60 | Full 60 | Inactiva | 404.250 | **480.000** | 140 / 0 |
+| #1844760240 Parrilla + Plancha + Brasero 60 | Clásico 60 | Inactiva | 331.215 | **355.500** | 494 / 0 |
+| #1859612762 Estaca Cruz + brasero + plancha 100 | Full 100 | Inactiva, sin stock | 851.000 | pendiente (783.100) | |
+| #1437655369 Con Ruedas (sin medida en el título) | ¿Campero 100? mirar la ficha | Inactiva (pregunta sin responder) | 1.114.000 | pendiente (1.092.500 si es Campero) | |
+| #1844735026 / #1844683460 / #1844430410 / #1844773996 Parrilla + Estaca Cruz + Brasero 80/60/100/120 (sin plancha) | **No está en la lista** | 2 activas, 2 inactivas | 600.000 / 465.000 / 666.150 / 829.250 | sin tocar | preguntarle a Santi si lo sigue vendiendo y a cuánto |
+| Sin publicación | Fogón y Ranchada 80, Campero 100 (si la de arriba no lo es), Parrilla móvil | — | — | crear | |
+
+Las 5 "Combo Fogonero Brasero Parrilla..." pausadas, las 3 finalizadas por categoría y el pincho
+**no se eliminaron**: quedan pausadas o finalizadas, que es lo mismo para el comprador y se puede
+deshacer. Borrar es irreversible y no suma nada.
+
+Otros hallazgos al entrar a cada una: **garantía cargada "1 mes"** (hay que pasarla a 3 años), sólo
+3 o 4 fotos por publicación, disponibilidad "1 día", y Mercado Libre pide en todas: video, quitar
+el tiempo de disponibilidad, una promoción y cuotas (estas dos últimas no se hacen, decisión 1).
+
 ## Lo único que falta de Santi (tres datos, no decisiones)
 
 1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120) y de los de ruedas.
@@ -322,7 +348,8 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 |---|---|
 | 10/12 | Primera estrategia (PR 58) |
 | 11/12 | Preguntas para Santi y presupuesto de 5.000 (PR 59) |
-| 12/12 | Se leyó la cuenta real. Manuel delegó las decisiones. Plan consolidado. Nada cambiado en la cuenta todavía |
+| 12/12 | Se leyó la cuenta real. Manuel delegó las decisiones. Plan consolidado |
+| 12/12 | **Precios de lista en 9 publicaciones** (5 activas y 4 inactivas, tabla Publicación ↔ combo). Las inactivas no se reactivaron: esperan el plazo de entrega de Santi. Falta: garantía 3 años, fotos, video, descripción, ficha, envíos y publicidad |
 
 ## Fuentes
 
