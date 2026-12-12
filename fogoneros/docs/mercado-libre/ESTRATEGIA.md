@@ -428,8 +428,8 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 12/12 | Se leyó la cuenta real. Manuel delegó las decisiones. Plan consolidado |
 | 12/12 | **Precios de lista en 9 publicaciones** (5 activas y 4 inactivas, tabla Publicación ↔ combo). Las inactivas no se reactivaron: esperan el plazo de entrega de Santi. Falta: garantía 3 años, fotos, video, descripción, ficha, envíos y publicidad |
 | 12/12 | Clásico 80 completo (envío a cargo del comprador, descripción nueva, garantía 3 años). Encontradas 9 preguntas sin responder. La extensión se desconectó; ver **Estado de la ejecución** |
-| 12/12 | Resumen para Santi publicado (artefacto de arriba) con dos imágenes de lo que falta. Video del Carretón 120 ya publicado; 4 en revisión y 4 en espera. Manuel: la publicidad no espera los videos. En la web, el precio de 3 cuotas de cada combo es igual al de Mercado Libre |
 | 12/12 | Las otras 8 con envío a cargo del comprador, descripción nueva y garantía 3 años (verificado releyendo cada una). Además se sacó el envío gratis a todo el país de las 4 "Parrilla + Estaca Cruz" fuera de lista, el Full 100 y la "Con Ruedas" (seguían con envío gratis sin límite). 5 preguntas respondidas. Fotos del catálogo en 8 y video en las 9 (recortados sin la vidriera con el Instagram). La calidad del Clásico 100 pasó de 47 a 58 con el video |
+| 12/12 | Resumen para Santi publicado (artefacto de arriba) con dos imágenes de lo que falta. Video del Carretón 120 ya publicado; 4 en revisión y 4 en espera. Manuel: la publicidad no espera los videos. En la web, el precio de 3 cuotas de cada combo es igual al de Mercado Libre |
 
 ## Fuentes
 
