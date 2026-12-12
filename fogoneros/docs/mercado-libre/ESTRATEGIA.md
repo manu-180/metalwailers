@@ -327,15 +327,46 @@ el tiempo de disponibilidad, una promoción y cuotas (la promoción no se hace; 
 
 | Publicación | Precio de lista | Envío sin "gratis a todo el país" | Descripción nueva | Garantía 3 años | Fotos/video |
 |---|---|---|---|---|---|
-| #1844734452 Clásico 80 | ✅ | ✅ | ✅ | ✅ | 5 fotos · video en revisión |
+| #1844734452 Clásico 80 | ✅ | ✅ | ✅ | ✅ | 4 fotos (sacada la del asado colgado de la cruz: el Clásico no trae estaca) · video en revisión |
 | #1844824918 Clásico 100 | ✅ | ✅ | ✅ | ✅ | 4 fotos · video en revisión |
-| #1859727432 Full 80 | ✅ | ✅ | ✅ | ✅ | 7 fotos · video en revisión |
-| #1437578311 Carretón 100 | ✅ | ✅ | ✅ | ✅ | 6 fotos · video en revisión |
-| #1437565429 Carretón 120 | ✅ | ✅ | ✅ | ✅ | 9 fotos · video **publicado** (12/12 13:30) |
+| #1859727432 Full 80 | ✅ | ✅ | ✅ | ✅ | 4 fotos, todas con la estaca libro (sacadas 7 de la cruz) · título sin cambio: ML rechaza "Libro" · video en revisión |
+| #1437578311 Carretón 100 | ✅ | ✅ | ✅ | ✅ | 4 fotos con la libro, portada del showroom · video en revisión |
+| #1437565429 Carretón 120 | ✅ | ✅ | ✅ | ✅ | 4 fotos con la libro (sacadas 6 de la cruz, flyer de accesorios incluido) · video **publicado** (12/12 13:30) |
 | #1844812046 Clásico 120 (inactiva) | ✅ | ✅ | ✅ | ✅ | sin fotos nuevas (el catálogo sólo tiene el flyer) · video en espera |
-| #1859521736 Full 120 (inactiva) | ✅ | ✅ | ✅ | ✅ | 3 fotos · video en espera |
-| #1859484478 Full 60 (inactiva) | ✅ | ✅ | ✅ | ✅ | 2 fotos · video en espera |
+| #1859521736 Full 120 (inactiva) | ✅ | ✅ | ✅ | ✅ | 2 fotos (fondo blanco + estaca libro) · título "... Estaca Libro" · video en espera |
+| #1859484478 Full 60 (inactiva) | ✅ | ✅ | ✅ | ✅ | 3 fotos (fondo blanco, estaca libro, jardín) · título "... + Estaca Libro" · video en espera |
 | #1844760240 Clásico 60 (inactiva) | ✅ | ✅ | ✅ | ✅ | 2 fotos · video en espera |
+| #1859612762 Full 100 (inactiva) | ✅ | ✅ | ✅ (reescrita: decía "estaca cruz, giro 360") | ✅ (tenía 5 días) | 4 fotos con la libro · título sin "Cruz" (ML rechaza "Libro") |
+| #1437655369 Con Ruedas = Campero 100 (inactiva) | | | estaca cruz → libro | **3 meses, sin tocar** | 3 fotos del showroom con la libro |
+
+### Fotos: la estaca es la **libro**, no la cruz (Santi, 12/12)
+
+`fg_contexto` dice que los Full, Campero y Carretón traen la estaca asador "libro" (0,75 m y 15 kg en
+60/80; 1 m y 25 kg en 100/120) y que la cruz no viene en ningún combo. Las dos se distinguen a simple vista:
+
+- **Libro:** parrilla rectangular que se pliega con la carne adentro, con manija. En el catálogo:
+  `acc-estaca-libro*`, foto-20/img-20/21, foto-42/43/45/47, el showroom de carretón y campero
+  (foto-57/60/64, img-58/61/65/66/69, foto-72, img-75, foto-*-showroom).
+- **Cruz:** mástil con brazos y ganchos. En el catálogo: foto-11, 15, 22, 54, 59, 68, 71, asado-full-80,
+  los flyers "Super Promo" (img-19/48/53) y **los `flyer-full-*`, `flyer-campero-100` y
+  `flyer-carreton-*` que genera `flyers/generar.mjs`** (los manda el bot de WhatsApp). Nada de eso va a
+  Mercado Libre.
+
+Quedaron 2 a 4 fotos por publicación, todas con la libro o sin estaca. Las 4 "Parrilla + Estaca Cruz"
+sin plancha (fuera de lista) siguen con la cruz: esperan que Santi diga si las vende.
+
+**Fotos que hay que pedirle a Claudia** (en el showroom, fondo claro, sin la vidriera ni el Instagram
+atrás, 1200 px o más):
+
+| Combo | Fotos hoy | Qué falta |
+|---|---|---|
+| Full 60 | 3 | el 60 armado con la estaca libro puesta, de frente y de costado |
+| Full 80 | 4 | ídem con el 80 |
+| Full 100 | 4 | ídem con el 100 (la libro de 1 m) |
+| Full 120 | 2 | ídem con el 120, y el 120 solo de costado |
+| Campero 100 y Carretón 100/120 | 3 a 4 | una toma entera con la libro sin la vidriera (los recortes le cortan la manija), y de costado |
+| Clásico 120 | 0 nuevas | el 120 solo, fondo claro, de frente y de costado |
+| Todos los Full, Campero y Carretón | | la libro abierta y cerrada con carne, la parrilla en sus dos alturas, el brasero, con fuego, con gente para que se vea el tamaño |
 
 ### Decisión nueva del 12/12: sacar el "envío gratis" a todo el país
 
@@ -361,7 +392,8 @@ En `vendedores.mercadolibre.com.ar/publicaciones/MLA<id>/modificar` (redirige so
 - Verificar leyendo el resumen de cada sección ("Ofrecés garantía de fábrica por 3 años").
 - **Garantía por JS:** el input es `input[aria-label="fábrica-warranty-input"]`; la unidad es el botón al lado (opción "Años"). *Confirmar* se habilita recién un rato después: si el primer clic no lo encuentra, un segundo clic suelto sí.
 - **Varias a la vez:** guardar el script en `localStorage` del dominio `vendedores.mercadolibre.com.ar` y correrlo con `new AsyncFunction(localStorage.getItem(...))()` en cada página: no hay que volver a pegarlo. Las secciones son acordeón: abrir una cierra la otra.
-- **Fotos:** sección *Fotos* → el `input[type=file][accept*=image]` (con la herramienta de subir archivo) → *Confirmar*.
+- **Fotos:** sección *Fotos* → el `input[type=file][accept*=image]` (con la herramienta de subir archivo) → *Confirmar*. Las nuevas entran al final; la portada se cambia arrastrando la miniatura al primer lugar. Borrar con `button[aria-label="Eliminar foto N"]` **de a una**, de la última a la primera, mirando la pantalla: en bucle saltea clics o borra de más (si pasa, *Cancelar* sin confirmar vuelve a las originales).
+- **Título:** hay que tipearlo (triple clic en el campo y escribir); el setter de React no queda. En publicaciones del catálogo de ML (Full 80, Full 100) "Libro" se rechaza: "propone un libro".
 - **Video:** `vendedores.mercadolibre.com.ar/video/creator/upload?item_syi=MLA<id>&item_id=MLA<id>&origin=syi` → subir al `input[type=file]` de la página. 10 a 60 s, vertical, **mínimo 480×854** (si no, "2 archivos no se subieron" y no avisa nada más). Las activas quedan "En revisión"; las pausadas "En espera" hasta reactivarlas.
 - **Los videos del catálogo terminan con la vidriera del showroom, que tiene el Instagram @FOGONEROSMW:** Mercado Libre lo toma como dato de contacto. Se suben recortados antes de esa toma (`ffmpeg -t <segundos>`); las fotos con la vidriera se recortan arriba. Los flyers tienen precios y texto: no van.
 - La extensión de Edge se cae a veces: si `list_connected_browsers` da vacío, Manuel tiene que
@@ -389,8 +421,8 @@ Quedan 4 que esperan datos de Santi (⏳):
 2. ~~Respuestas ✅~~ (hecho 12/12). Con los datos de Santi, las 4 ⏳.
 3. ~~Fotos y video~~ (hecho 12/12 con lo que hay en el catálogo). **Faltan fotos**: el catálogo tiene 1 a 3
    fotos limpias por combo y el plan pide 6 a 10 de 1200 px, con la primera sola y fondo claro. El
-   Clásico 120 no tiene ninguna. Pedirle a Santi una tanda en el showroom (cada medida entera de frente,
-   de costado, la parrilla en sus dos alturas, el brasero, con fuego), sin la vidriera de fondo.
+   Clásico 120 no tiene ninguna. El 12/12 se sacaron todas las de la estaca cruz: la lista exacta para
+   Claudia está en **Fotos: la estaca es la libro**.
 4. Mirar el lunes si los 9 videos pasaron la revisión; si alguno fue rechazado, ver el motivo.
 5. Con datos de Santi: Flex 25 km de El Talar, disponibilidad real, reactivar inactivas.
 6. Publicidad (decisión 4): no espera la aprobación de los videos. Por qué 5.000 y no 10.000 por día, comparado con Meta: está explicado en el resumen para Santi (https://claude.ai/artifact/9H2s1MrGWw2s9LoCcqqYYU, pestaña Lo que sigue).
@@ -501,6 +533,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 12/12 | Clásico 80 completo (envío a cargo del comprador, descripción nueva, garantía 3 años). Encontradas 9 preguntas sin responder. La extensión se desconectó; ver **Estado de la ejecución** |
 | 12/12 | Las otras 8 con envío a cargo del comprador, descripción nueva y garantía 3 años (verificado releyendo cada una). Además se sacó el envío gratis a todo el país de las 4 "Parrilla + Estaca Cruz" fuera de lista, el Full 100 y la "Con Ruedas" (seguían con envío gratis sin límite). 5 preguntas respondidas. Fotos del catálogo en 8 y video en las 9 (recortados sin la vidriera con el Instagram). La calidad del Clásico 100 pasó de 47 a 58 con el video |
 | 12/12 | Santi: el 15,5% no alcanza. Leídas las 11 ventas y las facturas de noviembre y diciembre: 14% + 1,5% a 3% de IIBB (17% peor caso); la factura mensual junta Mercado Pago (cuotas de la web, Point) con Mercado Libre; ya corría una campaña automática de ~109.000 por mes. Propuesta de 3 y 6 cuotas sin interés en la decisión 1 y versión para Santi abajo. **No se cambió ningún precio** |
+| 12/12 | Estaca libro, no cruz (pedido de Santi): fuera las fotos de la cruz en Full 80, Carretón 100 y 120 y Clásico 80; fotos con la libro en Full 60/100/120 y Campero; descripciones del Full 100 y el Campero reescritas; título con "Estaca Libro" en Full 60 y 120. Verificado releyendo cada una. Lista de fotos para Claudia |
 | 12/12 | Resumen para Santi publicado (artefacto de arriba) con dos imágenes de lo que falta. Video del Carretón 120 ya publicado; 4 en revisión y 4 en espera. Manuel: la publicidad no espera los videos. En la web, el precio de 3 cuotas de cada combo es igual al de Mercado Libre |
 
 ## Para Santi (versión corta, la manda Manuel)
