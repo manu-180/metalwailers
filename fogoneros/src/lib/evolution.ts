@@ -110,6 +110,15 @@ export async function enviarMedia(numero: string, media: MediaSaliente, delayMs 
   return waIdDe(cuerpo);
 }
 
+// WhatsApp sólo revoca lo propio y hasta unos dos días después de mandarlo.
+export async function borrarParaTodos(remoteJid: string, waId: string): Promise<void> {
+  await evoFetch(`/chat/deleteMessageForEveryone/${instancia()}`, {
+    method: 'DELETE',
+    body: { id: waId, remoteJid, fromMe: true },
+    timeoutMs: TIMEOUT_ENVIO_MS,
+  });
+}
+
 export async function bajarMedia(crudo: unknown, timeoutMs = TIMEOUT_MEDIA_MS): Promise<{ base64: string; mimetype: string | null } | null> {
   const cuerpo = (await evoFetch(`/chat/getBase64FromMediaMessage/${instancia()}`, {
     method: 'POST',

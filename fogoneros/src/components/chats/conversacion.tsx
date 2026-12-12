@@ -16,11 +16,13 @@ import {
   cambiarBotDelChat,
   cambiarEtiquetas,
   desmarcarVenta,
+  eliminarMensaje,
   enviarArchivo,
   enviarAudio,
   enviarMensaje,
   marcarAtendido,
   marcarLeido,
+  recuperarMensaje,
   marcarVenta,
   mensajesDelChat,
   prepararSubidas,
@@ -62,6 +64,18 @@ import { BandaVenta, BotonVenta, DialogoVenta, TarjetaPerdido } from "./venta";
 import { BandaRetomar, BotonRetomar, DialogoRetomar, diaLegible } from "./retomar";
 
 const sinSuscripcion = () => () => {};
+// WhatsApp deja eliminar para todos hasta unos dos días después de mandar.
+const VENTANA_BORRADO_MS = 2 * 24 * 60 * 60 * 1000;
+
+function borrable(m: MensajeLocal) {
+  return (
+    !m.local &&
+    m.autor !== "cliente" &&
+    m.estado === "ok" &&
+    !m.borrado_at &&
+    Date.now() - new Date(m.creado).getTime() < VENTANA_BORRADO_MS
+  );
+}
 
 function unir(base: MensajeLocal[], nuevos: MensajeVista[]) {
   const mapa = new Map(base.map((m) => [m.id, m]));
@@ -102,6 +116,8 @@ export function Conversacion({
   const [texto, setTexto] = useState("");
   const [ventaAbierta, setVentaAbierta] = useState(false);
   const [retomarAbierto, setRetomarAbierto] = useState(false);
+  const [elegido, setElegido] = useState<string | null>(null);
+  const borrando = useRef(new Map<string, Promise<unknown>>());
   const [cargandoViejos, iniciarViejos] = useTransition();
   const [, iniciar] = useTransition();
   const renovados = useRef(new Set<string>());
@@ -272,6 +288,33 @@ export function Conversacion({
     });
   }
 
+  function marcarBorrado(mensajeId: string, borrado_at: string | null) {
+    setLista((l) => l.map((x) => (x.id === mensajeId ? { ...x, borrado_at } : x)));
+  }
+
+  function eliminar(m: MensajeLocal) {
+    setElegido(null);
+    marcarBorrado(m.id, new Date().toISOString());
+    const pedido = eliminarMensaje(m.id).then((r) => {
+      if (r.ok) return true;
+      marcarBorrado(m.id, null);
+      avisar("error", r.error);
+      return false;
+    });
+    borrando.current.set(m.id, pedido);
+    avisar("ok", "Mensaje eliminado.", {
+      texto: "Deshacer",
+      alHacer: async () => {
+        marcarBorrado(m.id, null);
+        if (!(await pedido)) return;
+        const r = await recuperarMensaje(m.id);
+        if (r.ok) return;
+        marcarBorrado(m.id, new Date().toISOString());
+        avisar("error", r.error);
+      },
+    });
+  }
+
   function agendar(dia: string | null, nota: string | null) {
     setRetomarAbierto(false);
     const previo = { retomar_el: chat.retomar_el, retomar_nota: chat.retomar_nota };
@@ -296,6 +339,7 @@ export function Conversacion({
       media_mime: null,
       media_nombre: null,
       estado: "enviando",
+      borrado_at: null,
       creado: new Date().toISOString(),
       local: true,
     };
@@ -339,6 +383,7 @@ export function Conversacion({
       media_mime: audio.mime,
       media_nombre: null,
       estado: "enviando",
+      borrado_at: null,
       creado: new Date().toISOString(),
       local: true,
     };
@@ -414,6 +459,7 @@ export function Conversacion({
       media_mime: p.archivo.type || null,
       media_nombre: p.archivo.name,
       estado: "enviando",
+      borrado_at: null,
       creado: new Date(ahora + i).toISOString(),
       local: true,
       progreso: 0,
@@ -666,6 +712,9 @@ export function Conversacion({
                         url={m.media_path ? urls[m.media_path] : undefined}
                         onRenovar={() => renovar(m)}
                         onReintentar={() => reintentar(m)}
+                        elegido={elegido === m.id}
+                        onElegir={() => setElegido((e) => (e === m.id ? null : m.id))}
+                        onEliminar={borrable(m) ? () => eliminar(m) : undefined}
                       />
                     </li>
                   );

@@ -2,7 +2,7 @@
 
 import { useState, type MouseEvent } from 'react';
 import { horaCorta } from '@/components/formato';
-import { IconoDocumento, IconoLapiz } from '@/components/ui/iconos';
+import { IconoDocumento, IconoLapiz, IconoPapelera } from '@/components/ui/iconos';
 import type { MensajeVista } from '@/lib/queries';
 import { useEnsenar } from './ensenar';
 import { ReproductorAudio } from './reproductor-audio';
@@ -14,23 +14,40 @@ type Props = {
   url?: string;
   onRenovar: () => boolean;
   onReintentar: () => void;
+  elegido?: boolean;
+  onElegir?: () => void;
+  onEliminar?: () => void;
 };
 
 const COLOR = { cliente: 'bg-cliente', bot: 'bg-bot', humano: 'bg-humano' };
 const ETIQUETA = { bot: 'Bot', humano: 'Claudia' };
 
-export function Burbuja({ mensaje: m, url, onRenovar, onReintentar }: Props) {
+export function Burbuja({ mensaje: m, url, onRenovar, onReintentar, elegido = false, onElegir, onEliminar }: Props) {
   const { abrir, notasDe } = useEnsenar();
   const propio = m.autor !== 'cliente';
   const respuesta = (m.texto ?? m.transcripcion ?? '').trim();
   const ensenable = m.autor === 'bot' && Boolean(respuesta);
   const cuantas = ensenable ? notasDe(m.id).length : 0;
   const fallo = m.estado === 'error' || m.fallo;
+  const borrable = Boolean(onEliminar);
+  const tocable = borrable || ensenable;
 
   function alTocar(e: MouseEvent<HTMLDivElement>) {
-    if (!ensenable || window.getSelection()?.toString()) return;
+    if (!tocable || window.getSelection()?.toString()) return;
     if ((e.target as HTMLElement).closest('audio,video,a,button,[role=slider]')) return;
-    abrir({ mensajeId: m.id, texto: respuesta });
+    if (borrable) onElegir?.();
+    else abrir({ mensajeId: m.id, texto: respuesta });
+  }
+
+  if (m.borrado_at) {
+    return (
+      <div className={`flex flex-col ${propio ? 'items-end' : 'items-start'}`}>
+        <p className="burbuja-borrada flex max-w-[min(34rem,88%)] items-center gap-1.5 rounded-2xl rounded-br-md border border-linea px-3.5 py-2.5 text-tinta-2 italic">
+          <IconoPapelera tam={16} className="shrink-0" />
+          Eliminaste este mensaje
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -39,9 +56,9 @@ export function Burbuja({ mensaje: m, url, onRenovar, onReintentar }: Props) {
         onClick={alTocar}
         className={`max-w-[min(34rem,88%)] rounded-2xl border px-3.5 py-2.5 transition-colors duration-150 ${COLOR[m.autor]} ${
           propio ? 'rounded-br-md' : 'rounded-bl-md'
-        } ${ensenable ? 'cursor-pointer border-transparent hover:border-control' : 'border-transparent'} ${
-          fallo ? 'border-peligro!' : ''
-        }`}
+        } ${tocable ? 'cursor-pointer border-transparent hover:border-control' : 'border-transparent'} ${
+          elegido ? 'border-control!' : ''
+        } ${fallo ? 'border-peligro!' : ''}`}
       >
         {m.autor !== 'cliente' && (
           <p className={`mb-0.5 text-base font-semibold ${m.autor === 'bot' ? 'text-brasa-texto' : 'text-acero'}`}>
@@ -65,7 +82,29 @@ export function Burbuja({ mensaje: m, url, onRenovar, onReintentar }: Props) {
         </p>
       )}
 
-      {ensenable && (
+      {elegido && onEliminar ? (
+        <div className="acciones-mensaje mt-1 flex flex-wrap justify-end gap-1.5">
+          {ensenable && (
+            <button
+              type="button"
+              onClick={() => abrir({ mensajeId: m.id, texto: respuesta })}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-linea bg-placa px-3.5 text-base font-semibold text-tinta transition-[transform,border-color] duration-150 hover:border-control active:scale-[.97]"
+            >
+              <IconoLapiz tam={16} />
+              {cuantas > 0 ? (cuantas === 1 ? '1 nota' : `${cuantas} notas`) : 'Enseñar'}
+            </button>
+          )}
+          <button
+            type="button"
+            autoFocus
+            onClick={onEliminar}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-peligro/50 bg-placa px-3.5 text-base font-semibold text-peligro transition-[transform,border-color] duration-150 hover:border-peligro active:scale-[.97]"
+          >
+            <IconoPapelera tam={16} />
+            Eliminar para todos
+          </button>
+        </div>
+      ) : ensenable && (
         <button
           type="button"
           onClick={() => abrir({ mensajeId: m.id, texto: respuesta })}

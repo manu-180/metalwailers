@@ -296,7 +296,24 @@ dialog.hoja {
   animation: bandeja-sube 180ms var(--ease-salida) both;
 }
 
+.acciones-mensaje {
+  animation: bandeja-sube 200ms var(--ease-salida) both;
+}
+
+.burbuja-borrada {
+  animation: borrada 280ms var(--ease-salida) both;
+}
+
+@keyframes borrada {
+  from {
+    opacity: 0.01;
+    transform: scale(0.97);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .acciones-mensaje,
+  .burbuja-borrada,
   .bandeja-entrada,
   .deslizar-flecha,
   .soltar-aca {

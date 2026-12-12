@@ -8,8 +8,10 @@ import { avisarCorreccion, avisarVenta } from '@/lib/bot/ventas';
 import { enviarArchivoComoHumano, enviarAudioComoHumano, enviarComoHumano, MAX_AUDIO_BYTES, prepararSubidasComoHumano } from '@/lib/enviar';
 import { MAX_ADJUNTO_BYTES, MAX_ADJUNTOS } from '@/lib/adjuntos';
 import { detalleError } from '@/lib/evolution';
+import { ESPERA_DESHACER_MS, VENTANA_BORRADO_MS, revocarBorrados } from '@/lib/borrar';
 import { buscarChatsPorTexto, firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
 import { exigirEquipo } from '@/lib/sesion';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import { ETIQUETAS, etiquetaPrincipal, type Etiqueta } from '@/lib/tipos';
 import type { Resultado } from '../acciones';
 
@@ -343,4 +345,43 @@ export async function agendarRetomar(chatId: string, fecha: string | null, nota:
     retomar_el: datos.data.fecha,
     retomar_nota: datos.data.fecha ? datos.data.nota || null : null,
   });
+}
+
+export async function eliminarMensaje(mensajeId: string): Promise<Resultado> {
+  const id = Id.safeParse(mensajeId);
+  if (!id.success) return { ok: false, error: 'No encontramos ese mensaje.' };
+  const sesion = await exigirEquipo();
+  if (!sesion.ok) return sesion;
+  const { data, error } = await supabaseAdmin()
+    .from('fg_mensajes')
+    .update({ borrado_at: new Date().toISOString() })
+    .eq('id', id.data)
+    .neq('autor', 'cliente')
+    .eq('estado', 'ok')
+    .not('wa_id', 'is', null)
+    .is('borrado_at', null)
+    .gt('creado', new Date(Date.now() - VENTANA_BORRADO_MS).toISOString())
+    .select('id');
+  if (error) return { ok: false, error: 'No pudimos eliminar el mensaje. Probá de nuevo.' };
+  if (!data?.length) return { ok: false, error: 'Este mensaje ya no se puede eliminar.' };
+  after(async () => {
+    await new Promise((listo) => setTimeout(listo, ESPERA_DESHACER_MS));
+    await revocarBorrados(id.data).catch((falla) => console.error('[borrar] falló la revocación', { mensajeId: id.data, ...detalleError(falla) }));
+  });
+  return { ok: true };
+}
+
+export async function recuperarMensaje(mensajeId: string): Promise<Resultado> {
+  const id = Id.safeParse(mensajeId);
+  if (!id.success) return { ok: false, error: 'No encontramos ese mensaje.' };
+  const sesion = await exigirEquipo();
+  if (!sesion.ok) return sesion;
+  const { data, error } = await supabaseAdmin()
+    .from('fg_mensajes')
+    .update({ borrado_at: null })
+    .eq('id', id.data)
+    .is('borrado_wa_at', null)
+    .select('id');
+  if (error || !data?.length) return { ok: false, error: 'Ya se eliminó en WhatsApp, no se puede deshacer.' };
+  return { ok: true };
 }
