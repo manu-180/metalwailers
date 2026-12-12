@@ -340,8 +340,8 @@ Cada paso que hace una persona va de a uno, diciendo qué tocar y qué debería 
 **Antes de publicar: las preguntas para Santi** (11/12, las manda Manuel por WhatsApp; las
 respuestas se anotan acá con fecha):
 
-1. ¿Ya tenés cuenta de Mercado Libre con ventas? ¿De qué color está tu reputación? (si es nueva, la
-   publicidad tarda unas semanas en habilitarse)
+1. (Respondida mirando la cuenta el 12/12: verde, 15 ventas, publicidad habilitada.) Nueva: ya
+   tenés 25 publicaciones viejas; ¿las rehacemos de cero con fotos y video, o arreglamos esas?
 2. ¿Publicamos al precio de 3 cuotas? Así, después de la comisión, te queda lo mismo que en efectivo.
 3. ¿Hasta dónde llevás gratis con tu flete? ¿25 km de El Talar como en Meta, o también CABA?
 4. Desde que alguien compra, ¿en cuántos días se lo entregás? ¿Qué días no entregás y hasta qué día
@@ -385,12 +385,16 @@ seguimiento semanal automático.
 
 | Dato | Valor | Fecha |
 |---|---|---|
-| Reputación | | |
-| Ventas históricas | | |
-| Flex habilitado | | |
-| Mercado Ads habilitado | | |
-| Comisión real Clásica de la categoría | | |
-| Publicaciones creadas (IDs) | | |
+| Usuario | FOGONEROSMW (Santi ya vendía por acá) | 12/12 |
+| Reputación | **Verde** por cuenta propia, 0 reclamos, 0 canceladas; Programa de despegue activo (109 días, 45.000 en garantía) | 12/12 |
+| Ventas históricas | 15 en 365 días, 0 con Mercado Envíos | 12/12 |
+| Flex habilitado | no se pudo ver (la página no cargó) | 12/12 |
+| Mercado Ads habilitado | **Sí**: 0 campañas, presupuesto cargado 3.000/día sin usar | 12/12 |
+| Comisión real Clásica de la categoría | **14%** (ej. 505.500 → paga 70.770) | 12/12 |
+| Publicaciones existentes | 25: 7 activas, 11 inactivas "por incumplir políticas" (precio viejo, sin ventas, preguntas sin responder, 3 finalizadas por categoría incorrecta), 2 sin stock. Ninguna con video | 12/12 |
+| Precios publicados hoy | Combo plancha 80: 505.500 · 100: 824.000 · 120: 930.450 · ruedas 100: 1.168.750 · ruedas 120: 1.548.250. No coinciden con la lista: el 100 está ~20% arriba del de 3 cuotas | 12/12 |
+| Envío | "Envío por tu cuenta" en casi todas (sin Mercado Envíos ni Flex) | 12/12 |
+| Rendimiento | Combo plancha 80 #1844734452: 584 visitas en 7 días, 1 venta (0,2%). Tráfico hay; falta convertir | 12/12 |
 | Campañas creadas (IDs) | | |
 
 ## Fuentes
