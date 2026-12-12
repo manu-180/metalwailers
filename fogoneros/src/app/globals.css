@@ -33,6 +33,20 @@
 
   --animate-pulso: pulso 1.6s ease-in-out infinite;
   --animate-entra: entra 220ms var(--ease-salida) both;
+  --animate-crecer: crecer 420ms var(--ease-salida) both;
+  --animate-llenar: llenar 560ms var(--ease-salida) both;
+}
+
+@keyframes crecer {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes llenar {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 @keyframes pulso {

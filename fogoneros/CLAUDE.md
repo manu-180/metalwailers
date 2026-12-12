@@ -44,6 +44,7 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 - Interés (`bot/interes.ts`): el cron relee las charlas quietas hace 20 min y anota `interesado` o `negociando`. Nunca baja: una señal ya mandada no se retira.
 - Señales (`senales.ts`, `senales-etapa.ts`): cada chat sale una vez por etapa (`fg_senales`) hacia `APEX_SENALES_URL` con `APEX_SENALES_CLAVE`. El teléfono viaja sólo como SHA-256; nunca sumar nombre ni texto de la charla. La de compra espera 2 min por si la deshacen. Sin la clave se anotan y no salen.
 - Eliminar para todos (`lib/borrar.ts`, pedido de Manuel 12/12): tocar un mensaje propio (bot o Claudia, con menos de 2 días) muestra "Eliminar para todos". Marca `borrado_at`, el panel muestra "Eliminaste este mensaje" con Deshacer y a los 10 s se le pide al gateway `DELETE /chat/deleteMessageForEveryone` (el cron levanta lo que quedó); si WhatsApp no lo revoca, `borrado_at` vuelve a null y el mensaje reaparece. El bot no ve en su historial lo borrado. Los mensajes del cliente no se pueden borrar: WhatsApp no lo permite.
+- Campaña (`/campana`, `lib/pauta/`): el cron trae de Meta (`META_ADS_TOKEN`, sólo lectura desde acá) el gasto por día y anuncio a `fg_pauta_dia`, cada 30 min. La cuenta publicitaria es sólo de Fogoneros. Lo que puso Santi va en `fg_pauta_aportes` (lo anota Manuel en la pantalla) y lo que la tarjeta cobra de más en `fg_pauta_estado.recargo_pct` (null = no se muestra).
 - Autor de commits: `157671390+manu-180@users.noreply.github.com`.
 
 ## Comandos
