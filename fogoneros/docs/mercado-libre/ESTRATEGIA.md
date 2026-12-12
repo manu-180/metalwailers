@@ -170,7 +170,8 @@ mañana"; el de lejos ve sólo "Retiro". Esa etiqueta es la que hoy les falta fr
 ### 4. Publicidad: 5.000 por día, recién con las publicaciones arregladas
 
 - **No se prende hasta que** las 4 publicaciones principales tengan fotos nuevas, video, precio de
-  lista y la entrega de zona norte configurada.
+  lista y la entrega de zona norte configurada. **No espera a que Mercado Libre apruebe los videos**
+  (Manuel, 12/12: quieren lanzar): la publicación sin video aprobado sale igual y lo suma cuando se aprueba.
 - Product Ads, modo personalizado. Se paga por clic y **se cobra en la cuenta de Mercado Libre de
   Santi** (se descuenta de sus ventas o de su Mercado Pago), no en la tarjeta de Manuel.
 
@@ -260,7 +261,7 @@ el tiempo de disponibilidad, una promoción y cuotas (estas dos últimas no se h
 | #1844824918 Clásico 100 | ✅ | ✅ | ✅ | ✅ | 4 fotos · video en revisión |
 | #1859727432 Full 80 | ✅ | ✅ | ✅ | ✅ | 7 fotos · video en revisión |
 | #1437578311 Carretón 100 | ✅ | ✅ | ✅ | ✅ | 6 fotos · video en revisión |
-| #1437565429 Carretón 120 | ✅ | ✅ | ✅ | ✅ | 9 fotos · video en revisión |
+| #1437565429 Carretón 120 | ✅ | ✅ | ✅ | ✅ | 9 fotos · video **publicado** (12/12 13:30) |
 | #1844812046 Clásico 120 (inactiva) | ✅ | ✅ | ✅ | ✅ | sin fotos nuevas (el catálogo sólo tiene el flyer) · video en espera |
 | #1859521736 Full 120 (inactiva) | ✅ | ✅ | ✅ | ✅ | 3 fotos · video en espera |
 | #1859484478 Full 60 (inactiva) | ✅ | ✅ | ✅ | ✅ | 2 fotos · video en espera |
@@ -322,7 +323,7 @@ Quedan 4 que esperan datos de Santi (⏳):
    de costado, la parrilla en sus dos alturas, el brasero, con fuego), sin la vidriera de fondo.
 4. Mirar el lunes si los 9 videos pasaron la revisión; si alguno fue rechazado, ver el motivo.
 5. Con datos de Santi: Flex 25 km de El Talar, disponibilidad real, reactivar inactivas.
-6. Publicidad (decisión 4), recién cuando 1-3 estén hechos y los videos aprobados.
+6. Publicidad (decisión 4): no espera la aprobación de los videos. Por qué 5.000 y no 10.000 por día, comparado con Meta: está explicado en el resumen para Santi (https://claude.ai/artifact/9H2s1MrGWw2s9LoCcqqYYU, pestaña Lo que sigue).
 
 ## Lo único que falta de Santi (tres datos, no decisiones)
 
@@ -428,6 +429,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 12/12 | **Precios de lista en 9 publicaciones** (5 activas y 4 inactivas, tabla Publicación ↔ combo). Las inactivas no se reactivaron: esperan el plazo de entrega de Santi. Falta: garantía 3 años, fotos, video, descripción, ficha, envíos y publicidad |
 | 12/12 | Clásico 80 completo (envío a cargo del comprador, descripción nueva, garantía 3 años). Encontradas 9 preguntas sin responder. La extensión se desconectó; ver **Estado de la ejecución** |
 | 12/12 | Las otras 8 con envío a cargo del comprador, descripción nueva y garantía 3 años (verificado releyendo cada una). Además se sacó el envío gratis a todo el país de las 4 "Parrilla + Estaca Cruz" fuera de lista, el Full 100 y la "Con Ruedas" (seguían con envío gratis sin límite). 5 preguntas respondidas. Fotos del catálogo en 8 y video en las 9 (recortados sin la vidriera con el Instagram). La calidad del Clásico 100 pasó de 47 a 58 con el video |
+| 12/12 | Resumen para Santi publicado (artefacto de arriba) con dos imágenes de lo que falta. Video del Carretón 120 ya publicado; 4 en revisión y 4 en espera. Manuel: la publicidad no espera los videos. En la web, el precio de 3 cuotas de cada combo es igual al de Mercado Libre |
 
 ## Fuentes
 
