@@ -329,7 +329,8 @@ Quedan 4 que esperan datos de Santi (⏳):
 
 1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120) y de los de ruedas.
 2. **En cuántos días entrega** desde la compra, cuántos tiene armados hoy y hasta qué día llega antes de Navidad.
-3. **Cómo factura** (monotributo o responsable inscripto): Mercado Libre pide factura de cada venta.
+3. ~~Cómo factura~~: es **Responsable Inscripto** (visto en la cuenta el 12/12). Falta que su contador
+   configure el Facturador de Mercado Libre: guía en `FACTURACION.md`.
 
 Y de Claudia: un mail sin cuenta de Mercado Libre. Mientras no llegan, se avanza con todo lo que no
 depende de eso (limpieza, precios, fotos, video, ficha, descripción).
