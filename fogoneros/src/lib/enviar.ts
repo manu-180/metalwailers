@@ -2,6 +2,8 @@ import 'server-only';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { tipoParaBucket } from '@/lib/media';
+import { formatoDeAudio, MAX_AUDIO_BYTES } from '@/lib/audio-formato';
+export { MAX_AUDIO_BYTES };
 import { MAX_ADJUNTO_BYTES, extensionDe, mimeBase, nombreLimpio, rutaDelChat, tipoDeAdjunto } from '@/lib/adjuntos';
 import { BUCKET } from '@/lib/tipos';
 import type { Autor, Chat, TipoMensaje } from '@/lib/tipos';
@@ -148,8 +150,6 @@ export async function enviarComoHumano(chatId: string, texto: string): Promise<{
   return resultado.ok ? { ok: true } : resultado;
 }
 
-const EXTENSION_AUDIO: Record<string, string> = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'audio/x-m4a': 'm4a', 'audio/3gpp': '3gp', 'audio/amr': 'amr', 'audio/wav': 'wav' };
-export const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 
 // Un audio grabado en el panel: se guarda en el bucket para que el chat lo muestre igual que
 // los demás, y Evolution lo convierte a nota de voz al mandarlo.
@@ -158,11 +158,14 @@ export async function enviarAudioComoHumano(
   audio: Buffer,
   mimeCrudo: string,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string; id?: string }> {
-  const mime = mimeCrudo.split(';')[0].trim().toLowerCase();
-  const extension = EXTENSION_AUDIO[mime];
-  if (!extension) return { ok: false, error: 'Ese formato de audio no se puede enviar' };
   if (audio.length === 0) return { ok: false, error: 'El audio está vacío' };
+  const formato = formatoDeAudio(audio, mimeCrudo);
+  if (!formato) {
+    console.error('[enviar] formato de audio desconocido', { chatId, mime: mimeCrudo.slice(0, 60), bytes: audio.length });
+    return { ok: false, error: 'Ese formato de audio no se puede enviar' };
+  }
   if (audio.length > MAX_AUDIO_BYTES) return { ok: false, error: 'El audio es demasiado largo' };
+  const { mime, extension } = formato;
 
   const db = supabaseAdmin();
   const { data: chat, error } = await db.from('fg_chats').select('id, jid, telefono').eq('id', chatId).maybeSingle();

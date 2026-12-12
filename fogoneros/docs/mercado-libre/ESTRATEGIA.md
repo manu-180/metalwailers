@@ -24,8 +24,8 @@ en fletes largos, y sin tocar lo que ya funciona por WhatsApp.
 |---|---|
 | Usuario | FOGONEROSMW |
 | Reputación | **Verde** propia: 15 ventas en 365 días, 0 reclamos, 0 canceladas. Programa de despegue activo (109 días, 45.000 en garantía; se pierde con 5 ventas afectadas) |
-| Publicidad | **Habilitada**, 0 campañas, 3.000/día cargado sin usar |
-| Comisión | **14%** Clásica + ~1,5% de retenciones: a Santi le queda **~84,5%** del precio (505.500 → recibe 427.147) |
+| Publicidad | **Ya gasta**: 1 campaña automática ("Campaña Mercado Libre", 2 anuncios) a 3.000/día + IVA = **~3.630/día, ~109.000/mes** cobrados en la factura. Últimos 30 días al 12/12: 667 clics, 1 venta atribuida (505.500), ACOS 17,6% sin IVA |
+| Cargos por venta | **14%** Clásica + **1,5%** retención IIBB SIRTAC en todas + **1,5%** más ("IIBB por falta de alta" en la provincia del comprador) en 4 de 11 ventas. A Santi le queda **83% a 84,5%**; se calcula con 83%. Detalle en **Cargos reales** |
 | Categoría | Jardín y Aire Libre → Hornos, Parrillas y Accesorios → Parrillas → A Carbón → Fogonero |
 | Publicaciones | 25: 7 activas, 11 inactivas "por incumplir políticas" (precio viejo, sin ventas, preguntas sin responder), 3 finalizadas por categoría incorrecta, 2 sin stock. **Ninguna con video.** Calidad 42-47 sobre 100 |
 | Envío | "Envío por tu cuenta" o "Acordás la entrega" en casi todas: sin Flex, sin etiqueta de envío gratis |
@@ -51,34 +51,100 @@ la publicidad**. Poner plata en clics hacia una publicación que convierte 0,2% 
 
 ## Decisiones
 
-### 1. Precio: el de lista en 3 cuotas, publicación Clásica
+### 1. Precio: Clásica al precio de 3 cuotas de la web, y publicaciones en 3 y 6 cuotas sin interés
 
-Cada combo se publica al precio "3 cuotas" de la lista de Santi. Con el 84,5% que queda, en todos
-cobra un poco más que en efectivo:
+Recalculado el 12/12 con los cargos reales de la cuenta (ver **Cargos reales**). Regla de oro: en
+cada venta Santi cobra neto lo mismo que en efectivo. Se calcula con el peor caso, **17%** (comprador
+de otra provincia); si el comprador es de Buenos Aires son 15,5% y le queda un poco más.
 
-| Combo | Efectivo | **Precio en Mercado Libre** | Le queda (84,5%) |
-|---|---|---|---|
-| Clásico 60 | 295.000 | **355.500** | 300.400 |
-| Clásico 80 | 436.000 | **525.250** | 443.800 |
-| Clásico 100 | 565.000 | **680.500** | 575.000 |
-| Clásico 120 | 760.000 | **915.600** | 773.700 |
-| Full 60 | 397.000 | **480.000** | 405.600 |
-| Full 80 | 517.000 | **622.800** | 526.300 |
-| Full 100 | 650.000 | **783.100** | 661.700 |
-| Full 120 | 795.000 | **957.700** | 809.300 |
-| Fogón y Ranchada 80 | 390.000 | **470.000** | 397.200 |
-| Campero 100 | 907.000 | **1.092.500** | 923.200 |
-| Carretón 100 | 960.000 | **1.160.000** | 980.200 |
-| Carretón 120 | 1.138.000 | **1.370.000** | 1.157.700 |
-| Parrilla móvil 1,50 m | 1.300.000 | **1.565.000** | 1.322.400 |
+| Publicación | Cargos | Precio = efectivo ÷ |
+|---|---|---|
+| Clásica (cuotas con interés que paga el comprador) | 14% + 3% IIBB = 17% | 0,83 |
+| **3 cuotas sin interés** | 17% + **8,5%** = 25,5% | 0,745 |
+| **6 cuotas sin interés** | 17% + **12,9%** = 29,9% | 0,701 |
+
+Costo de las cuotas: página oficial "Costos de venta" de Mercado Libre, leída el 12/12 desde la
+cuenta (3 cuotas al mismo precio 8,50%, 6 cuotas 12,90%, 9 cuotas 17,30%, 12 cuotas 20,80%).
+
+| Combo | Efectivo | Clásica hoy (= 3 cuotas de la web) | Le quedaba con el 84,5% supuesto | **Le queda de verdad (83%)** | **3 cuotas sin interés (propuesta)** | **6 cuotas sin interés (propuesta)** |
+|---|---|---|---|---|---|---|
+| Clásico 60 | 295.000 | 355.500 | 300.400 | 295.100 | **396.000** | **421.000** |
+| Clásico 80 | 436.000 | 525.250 | 443.800 | 436.000 | **585.500** | **622.000** |
+| Clásico 100 | 565.000 | 680.500 | 575.000 | 564.800 | **758.500** | **806.000** |
+| Clásico 120 | 760.000 | 915.600 | 773.700 | 759.900 | **1.020.500** | **1.084.500** |
+| Full 60 | 397.000 | 480.000 | 405.600 | 398.400 | **533.000** | **566.500** |
+| Full 80 | 517.000 | 622.800 | 526.300 | 516.900 | **694.000** | **738.000** |
+| Full 100 | 650.000 | 783.100 | 661.700 | 650.000 | **872.500** | **927.500** |
+| Full 120 | 795.000 | 957.700 | 809.300 | 794.900 | **1.067.500** | **1.134.500** |
+| Fogón y Ranchada 80 | 390.000 | 470.000 | 397.200 | 390.100 | **523.500** | **556.500** |
+| Campero 100 | 907.000 | 1.092.500 | 923.200 | 906.800 | **1.217.500** | **1.294.000** |
+| Carretón 100 | 960.000 | 1.160.000 | 980.200 | 962.800 | **1.289.000** | **1.369.500** |
+| Carretón 120 | 1.138.000 | 1.370.000 | 1.157.700 | 1.137.100 | **1.528.000** | **1.623.500** |
+| Parrilla móvil 1,50 m | 1.300.000 | 1.565.000 | 1.322.400 | 1.299.000 | **1.745.000** | **1.854.500** |
+
+En las de 3 y 6 cuotas, a Santi le queda el efectivo (redondeado para arriba a 500).
+
+**Propuesta (la aprueba Manuel; no se cambió ningún precio):**
+
+- **Clásica: sin cambios.** El precio de 3 cuotas de la web ya cubre el 17%: en el peor caso le
+  queda justo el efectivo (±1.000). Lo que no cubría era el 84,5% que se había supuesto.
+- **Sumar 3 y 6 cuotas sin interés** como publicaciones aparte del mismo combo, con los precios de
+  la tabla, empezando por los 4 principales (Clásico 80 y 100, Full 80 y 100) y a los 30 días por el
+  resto si venden. Verificar en pantalla al crearlas que Mercado Libre deje tener la Clásica y la de
+  cuotas del mismo producto (si no deja, se pasa la Clásica a 6 cuotas con el precio de 6).
+- La de 3 cuotas queda 11% arriba de la Clásica y la de 6, 18%: es el costo de la financiación, no
+  ganancia extra. El comprador elige.
+- **La publicidad no está en el precio.** Sale del 20% de margen de Santi: ver decisión 4.
+
+**El cálculo de ChatGPT** (costo 300.000 + flete 40.000 + ganancia 200.000 = 540.000 → 628.000 /
+697.000 / 739.000) usó 14%, 22,5% y 26,9%. Le faltan las retenciones de IIBB (1,5% a 3%) en los
+tres: con el peor caso da **650.600 / 724.800 / 770.300**. Tampoco cuenta la publicidad, que se
+paga aparte, ni el flete en ventas con retiro (ahí sobran 40.000).
 
 - Antes de cambiar un precio, releer `fg_contexto` (base `ktmbtpuhqqofdkisqseq`): manda la base.
-- Hoy el combo 100 con plancha está a 824.000 (20% arriba de la lista): por eso no vende. Baja a lista.
-- **Clásica, sin cuotas pagadas por Santi.** El comprador igual ve "3x con Mercado Crédito". No se
-  activa la promo "más cuotas por Navidad" ni Premium: con 20% de margen no dan.
 - Nunca el precio de efectivo ni "por afuera sale menos": Mercado Libre sanciona.
 - Sin descuentos ni ofertas el primer mes. Si a los 15 días un combo tiene más de 300 visitas y 0
-  ventas, se prueba 5% de descuento **sólo en ese** (sigue dejando más que el efectivo menos 3%).
+  ventas, se prueba 5% de descuento **sólo en ese** (deja el efectivo menos ~4%).
+- Premium y la promo "más cuotas por Navidad" siguen afuera.
+
+### Cargos reales (leídos en la cuenta el 12/12)
+
+**Por venta** (detalle de las 11 ventas cobradas de junio a diciembre):
+
+| Cargo | Cuánto | Verificado |
+|---|---|---|
+| Cargo por vender, Clásica | 14% del precio | ✅ en las 11 |
+| Retención IIBB régimen SIRTAC | 1,5% del precio | ✅ en las 11 |
+| Retención IIBB "por falta de alta" en la provincia del comprador | 1,5% más | ✅ en 4 de 11 (Neuquén 3, Chaco 1) |
+| Costo fijo por unidad | 0 (sólo productos de menos de 33.000) | ✅ |
+| Envío | 0 (todas con "acordás la entrega") | ✅ |
+| Retención de IVA o de Ganancias | ninguna | ✅ no aparece en ninguna venta |
+
+Ejemplo: Clásico 80 del 6/11 a 505.500 → 14% 70.770, IIBB Neuquén 7.582,50, SIRTAC 7.582,50 →
+recibió 419.565 (83%). Si Santi está inscripto en IIBB, el SIRTAC es un pago a cuenta que descuenta
+en su declaración; la de "falta de alta" no, salvo que se inscriba en Convenio Multilateral. Para
+el precio se toma como costo.
+
+**El cargo mensual que ve Santi** es la factura de Mercado Libre, que **junta Mercado Libre y Mercado
+Pago**:
+
+| Concepto (factura que cerró el 05/12) | Monto | De dónde sale |
+|---|---|---|
+| Cargos por venta | 305.165 (menos 163.625 anulado por la venta reembolsada del Carretón) | ventas en Mercado Libre |
+| **Publicidad (Product Ads)** | **108.903** | la campaña automática, ~3.630 por día, se cobra aunque no venda |
+| Meli+ Plan Esencial | 5.490 | suscripción, no tiene que ver con vender |
+| Percepciones de Mercado Libre (IVA e IIBB) | 24.598 | sobre los cargos de arriba |
+| Cuotas con tarjeta en Mercado Pago | 249.695 | **ventas fuera de Mercado Libre** (checkout de la web, links, Point) |
+| Servicios de Mercado Pago (cobrar con MP / Point) | 130.144 | idem |
+| Percepciones de Mercado Pago | 22.098 | idem |
+| Adelanto de dinero | 2.140 | por adelantar la plata de una venta |
+| **Total facturado** | **684.608** | |
+
+La anterior (cierre 05/11) fue 1.494.395, casi todo de Mercado Pago (cuotas 767.629, servicios
+352.652). Lo fijo de Mercado Libre, venda o no, es **~115.000 por mes: la publicidad y Meli+**; más
+las percepciones, que dependen de cómo factura Santi. Lo de Mercado Pago es el costo de cobrar en
+cuotas por la web o el posnet: una venta web de 1.067.360 con VISA pagó 7,5% por las cuotas y 8% por
+el cobro (15,5%).
 
 ### 2. Publicaciones: se arreglan las que ya existen, no se hacen de cero
 
@@ -178,21 +244,25 @@ mañana"; el de lejos ve sólo "Retiro". Esa etiqueta es la que hoy les falta fr
 | Campaña | Publicaciones | Por día | ACOS objetivo |
 |---|---|---|---|
 | **Fogoneros · principales** | Clásico 80, Clásico 100, Full 80, Full 100 | 3.500 | 10% (ROAS 10) |
-| **Fogoneros · resto** | las demás medidas, Ranchada, Campero, Carretones, Parrilla móvil | 1.500 | 15% (ROAS 7) |
+| **Fogoneros · resto** | las demás medidas, Ranchada, Campero, Carretones, Parrilla móvil | 1.500 | 12% (ROAS 8) |
 
-- **Total 5.000 por día (~150.000 al mes).** Del 18 al 23/12 sube a 8.000 sólo si la primera semana
+- Hoy corre una campaña automática de 3.000/día (ver **Cómo está la cuenta**): al crear las dos de
+  arriba se pausa, para no pagar dos veces.
+- Los montos son sin IVA: Mercado Libre cobra 21% más (3.000 por día salen 3.630).
+- **Total 5.000 por día + IVA (~182.000 al mes cobrados).** Del 18 al 23/12 sube a 8.000 sólo si la primera semana
   hubo ventas con ACOS menor al 15%. Tope del mes: 170.000; pasarlo requiere avisarle a Santi.
 - Por qué no más: los clics llegan de todo el país y sólo la zona norte tiene envío. Meta ya pone
   50.000 por día en esa zona.
-- Empate: a Santi le queda ~18% del precio publicado antes de publicidad. Con ACOS 10% gana; arriba
-  de 18% pierde.
+- Empate: con el precio que le deja el efectivo, la ganancia de Santi es su ~20% del efectivo, que
+  es ~16,6% del precio publicado. El ACOS que muestra Mercado Libre es sin IVA: con IVA, el empate
+  es **ACOS ~13,7%**. Con 10% gana; la campaña automática de hoy (17,6%) pierde plata.
 
 Reglas (las aplica Claude cada lunes):
 
 1. 7 días sin tocar nada.
 2. Publicación con más de 60 clics y 0 ventas: sale de la campaña y se revisa foto, precio y título.
 3. ACOS menor al 8% y presupuesto agotado todos los días: +30% a esa campaña, dentro del tope.
-4. ACOS mayor al 18% dos semanas seguidas: sale de la publicidad (sigue publicada).
+4. ACOS mayor al 13% dos semanas seguidas: sale de la publicidad (sigue publicada).
 5. Se mira de dónde son los compradores. Si la mayoría de los clics no compra y las ventas son
    todas de zona norte, se baja la campaña "resto" antes que la principal.
 
@@ -220,7 +290,7 @@ Una pregunta sin responder pierde la venta y además inactiva la publicación (y
 ### 6. Lo que no se hace ahora
 
 - Accesorios sueltos (tanda 2, cuando haya precios y peso; son ideales para envío a todo el país).
-- Premium, cuotas sin interés, promociones, Mercado Shops, Full.
+- Premium, promociones, Mercado Shops, Full. (Las cuotas sin interés pasaron a la decisión 1.)
 - El bot que responde solo (ver **Upsell**).
 
 ## Publicación ↔ combo (cruzado el 12/12)
@@ -247,7 +317,7 @@ deshacer. Borrar es irreversible y no suma nada.
 
 Otros hallazgos al entrar a cada una: **garantía cargada "1 mes"** (hay que pasarla a 3 años), sólo
 3 o 4 fotos por publicación, disponibilidad "1 día", y Mercado Libre pide en todas: video, quitar
-el tiempo de disponibilidad, una promoción y cuotas (estas dos últimas no se hacen, decisión 1).
+el tiempo de disponibilidad, una promoción y cuotas (la promoción no se hace; las cuotas, ver decisión 1).
 
 ## Estado de la ejecución (dónde retomar)
 
@@ -329,7 +399,8 @@ Quedan 4 que esperan datos de Santi (⏳):
 
 1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120) y de los de ruedas.
 2. **En cuántos días entrega** desde la compra, cuántos tiene armados hoy y hasta qué día llega antes de Navidad.
-3. **Cómo factura** (monotributo o responsable inscripto): Mercado Libre pide factura de cada venta.
+3. ~~Cómo factura~~: es **Responsable Inscripto** (visto en la cuenta el 12/12). Falta que su contador
+   configure el Facturador de Mercado Libre: guía en `FACTURACION.md`.
 
 Y de Claudia: un mail sin cuenta de Mercado Libre. Mientras no llegan, se avanza con todo lo que no
 depende de eso (limpieza, precios, fotos, video, ficha, descripción).
@@ -429,14 +500,36 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 12/12 | **Precios de lista en 9 publicaciones** (5 activas y 4 inactivas, tabla Publicación ↔ combo). Las inactivas no se reactivaron: esperan el plazo de entrega de Santi. Falta: garantía 3 años, fotos, video, descripción, ficha, envíos y publicidad |
 | 12/12 | Clásico 80 completo (envío a cargo del comprador, descripción nueva, garantía 3 años). Encontradas 9 preguntas sin responder. La extensión se desconectó; ver **Estado de la ejecución** |
 | 12/12 | Las otras 8 con envío a cargo del comprador, descripción nueva y garantía 3 años (verificado releyendo cada una). Además se sacó el envío gratis a todo el país de las 4 "Parrilla + Estaca Cruz" fuera de lista, el Full 100 y la "Con Ruedas" (seguían con envío gratis sin límite). 5 preguntas respondidas. Fotos del catálogo en 8 y video en las 9 (recortados sin la vidriera con el Instagram). La calidad del Clásico 100 pasó de 47 a 58 con el video |
+| 12/12 | Santi: el 15,5% no alcanza. Leídas las 11 ventas y las facturas de noviembre y diciembre: 14% + 1,5% a 3% de IIBB (17% peor caso); la factura mensual junta Mercado Pago (cuotas de la web, Point) con Mercado Libre; ya corría una campaña automática de ~109.000 por mes. Propuesta de 3 y 6 cuotas sin interés en la decisión 1 y versión para Santi abajo. **No se cambió ningún precio** |
 | 12/12 | Resumen para Santi publicado (artefacto de arriba) con dos imágenes de lo que falta. Video del Carretón 120 ya publicado; 4 en revisión y 4 en espera. Manuel: la publicidad no espera los videos. En la web, el precio de 3 cuotas de cada combo es igual al de Mercado Libre |
+
+## Para Santi (versión corta, la manda Manuel)
+
+```
+santi me fije en tu cuenta de mercado libre venta por venta y en las facturas
+
+en cada venta te sacan 14% de comision y 1,5% de ingresos brutos. si el comprador es de otra provincia, otro 1,5%. o sea entre 15,5 y 17%, no 18
+
+los precios que pusimos (los mismos de 3 cuotas de la web) ya cubren el 17%: en el peor caso te queda justo el precio de efectivo
+
+lo de 200 lucas por mes: la factura de mercado libre junta todo lo de mercado pago (las cuotas que cobras por la web y el posnet). de mercado libre en si lo fijo son unos 110 mil de publicidad automatica que ya estaba prendida y 5.490 de meli+
+
+para 3 y 6 cuotas sin interes mercado libre cobra 8,5% y 12,9% mas. para que te quede lo mismo que en efectivo:
+fogonero 80 con plancha: 525.250 normal, 585.500 en 3 cuotas, 622.000 en 6
+fogonero 100 con plancha: 680.500 normal, 758.500 en 3 cuotas, 806.000 en 6
+full 80: 622.800 normal, 694.000 en 3, 738.000 en 6
+full 100: 783.100 normal, 872.500 en 3, 927.500 en 6
+
+arrancamos con esas 4 en 3 y 6 cuotas y si venden sumamos el resto. te parece?
+```
 
 ## Fuentes
 
 - Flex, medidas hasta 80 kg y 300 cm: https://vendedores.mercadolibre.com.ar/nota/como-aumentar-el-peso-y-las-medidas-de-mis-envios-flex
 - Flex, cobertura y API: https://developers.mercadolibre.com.ar/envios-flex
 - Límites de Mercado Envíos (noviembre 2026, no oficial): https://app.spomsolutions.com/herramientas/calculadora-envio-mercadolibre
-- Comisiones 2026 Hogar, Muebles y Jardín (no oficiales, se confirman al publicar): https://melium10.com/herramientas/calculadora-comisiones-mercadolibre/argentina/hogar-muebles-y-jardin
+- Costos de venta y de cuotas (oficial, leído el 12/12): https://vendedores.mercadolibre.com.ar/landing/costos-de-venta
+- Cargos reales: detalle de cada venta (`vendedores.mercadolibre.com.ar/ventas/<id>/detalle`), facturas (`/billing/detail/20261205`, `/billing/detail/20261105`) y cargos (`/billing/cnc/charges-summary`)
 - Product Ads, requisitos y API: https://developers.mercadolibre.com.ar/pads-read · https://developers.mercadolibre.com.ar/devsite/new-product-ads
 - Colaboradores: https://www.mercadolibre.com.ar/l/viscurso-colaboradores
 - Notificaciones y preguntas por API: https://developers.mercadolibre.com.ar/productos-recibe-notificaciones

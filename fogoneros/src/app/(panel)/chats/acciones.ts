@@ -227,6 +227,16 @@ export async function enviarAudio(formulario: FormData): Promise<{ ok: true; id:
   }
 }
 
+const FallaMicrofono = z.object({ error: z.string().max(80), falta: z.string().max(20), navegador: z.string().max(160) });
+
+// Sin esto, un micrófono que no graba en el teléfono de Santi no deja ningún rastro en el servidor.
+export async function reportarFallaMicrofono(entrada: unknown): Promise<void> {
+  const datos = FallaMicrofono.safeParse(entrada);
+  const sesion = await exigirEquipo();
+  if (!datos.success || !sesion.ok) return;
+  console.error('[chats] el micrófono no grabó', datos.data);
+}
+
 const ArchivosEntrada = z
   .array(z.object({ nombre: z.string().max(255), tamano: z.number().int().positive().max(MAX_ADJUNTO_BYTES) }))
   .min(1)

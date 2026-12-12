@@ -19,6 +19,7 @@ import {
   eliminarMensaje,
   enviarArchivo,
   enviarAudio,
+  reportarFallaMicrofono,
   enviarMensaje,
   marcarAtendido,
   marcarLeido,
@@ -47,6 +48,7 @@ import {
 } from "@/components/ui/iconos";
 import { useCanal } from "@/components/ui/tiempo-real";
 import { SOLO_ESCUCHAR } from "@/lib/bot/modo";
+import { MAX_AUDIO_BYTES } from "@/lib/audio-formato";
 import type {
   ChatVista,
   MensajeVista,
@@ -57,7 +59,7 @@ import { ETIQUETAS, etiquetaPrincipal, type Etiqueta } from "@/lib/tipos";
 import { Burbuja, type MensajeLocal } from "./burbuja";
 import { ProveedorEnsenar } from "./ensenar";
 import { aPendientes, Bandeja, BotonAdjuntar, subirArchivo, type Pendiente } from "./adjuntos";
-import { BarraGrabando, BotonGrabarConTelefono, BotonMicrofono, mensajeDeMicrofono, microfonoBloqueado, puedeGrabar, useGrabadora, useMantenerParaGrabar, type AudioGrabado } from "./grabadora";
+import { AyudaMicrofono, BarraGrabando, BotonGrabarConTelefono, BotonMicrofono, diagnosticarMicrofono, mensajeDeMicrofono, puedeGrabar, useGrabadora, useMantenerParaGrabar, type AudioGrabado } from "./grabadora";
 import { COLOR_ETIQUETA } from "./etiqueta";
 import { useChats } from "./marco";
 import { BandaVenta, BotonVenta, DialogoVenta, TarjetaPerdido } from "./venta";
@@ -123,7 +125,7 @@ export function Conversacion({
   const renovados = useRef(new Set<string>());
   const audios = useRef(new Map<string, AudioGrabado>());
   const micro = useSyncExternalStore(sinSuscripcion, puedeGrabar, () => false);
-  const [sinPermiso, setSinPermiso] = useState(false);
+  const [sinPermiso, setSinPermiso] = useState<"sitio" | "telefono" | null>(null);
   const [pendientes, setPendientes] = useState<Pendiente[]>([]);
   const [arrastrando, setArrastrando] = useState(false);
   const archivos = useRef(new Map<string, { pendiente: Pendiente; caption: string | null }>());
@@ -372,6 +374,10 @@ export function Conversacion({
   }
 
   function mandarAudio(audio: AudioGrabado, reemplaza?: string) {
+    if (audio.blob.size > MAX_AUDIO_BYTES) {
+      avisar("error", "Ese audio pesa demasiado. Mandá uno de menos de 4 minutos.");
+      return;
+    }
     const temporal: MensajeLocal = {
       id: `temp-${crypto.randomUUID()}`,
       chat_id: id,
@@ -422,10 +428,21 @@ export function Conversacion({
     });
   }
 
-  const grabadora = useGrabadora(mandarAudio, (error) => {
-    if (microfonoBloqueado(error)) setSinPermiso(true);
-    avisar("error", mensajeDeMicrofono(error));
-  });
+  const grabadora = useGrabadora(
+    mandarAudio,
+    (error) => {
+      void diagnosticarMicrofono(error).then((falta) => {
+        void reportarFallaMicrofono({
+          error: error instanceof DOMException ? error.name : String(error).slice(0, 80),
+          falta,
+          navegador: navigator.userAgent.slice(0, 160),
+        }).catch(() => undefined);
+        if (falta === "sitio" || falta === "telefono") setSinPermiso(falta);
+        else avisar("error", mensajeDeMicrofono(falta));
+      });
+    },
+    () => avisar("error", "Muy corto. Mantené apretado el micrófono mientras hablás, o tocalo una vez."),
+  );
   const mantener = useMantenerParaGrabar(grabadora);
 
   async function agregar(elegidos: File[]) {
@@ -547,7 +564,7 @@ export function Conversacion({
   useEffect(() => {
     if (!pidiendoMicro) return;
     // Cartel de Chrome en bucle (Android le negó el micrófono): getUserMedia ni resuelve ni falla.
-    const t = window.setTimeout(() => setSinPermiso(true), 8000);
+    const t = window.setTimeout(() => setSinPermiso("telefono"), 8000);
     return () => window.clearTimeout(t);
   }, [pidiendoMicro]);
 
@@ -745,6 +762,20 @@ export function Conversacion({
               />
             ) : (
               <>
+              {sinPermiso && !pendientes.length && (
+                <AyudaMicrofono
+                  falta={sinPermiso}
+                  onCerrar={() => setSinPermiso(null)}
+                  onReintentar={() => {
+                    setSinPermiso(null);
+                    void grabadora.empezar();
+                  }}
+                  alElegir={(a) => {
+                    setSinPermiso(null);
+                    mandarAudio(a);
+                  }}
+                />
+              )}
               {pendientes.length > 0 && (
                 <Bandeja pendientes={pendientes} onSacar={sacarPendiente} onSumar={(a) => void agregar(a)} />
               )}

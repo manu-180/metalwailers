@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as EventoPuntero } from 'react';
-import { IconoEnviar, IconoMicrofono, IconoPapelera } from '@/components/ui/iconos';
+import { IconoCruz, IconoEnviar, IconoMicrofono, IconoPapelera } from '@/components/ui/iconos';
 
 export const MAX_SEGUNDOS = 180;
 const MIN_MS = 600;
@@ -28,15 +28,33 @@ export function audioDeArchivo(archivo: File): AudioGrabado {
   return { blob: archivo, mime, url: URL.createObjectURL(archivo), segundos: 0 };
 }
 
-export function mensajeDeMicrofono(error: unknown): string {
+export type FaltaMicrofono = 'sitio' | 'telefono' | 'sin-micro' | 'ocupado' | 'otro';
+
+// Chrome dice "denied" sólo si el bloqueo es del sitio. Si el sitio está permitido y falla igual,
+// el que no tiene permiso es Chrome en Android: se arregla en los ajustes del teléfono, no del sitio.
+export async function diagnosticarMicrofono(error: unknown): Promise<FaltaMicrofono> {
   const nombre = error instanceof DOMException ? error.name : '';
-  if (nombre === 'NotAllowedError' || nombre === 'SecurityError') return 'El navegador no tiene permiso para el micrófono. Tocá el micrófono de nuevo para grabar con el teléfono.';
-  if (nombre === 'NotFoundError' || nombre === 'OverconstrainedError') return 'No encontramos un micrófono.';
-  if (nombre === 'NotReadableError') return 'El micrófono lo está usando otra aplicación.';
-  return 'No pudimos grabar. Probá de nuevo.';
+  if (nombre === 'NotFoundError' || nombre === 'OverconstrainedError') return 'sin-micro';
+  if (nombre === 'NotReadableError' || nombre === 'AbortError') return 'ocupado';
+  if (nombre !== 'NotAllowedError' && nombre !== 'SecurityError') return 'otro';
+  try {
+    const estado = await navigator.permissions?.query({ name: 'microphone' as PermissionName });
+    if (estado?.state === 'denied') return 'sitio';
+    if (estado) return 'telefono';
+  } catch {
+    // Safari viejo no conoce "microphone" en permissions.query.
+  }
+  return 'sitio';
 }
 
-export function useGrabadora(alTerminar: (audio: AudioGrabado) => void, alFallar: (error: unknown) => void) {
+export function mensajeDeMicrofono(falta: FaltaMicrofono): string {
+  if (falta === 'sin-micro') return 'No encontramos un micrófono en este equipo.';
+  if (falta === 'ocupado') return 'El micrófono lo está usando otra aplicación. Cerrala y probá de nuevo.';
+  if (falta === 'otro') return 'No pudimos grabar. Probá de nuevo.';
+  return 'Falta el permiso del micrófono.';
+}
+
+export function useGrabadora(alTerminar: (audio: AudioGrabado) => void, alFallar: (error: unknown) => void, alQuedarCorto?: () => void) {
   const [estado, setEstado] = useState<Estado>('quieto');
   const [segundos, setSegundos] = useState(0);
   const [onda, setOnda] = useState<number[]>([]);
@@ -49,11 +67,11 @@ export function useGrabadora(alTerminar: (audio: AudioGrabado) => void, alFallar
   const reloj = useRef<number | null>(null);
   const cuadro = useRef<number | null>(null);
   const cancelado = useRef(false);
-  const callbacks = useRef({ alTerminar, alFallar });
+  const callbacks = useRef({ alTerminar, alFallar, alQuedarCorto });
   const estadoVivo = useRef<Estado>('quieto');
 
   useEffect(() => {
-    callbacks.current = { alTerminar, alFallar };
+    callbacks.current = { alTerminar, alFallar, alQuedarCorto };
     estadoVivo.current = estado;
   });
 
@@ -115,7 +133,12 @@ export function useGrabadora(alTerminar: (audio: AudioGrabado) => void, alFallar
         setEstado('quieto');
         setSegundos(0);
         setOnda([]);
-        if (descartar.current || cancelado.current || duracion < MIN_MS || blob.size === 0) return;
+        if (descartar.current || cancelado.current) return;
+        // Antes se descartaba sin decir nada y parecía que el micrófono no andaba.
+        if (duracion < MIN_MS || blob.size === 0) {
+          callbacks.current.alQuedarCorto?.();
+          return;
+        }
         callbacks.current.alTerminar({ blob, mime, url: URL.createObjectURL(blob), segundos: Math.round(duracion / 1000) });
       };
 
@@ -321,5 +344,68 @@ export function BotonMicrofono({
     >
       <IconoMicrofono />
     </button>
+  );
+}
+
+const PASOS: Record<'sitio' | 'telefono', string> = {
+  sitio: 'Tocá el ícono que está a la izquierda de la dirección, entrá a Permisos y prendé Micrófono.',
+  telefono: 'En el teléfono: Ajustes › Aplicaciones › Chrome › Permisos › Micrófono › Permitir. Después volvé acá.',
+};
+
+// Sin permiso no hay forma de grabar desde la página: se dice dónde se prende y, mientras
+// tanto, queda el grabador del teléfono. Antes era sólo un aviso que se iba y Santi no sabía qué tocar.
+export function AyudaMicrofono({
+  falta,
+  onReintentar,
+  onCerrar,
+  alElegir,
+}: {
+  falta: 'sitio' | 'telefono';
+  onReintentar: () => void;
+  onCerrar: () => void;
+  alElegir: (audio: AudioGrabado) => void;
+}) {
+  return (
+    <div role="alert" className="bandeja-entrada mb-2 rounded-xl border border-control bg-fondo/80 p-3.5">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-brasa-fondo text-brasa-texto" aria-hidden="true">
+          <IconoMicrofono />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold">Falta el permiso del micrófono</p>
+          <p className="mt-0.5 text-base text-tinta-2">{PASOS[falta]}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onCerrar}
+          aria-label="Cerrar"
+          className="grid size-9 shrink-0 place-items-center rounded-lg text-tinta-2 transition-[color,transform] duration-150 ease-salida hover:text-tinta active:scale-95"
+        >
+          <IconoCruz />
+        </button>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2 pl-11">
+        <button
+          type="button"
+          onClick={onReintentar}
+          className="min-h-11 rounded-xl bg-brasa px-4 text-base font-semibold text-sobre-brasa transition-[background-color,transform] duration-150 ease-salida hover:bg-brasa-viva active:scale-[.97]"
+        >
+          Ya lo prendí
+        </button>
+        <label className="grid min-h-11 cursor-pointer place-items-center rounded-xl border border-control px-4 text-base font-semibold transition-[border-color,transform] duration-150 ease-salida hover:border-brasa-texto active:scale-[.97]">
+          Elegir un audio
+          <input
+            type="file"
+            accept="audio/*"
+            className="sr-only"
+            onChange={(e) => {
+              const archivo = e.target.files?.[0];
+              e.target.value = '';
+              if (archivo) alElegir(audioDeArchivo(archivo));
+            }}
+          />
+        </label>
+      </div>
+    </div>
   );
 }
