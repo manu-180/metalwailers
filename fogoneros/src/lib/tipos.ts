@@ -100,6 +100,7 @@ export type Mensaje = {
   media_nombre: string | null;
   estado: EstadoMensaje;
   error: string | null;
+  borrado_at: string | null;
   creado: string;
 };
 

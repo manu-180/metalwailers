@@ -3,6 +3,7 @@ import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { detalleError } from '@/lib/evolution';
 import { repararMedia, type FilaColgada } from '@/lib/media';
+import { revocarBorrados } from '@/lib/borrar';
 import { refrescarEstado } from '@/lib/vinculacion';
 import { mandarSenales } from '@/lib/senales';
 import { leerInteres } from './interes';
@@ -61,6 +62,7 @@ export async function correrCron(inicioMs: number): Promise<number> {
   // Primero el estado, para que los turnos de abajo vean si hay WhatsApp.
   await refrescarEstado().catch((error) => console.error('[cron] no pude refrescar el estado', detalleError(error)));
   await repararColgadas();
+  await revocarBorrados().catch((error) => console.error('[cron] fallaron los borrados', detalleError(error)));
   if (SOLO_ESCUCHAR) {
     await cerrarLaVuelta();
     return 0;

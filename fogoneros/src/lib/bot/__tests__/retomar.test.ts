@@ -4,7 +4,7 @@ import { armarPedidoRetomar, HERRAMIENTA_RETOMAR, leerDecisionRetomar } from '..
 import type { Mensaje } from '../../tipos';
 
 const msj = (autor: Mensaje['autor'], texto: string, min: number): Mensaje => ({
-  id: `m${min}`, chat_id: 'c', wa_id: null, autor, tipo: 'texto', texto, transcripcion: null,
+  id: `m${min}`, chat_id: 'c', wa_id: null, borrado_at: null, autor, tipo: 'texto', texto, transcripcion: null,
   media_path: null, media_mime: null, media_nombre: null, estado: 'ok', error: null,
   creado: new Date(Date.UTC(2026, 11, 1, 15, min)).toISOString(),
 });

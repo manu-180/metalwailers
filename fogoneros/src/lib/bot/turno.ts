@@ -243,7 +243,7 @@ async function primerContacto(config: Config, chat: Chat): Promise<Saludo | null
 export async function cargarConversacion(chatId: string) {
   const db = supabaseAdmin();
   const [mensajes, contexto, notas] = await Promise.all([
-    db.from('fg_mensajes').select('*').eq('chat_id', chatId).order('creado', { ascending: false }).limit(LIMITE_HISTORIAL),
+    db.from('fg_mensajes').select('*').eq('chat_id', chatId).is('borrado_at', null).order('creado', { ascending: false }).limit(LIMITE_HISTORIAL),
     db.from('fg_contexto').select('titulo, contenido').eq('activo', true).order('orden').order('creado'),
     db.from('fg_notas').select('por_que, como').eq('activa', true).order('creado', { ascending: false }).limit(LIMITE_NOTAS),
   ]);

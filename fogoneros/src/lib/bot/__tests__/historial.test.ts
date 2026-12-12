@@ -9,6 +9,7 @@ function m(over: Partial<Mensaje>): Mensaje {
     id: `m${n}`,
     chat_id: 'c',
     wa_id: null,
+    borrado_at: null,
     autor: 'cliente',
     tipo: 'texto',
     texto: 'hola',
