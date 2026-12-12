@@ -248,6 +248,74 @@ Otros hallazgos al entrar a cada una: **garantía cargada "1 mes"** (hay que pas
 3 o 4 fotos por publicación, disponibilidad "1 día", y Mercado Libre pide en todas: video, quitar
 el tiempo de disponibilidad, una promoción y cuotas (estas dos últimas no se hacen, decisión 1).
 
+## Estado de la ejecución (dónde retomar)
+
+Última actualización: 12/12/2026 ~02:45. Si sos otra sesión: arrancá acá.
+
+### Hecho en la cuenta
+
+| Publicación | Precio de lista | Envío sin "gratis a todo el país" | Descripción nueva | Garantía 3 años | Fotos/video |
+|---|---|---|---|---|---|
+| #1844734452 Clásico 80 | ✅ | ✅ | ✅ | ✅ | ❌ |
+| #1844824918 Clásico 100 | ✅ | ❌ | ❌ | ❌ | ❌ |
+| #1859727432 Full 80 | ✅ | ❌ | ❌ | ❌ | ❌ |
+| #1437578311 Carretón 100 | ✅ | ❌ | ❌ | ❌ | ❌ |
+| #1437565429 Carretón 120 | ✅ | ❌ | ❌ | ❌ | ❌ |
+| #1844812046 Clásico 120 (inactiva) | ✅ | ❌ | ❌ | ❌ | ❌ |
+| #1859521736 Full 120 (inactiva) | ✅ | ❌ | ❌ | ❌ | ❌ |
+| #1859484478 Full 60 (inactiva) | ✅ | ❌ | ❌ | ❌ | ❌ |
+| #1844760240 Clásico 60 (inactiva) | ✅ | ❌ | ❌ | ❌ | ❌ |
+
+### Decisión nueva del 12/12: sacar el "envío gratis" a todo el país
+
+Todas las publicaciones tenían *Acordar con el comprador → Ofrecer envío gratis*, sin límite de zona:
+quien compra desde Ramallo o La Plata (ya preguntaron) tiene derecho a envío gratis. Se pasa a
+**Acordar con el comprador → Ofrecer envío a cargo del comprador** (el retiro en persona sigue), y la
+descripción dice que en zona norte es sin cargo. Se pierde la etiqueta "Envío gratis" en la búsqueda
+hasta que se configure Flex con la zona de 25 km (necesita peso y medidas de Santi). Es mejor que un
+flete de 200.000 a pérdida o cancelar una venta (baja la reputación y el Programa de despegue).
+
+### Cómo se hace cada cambio (probado en el Clásico 80)
+
+En `vendedores.mercadolibre.com.ar/publicaciones/MLA<id>/modificar` (redirige solo):
+
+- **Precio y envío:** abrir *Condiciones de venta* → campo precio → bajar hasta *Forma de entrega*,
+  abrir el desplegable de *Acordar con el comprador* → *Ofrecer envío a cargo del comprador* →
+  *Confirmar*. Aparece "¡Listo! Guardamos los cambios".
+- **Descripción:** abrir *Descripción*; el textarea es React: setear el valor con el setter nativo
+  (`Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set`) y disparar `input`,
+  después *Confirmar* de esa sección. Los textos salen de `descripciones.mjs` (esta carpeta):
+  `node descripciones.mjs <id>`.
+- **Garantía:** abrir *Garantía* → Garantía de fábrica → 3 → unidad *Años* → *Confirmar*.
+- Verificar leyendo el resumen de cada sección ("Ofrecés garantía de fábrica por 3 años").
+- La extensión de Edge se cae a veces: si `list_connected_browsers` da vacío, Manuel tiene que
+  abrir la extensión y reconectar.
+
+### Preguntas sin responder (9, algunas de hace 14 días; tiempo de respuesta actual: 4 días)
+
+No se respondieron todavía. Respuestas propuestas, para mandar apenas estén los datos de Santi
+(las marcadas ✅ se pueden mandar ya):
+
+| Publicación | Quién | Pregunta | Respuesta |
+|---|---|---|---|
+| Clásico 80 | Miguel | ¿Cómo viene embalado? ¿Peso total? | ⏳ necesita el peso de Santi |
+| Clásico 80 | Roxana | Valor con funda impermeable; ¿envían el sábado a Villa Santa Rita (CABA)? | ⏳ precio de la funda y si entrega en CABA |
+| Parrilla + estaca 80 | Cecilia | Si ya tengo cruz, ¿lo puedo comprar sin la cruz? | ✅ "¡Hola Cecilia! Sí, tenemos el mismo fogonero de 80 con parrilla, brasero y plancha, sin la cruz, en otra publicación nuestra: buscá 'Fogonero Asador + Parrilla + Plancha + Brasero 80cm'. ¡Saludos!" |
+| Parrilla + estaca 80 | Ayelén | ¿Cuándo llegaría a Villa Ramallo? / ¿Es envío gratis? | ✅ "¡Hola Ayelén! El envío sin cargo es en zona norte del GBA. A Villa Ramallo lo podés retirar por nuestro showroom en Benavídez o, si comprás, te cotizamos el envío por la mensajería de la compra. ¡Saludos!" |
+| Full 80 | Ayelén | ¿Envían a Villa Ramallo? ¿Precio? | ✅ la misma de arriba |
+| Carretón 120 | Martín | Necesito saber cuándo llega antes de comprar | ⏳ plazo de entrega de Santi |
+| Carretón 100 | Leonel | Soy de Talar, ¿se puede ver el producto? | ✅ "¡Hola Leonel! Sí, tenemos showroom en Benavídez, muy cerca de El Talar: martes a viernes de 16 a 19 y sábados de 11 a 16. Y a El Talar el envío es sin cargo con nuestro flete. ¡Saludos!" |
+| Carretón 100 | Leonardo | ¿Envío a La Plata gratis? ¿Cuándo despachan? | ⏳ plazo de Santi; envío: "lo cotizamos por la mensajería de la compra" |
+
+### Lo que sigue, en orden
+
+1. Terminar envío + descripción + garantía en las 8 publicaciones restantes (tabla de arriba).
+2. Mandar las 4 respuestas ✅ y, con los datos de Santi, las otras.
+3. Fotos y video: bajar de `fg_producto_medios` (bucket `fogoneros`, `catalogo/`) a una carpeta
+   local y subirlos con la herramienta de subir archivo de la extensión. Empezar por Clásico 80 y 100.
+4. Con datos de Santi: Flex 25 km de El Talar, disponibilidad real, reactivar inactivas.
+5. Publicidad (decisión 4), recién cuando 1-3 estén hechos.
+
 ## Lo único que falta de Santi (tres datos, no decisiones)
 
 1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120) y de los de ruedas.
@@ -350,6 +418,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 11/12 | Preguntas para Santi y presupuesto de 5.000 (PR 59) |
 | 12/12 | Se leyó la cuenta real. Manuel delegó las decisiones. Plan consolidado |
 | 12/12 | **Precios de lista en 9 publicaciones** (5 activas y 4 inactivas, tabla Publicación ↔ combo). Las inactivas no se reactivaron: esperan el plazo de entrega de Santi. Falta: garantía 3 años, fotos, video, descripción, ficha, envíos y publicidad |
+| 12/12 | Clásico 80 completo (envío a cargo del comprador, descripción nueva, garantía 3 años). Encontradas 9 preguntas sin responder. La extensión se desconectó; ver **Estado de la ejecución** |
 
 ## Fuentes
 
