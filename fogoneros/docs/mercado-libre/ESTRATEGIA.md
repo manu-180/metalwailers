@@ -250,21 +250,21 @@ el tiempo de disponibilidad, una promoción y cuotas (estas dos últimas no se h
 
 ## Estado de la ejecución (dónde retomar)
 
-Última actualización: 12/12/2026 ~02:45. Si sos otra sesión: arrancá acá.
+Última actualización: 12/12/2026 ~03:15. Si sos otra sesión: arrancá acá.
 
 ### Hecho en la cuenta
 
 | Publicación | Precio de lista | Envío sin "gratis a todo el país" | Descripción nueva | Garantía 3 años | Fotos/video |
 |---|---|---|---|---|---|
-| #1844734452 Clásico 80 | ✅ | ✅ | ✅ | ✅ | ❌ |
-| #1844824918 Clásico 100 | ✅ | ❌ | ❌ | ❌ | ❌ |
-| #1859727432 Full 80 | ✅ | ❌ | ❌ | ❌ | ❌ |
-| #1437578311 Carretón 100 | ✅ | ❌ | ❌ | ❌ | ❌ |
-| #1437565429 Carretón 120 | ✅ | ❌ | ❌ | ❌ | ❌ |
-| #1844812046 Clásico 120 (inactiva) | ✅ | ❌ | ❌ | ❌ | ❌ |
-| #1859521736 Full 120 (inactiva) | ✅ | ❌ | ❌ | ❌ | ❌ |
-| #1859484478 Full 60 (inactiva) | ✅ | ❌ | ❌ | ❌ | ❌ |
-| #1844760240 Clásico 60 (inactiva) | ✅ | ❌ | ❌ | ❌ | ❌ |
+| #1844734452 Clásico 80 | ✅ | ✅ | ✅ | ✅ | 5 fotos · video en revisión |
+| #1844824918 Clásico 100 | ✅ | ✅ | ✅ | ✅ | 4 fotos · video en revisión |
+| #1859727432 Full 80 | ✅ | ✅ | ✅ | ✅ | 7 fotos · video en revisión |
+| #1437578311 Carretón 100 | ✅ | ✅ | ✅ | ✅ | 6 fotos · video en revisión |
+| #1437565429 Carretón 120 | ✅ | ✅ | ✅ | ✅ | 9 fotos · video en revisión |
+| #1844812046 Clásico 120 (inactiva) | ✅ | ✅ | ✅ | ✅ | sin fotos nuevas (el catálogo sólo tiene el flyer) · video en espera |
+| #1859521736 Full 120 (inactiva) | ✅ | ✅ | ✅ | ✅ | 3 fotos · video en espera |
+| #1859484478 Full 60 (inactiva) | ✅ | ✅ | ✅ | ✅ | 2 fotos · video en espera |
+| #1844760240 Clásico 60 (inactiva) | ✅ | ✅ | ✅ | ✅ | 2 fotos · video en espera |
 
 ### Decisión nueva del 12/12: sacar el "envío gratis" a todo el país
 
@@ -288,33 +288,41 @@ En `vendedores.mercadolibre.com.ar/publicaciones/MLA<id>/modificar` (redirige so
   `node descripciones.mjs <id>`.
 - **Garantía:** abrir *Garantía* → Garantía de fábrica → 3 → unidad *Años* → *Confirmar*.
 - Verificar leyendo el resumen de cada sección ("Ofrecés garantía de fábrica por 3 años").
+- **Garantía por JS:** el input es `input[aria-label="fábrica-warranty-input"]`; la unidad es el botón al lado (opción "Años"). *Confirmar* se habilita recién un rato después: si el primer clic no lo encuentra, un segundo clic suelto sí.
+- **Varias a la vez:** guardar el script en `localStorage` del dominio `vendedores.mercadolibre.com.ar` y correrlo con `new AsyncFunction(localStorage.getItem(...))()` en cada página: no hay que volver a pegarlo. Las secciones son acordeón: abrir una cierra la otra.
+- **Fotos:** sección *Fotos* → el `input[type=file][accept*=image]` (con la herramienta de subir archivo) → *Confirmar*.
+- **Video:** `vendedores.mercadolibre.com.ar/video/creator/upload?item_syi=MLA<id>&item_id=MLA<id>&origin=syi` → subir al `input[type=file]` de la página. 10 a 60 s, vertical, **mínimo 480×854** (si no, "2 archivos no se subieron" y no avisa nada más). Las activas quedan "En revisión"; las pausadas "En espera" hasta reactivarlas.
+- **Los videos del catálogo terminan con la vidriera del showroom, que tiene el Instagram @FOGONEROSMW:** Mercado Libre lo toma como dato de contacto. Se suben recortados antes de esa toma (`ffmpeg -t <segundos>`); las fotos con la vidriera se recortan arriba. Los flyers tienen precios y texto: no van.
 - La extensión de Edge se cae a veces: si `list_connected_browsers` da vacío, Manuel tiene que
   abrir la extensión y reconectar.
 
-### Preguntas sin responder (9, algunas de hace 14 días; tiempo de respuesta actual: 4 días)
+### Preguntas (9 al 12/12; tiempo de respuesta: 4 días)
 
-No se respondieron todavía. Respuestas propuestas, para mandar apenas estén los datos de Santi
-(las marcadas ✅ se pueden mandar ya):
+**El 12/12 ~03:00 se mandaron las 5 ✅** (Ayelén había preguntado en 3 publicaciones: las 3 respondidas).
+Quedan 4 que esperan datos de Santi (⏳):
 
 | Publicación | Quién | Pregunta | Respuesta |
 |---|---|---|---|
 | Clásico 80 | Miguel | ¿Cómo viene embalado? ¿Peso total? | ⏳ necesita el peso de Santi |
 | Clásico 80 | Roxana | Valor con funda impermeable; ¿envían el sábado a Villa Santa Rita (CABA)? | ⏳ precio de la funda y si entrega en CABA |
-| Parrilla + estaca 80 | Cecilia | Si ya tengo cruz, ¿lo puedo comprar sin la cruz? | ✅ "¡Hola Cecilia! Sí, tenemos el mismo fogonero de 80 con parrilla, brasero y plancha, sin la cruz, en otra publicación nuestra: buscá 'Fogonero Asador + Parrilla + Plancha + Brasero 80cm'. ¡Saludos!" |
-| Parrilla + estaca 80 | Ayelén | ¿Cuándo llegaría a Villa Ramallo? / ¿Es envío gratis? | ✅ "¡Hola Ayelén! El envío sin cargo es en zona norte del GBA. A Villa Ramallo lo podés retirar por nuestro showroom en Benavídez o, si comprás, te cotizamos el envío por la mensajería de la compra. ¡Saludos!" |
-| Full 80 | Ayelén | ¿Envían a Villa Ramallo? ¿Precio? | ✅ la misma de arriba |
+| Parrilla + estaca 80 | Cecilia | Si ya tengo cruz, ¿lo puedo comprar sin la cruz? | ✅ enviada: "¡Hola Cecilia! Sí, tenemos el mismo fogonero de 80 con parrilla, brasero y plancha, sin la cruz, en otra publicación nuestra: buscá 'Fogonero Asador + Parrilla + Plancha + Brasero 80cm'. ¡Saludos!" |
+| Parrilla + estaca 80 | Ayelén | ¿Cuándo llegaría a Villa Ramallo? / ¿Es envío gratis? | ✅ enviada: "¡Hola Ayelén! El envío sin cargo es en zona norte del GBA. A Villa Ramallo lo podés retirar por nuestro showroom en Benavídez o, si comprás, te cotizamos el envío por la mensajería de la compra. ¡Saludos!" |
+| Full 80 | Ayelén | ¿Envían a Villa Ramallo? ¿Precio? | ✅ enviada, la misma de arriba |
 | Carretón 120 | Martín | Necesito saber cuándo llega antes de comprar | ⏳ plazo de entrega de Santi |
-| Carretón 100 | Leonel | Soy de Talar, ¿se puede ver el producto? | ✅ "¡Hola Leonel! Sí, tenemos showroom en Benavídez, muy cerca de El Talar: martes a viernes de 16 a 19 y sábados de 11 a 16. Y a El Talar el envío es sin cargo con nuestro flete. ¡Saludos!" |
+| Carretón 100 | Leonel | Soy de Talar, ¿se puede ver el producto? | ✅ enviada: "¡Hola Leonel! Sí, tenemos showroom en Benavídez, muy cerca de El Talar: martes a viernes de 16 a 19 y sábados de 11 a 16. Y a El Talar el envío es sin cargo con nuestro flete. ¡Saludos!" |
 | Carretón 100 | Leonardo | ¿Envío a La Plata gratis? ¿Cuándo despachan? | ⏳ plazo de Santi; envío: "lo cotizamos por la mensajería de la compra" |
 
 ### Lo que sigue, en orden
 
-1. Terminar envío + descripción + garantía en las 8 publicaciones restantes (tabla de arriba).
-2. Mandar las 4 respuestas ✅ y, con los datos de Santi, las otras.
-3. Fotos y video: bajar de `fg_producto_medios` (bucket `fogoneros`, `catalogo/`) a una carpeta
-   local y subirlos con la herramienta de subir archivo de la extensión. Empezar por Clásico 80 y 100.
-4. Con datos de Santi: Flex 25 km de El Talar, disponibilidad real, reactivar inactivas.
-5. Publicidad (decisión 4), recién cuando 1-3 estén hechos.
+1. ~~Envío + descripción + garantía en las 9~~ (hecho 12/12).
+2. ~~Respuestas ✅~~ (hecho 12/12). Con los datos de Santi, las 4 ⏳.
+3. ~~Fotos y video~~ (hecho 12/12 con lo que hay en el catálogo). **Faltan fotos**: el catálogo tiene 1 a 3
+   fotos limpias por combo y el plan pide 6 a 10 de 1200 px, con la primera sola y fondo claro. El
+   Clásico 120 no tiene ninguna. Pedirle a Santi una tanda en el showroom (cada medida entera de frente,
+   de costado, la parrilla en sus dos alturas, el brasero, con fuego), sin la vidriera de fondo.
+4. Mirar el lunes si los 9 videos pasaron la revisión; si alguno fue rechazado, ver el motivo.
+5. Con datos de Santi: Flex 25 km de El Talar, disponibilidad real, reactivar inactivas.
+6. Publicidad (decisión 4), recién cuando 1-3 estén hechos y los videos aprobados.
 
 ## Lo único que falta de Santi (tres datos, no decisiones)
 
@@ -419,6 +427,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 12/12 | Se leyó la cuenta real. Manuel delegó las decisiones. Plan consolidado |
 | 12/12 | **Precios de lista en 9 publicaciones** (5 activas y 4 inactivas, tabla Publicación ↔ combo). Las inactivas no se reactivaron: esperan el plazo de entrega de Santi. Falta: garantía 3 años, fotos, video, descripción, ficha, envíos y publicidad |
 | 12/12 | Clásico 80 completo (envío a cargo del comprador, descripción nueva, garantía 3 años). Encontradas 9 preguntas sin responder. La extensión se desconectó; ver **Estado de la ejecución** |
+| 12/12 | Las otras 8 con envío a cargo del comprador, descripción nueva y garantía 3 años (verificado releyendo cada una). Además se sacó el envío gratis a todo el país de las 4 "Parrilla + Estaca Cruz" fuera de lista, el Full 100 y la "Con Ruedas" (seguían con envío gratis sin límite). 5 preguntas respondidas. Fotos del catálogo en 8 y video en las 9 (recortados sin la vidriera con el Instagram). La calidad del Clásico 100 pasó de 47 a 58 con el video |
 
 ## Fuentes
 
