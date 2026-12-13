@@ -1,173 +1,218 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { anotarAporte, borrarAporte } from '@/app/(panel)/campana/acciones';
-import { useAviso } from '@/components/ui/avisos';
+import { useState } from 'react';
 import { Boton } from '@/components/ui/boton';
 import { Campo } from '@/components/ui/campo';
 import { Dialogo } from '@/components/ui/dialogo';
-import { IconoCruz } from '@/components/ui/iconos';
-import type { Aporte, Resumen } from '@/lib/pauta/resumen';
-import { diaCorto, pesos } from './formato';
+import type { Resumen } from '@/lib/pauta/resumen';
+import { DESTINOS } from './aportes';
+import { montoEscrito, pesos, porciento } from './formato';
 
-const DESTINOS = { meta: 'Instagram y Facebook', mercadolibre: 'Mercado Libre' } as const;
+const RAYAS = 'repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-acero) 55%, transparent) 0 3px, transparent 3px 6px)';
 
-function Barra({ usado, total, alto = 'h-3.5' }: { usado: number; total: number; alto?: string }) {
-  const parte = total > 0 ? Math.min(1, usado / total) : 0;
+function Barra({ usado, total }: { usado: number; total: number }) {
   return (
-    <div className={`overflow-hidden rounded-full bg-alta ${alto}`} aria-hidden="true">
-      <div className="h-full origin-left animate-llenar rounded-full bg-brasa" style={{ width: `${parte * 100}%` }} />
+    <div className="h-1.5 overflow-hidden rounded-full bg-alta" aria-hidden="true">
+      <div
+        className="h-full origin-left animate-llenar rounded-full bg-brasa"
+        style={{ width: `${total > 0 ? Math.min(100, (usado / total) * 100) : 0}%` }}
+      />
     </div>
   );
 }
 
-export function PlacaPlata({ r }: { r: Resumen }) {
-  const total = r.llegaMeta + r.pusoMercadoLibre;
-  const queda = total - r.gastado;
+function BarraPlata({ r }: { r: Resumen }) {
+  const parte = (n: number) => `${r.pusoMeta > 0 ? Math.min(100, (n / r.pusoMeta) * 100) : 0}%`;
   return (
-    <section aria-label="Plata de la publicidad" className="placa flex flex-col gap-4 rounded-2xl border-brasa/30 p-4 md:p-5">
-      <div>
-        <p className="font-semibold text-brasa-texto">{queda < 0 ? 'Se gastó de más' : 'Te queda'}</p>
-        <p className={`font-titulo text-7xl leading-none font-bold tabular-nums ${queda < 0 ? 'text-peligro' : ''}`}>
-          {pesos(Math.abs(queda))}
-        </p>
+    <div>
+      <div className="flex h-3.5 overflow-hidden rounded-full bg-alta" aria-hidden="true">
+        <div className="h-full shrink-0 origin-left animate-llenar bg-brasa" style={{ width: parte(r.gastado) }} />
+        {r.interes === null ? (
+          <div className="h-full w-2.5 shrink-0" style={{ background: RAYAS }} />
+        ) : (
+          <div
+            className="h-full shrink-0 origin-left animate-llenar bg-acero"
+            style={{ width: parte(r.interes), animationDelay: '120ms' }}
+          />
+        )}
       </div>
-      <Barra usado={r.gastado} total={total} />
-      <p className="flex flex-wrap justify-between gap-x-4 text-tinta-2 tabular-nums">
-        <span>Pusiste {pesos(r.puso)}</span>
-        <span>Se gastó {pesos(r.gastado)}</span>
-      </p>
-      <dl className="flex flex-col gap-3 border-t border-linea pt-4">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex justify-between gap-3">
-            <dt className="font-semibold">{DESTINOS.meta}</dt>
-            <dd className="shrink-0 text-right tabular-nums">
-              {r.quedaMeta > 0 ? `quedan ${pesos(r.quedaMeta)}` : 'Se terminó la plata'}
-            </dd>
-          </div>
-          <Barra usado={r.gastado} total={r.llegaMeta} alto="h-1.5" />
-          {r.quedaMeta > 0 && r.diasQueAlcanza !== null ? (
-            <p className="text-sm text-tinta-2">
-              {r.diasQueAlcanza === 0 ? 'Se termina hoy' : `Alcanza para unos ${r.diasQueAlcanza} ${r.diasQueAlcanza === 1 ? 'día' : 'días'}`} poniendo{' '}
-              {pesos(r.porDiaPrevisto)} por día
-            </p>
-          ) : null}
-        </div>
-        {r.pusoMercadoLibre > 0 ? (
-          <div className="flex flex-col gap-1.5">
-            <div className="flex justify-between gap-3">
-              <dt className="font-semibold">{DESTINOS.mercadolibre}</dt>
-              <dd className="tabular-nums">quedan {pesos(r.pusoMercadoLibre)}</dd>
-            </div>
-            <Barra usado={0} total={r.pusoMercadoLibre} alto="h-1.5" />
-            <p className="text-sm text-tinta-2">Todavía sin gastar</p>
-          </div>
-        ) : null}
-      </dl>
-    </section>
-  );
-}
-
-export function PlacaAportes({
-  aportes,
-  onCambio,
-  recargo,
-  hoy,
-  puedeAnotar,
-}: {
-  aportes: Aporte[];
-  onCambio: (cambio: (a: Aporte[]) => Aporte[]) => void;
-  recargo: number;
-  hoy: string;
-  puedeAnotar: boolean;
-}) {
-  const avisar = useAviso();
-  const [abierto, setAbierto] = useState(false);
-  const [guardando, iniciar] = useTransition();
-  const [destino, setDestino] = useState<Aporte['destino']>('meta');
-  const ordenar = (lista: Aporte[]) => [...lista].sort((a, b) => a.fecha.localeCompare(b.fecha));
-
-  async function poner(datos: Omit<Aporte, 'id'> & { id?: string }) {
-    const r = await anotarAporte(datos);
-    if (!r.ok) return avisar('error', r.error);
-    onCambio((a) => ordenar([...a, r.aporte]));
-    return r.aporte;
-  }
-
-  async function sacar(aporte: Aporte, conDeshacer: boolean) {
-    onCambio((a) => a.filter((x) => x.id !== aporte.id));
-    const r = await borrarAporte(aporte.id);
-    if (!r.ok) {
-      onCambio((a) => ordenar([...a, aporte]));
-      return avisar('error', r.error);
-    }
-    if (conDeshacer) {
-      avisar('ok', 'Borrado', { texto: 'Deshacer', alHacer: () => void poner({ ...aporte, monto: Number(aporte.monto) }) });
-    }
-  }
-
-  function guardar(form: FormData) {
-    const monto = Number(String(form.get('monto')).replace(/\D/g, ''));
-    iniciar(async () => {
-      const nuevo = await poner({ fecha: String(form.get('fecha')), monto, destino });
-      if (!nuevo) return;
-      setAbierto(false);
-      avisar('ok', 'Anotado', { texto: 'Deshacer', alHacer: () => void sacar(nuevo, false) });
-    });
-  }
-
-  return (
-    <section className="placa flex flex-col gap-3 rounded-2xl p-4 md:p-5">
-      <h2 className="text-3xl font-bold">Lo que pusiste</h2>
-      {aportes.length === 0 ? <p className="text-tinta-2">Todavía no hay plata cargada.</p> : null}
-      <ul className="flex flex-col divide-y divide-linea">
-        {aportes.map((a) => (
-          <li key={a.id} className="flex min-h-12 items-center gap-3 py-2">
-            <span className="w-16 shrink-0 text-tinta-2 tabular-nums">{diaCorto(a.fecha)}</span>
-            <span className="min-w-0 flex-1">{DESTINOS[a.destino]}</span>
-            <span className="font-semibold tabular-nums">{pesos(Number(a.monto))}</span>
-            {puedeAnotar ? (
-              <button
-                type="button"
-                onClick={() => void sacar(a, true)}
-                aria-label={`Borrar ${pesos(Number(a.monto))} del ${diaCorto(a.fecha)}`}
-                className="-mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-tinta-3 hover:bg-alta hover:text-tinta"
-              >
-                <IconoCruz />
-              </button>
-            ) : null}
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-tinta-2">
+        {[
+          { texto: 'Anuncios', fondo: 'var(--color-brasa)' },
+          { texto: 'Interés', fondo: r.interes === null ? RAYAS : 'var(--color-acero)' },
+          { texto: 'Queda', fondo: 'var(--color-alta)' },
+        ].map((l) => (
+          <li key={l.texto} className="flex items-center gap-1.5">
+            <span className="size-3 rounded-sm border border-linea" style={{ background: l.fondo }} />
+            {l.texto}
           </li>
         ))}
       </ul>
-      {recargo > 0 ? (
-        <p className="border-t border-linea pt-3 text-tinta-2">
-          La tarjeta cobra un {recargo.toLocaleString('es-AR')}% de más: de cada $ 100 que ponés, a los anuncios llegan ${' '}
-          {Math.round(10000 / (100 + recargo))}.
-        </p>
-      ) : null}
-      {puedeAnotar ? (
-        <>
-          <Boton variante="secundario" className="self-start" onClick={() => setAbierto(true)}>
-            Anotar plata
+    </div>
+  );
+}
+
+function CargarInteres({ medido, onGuardar }: { medido: boolean; onGuardar: (pct: number) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const [cobrado, setCobrado] = useState('');
+  const [debitado, setDebitado] = useState('');
+  const facebook = montoEscrito(cobrado);
+  const tarjeta = montoEscrito(debitado);
+  const completos = facebook > 0 && tarjeta > 0;
+  const pct = completos ? Math.round((tarjeta / facebook - 1) * 10_000) / 100 : 0;
+  const error = !completos
+    ? null
+    : pct < 0
+      ? 'La tarjeta no puede debitar menos de lo que cobró Facebook.'
+      : pct > 100
+        ? 'Revisá los montos: es más del doble.'
+        : null;
+
+  return (
+    <>
+      <Boton
+        variante="secundario"
+        className="text-base"
+        onClick={() => {
+          setCobrado('');
+          setDebitado('');
+          setAbierto(true);
+        }}
+      >
+        {medido ? 'Corregir interés' : 'Cargar interés'}
+      </Boton>
+      <Dialogo
+        abierto={abierto}
+        onCerrar={() => setAbierto(false)}
+        titulo="Interés de la tarjeta"
+        descripcion="Usá un mismo cobro, o la suma de los mismos cobros en los dos lados."
+      >
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!completos || error) return;
+            setAbierto(false);
+            onGuardar(pct);
+          }}
+        >
+          <Campo etiqueta="Facebook cobró" autoFocus inputMode="decimal" value={cobrado} onChange={(e) => setCobrado(e.target.value)} />
+          <Campo etiqueta="La tarjeta te debitó" inputMode="decimal" value={debitado} onChange={(e) => setDebitado(e.target.value)} />
+          <div aria-live="polite">
+            {!completos ? (
+              <p className="text-tinta-2">Completá los dos montos</p>
+            ) : error ? (
+              <p className="font-semibold text-peligro">{error}</p>
+            ) : (
+              <>
+                <p className="font-titulo text-4xl font-bold tabular-nums">Interés: {porciento(pct)}</p>
+                <p className="text-tinta-2 tabular-nums">{pesos(tarjeta - facebook)} de más</p>
+              </>
+            )}
+          </div>
+          <Boton type="submit" grande disabled={!completos || Boolean(error)}>
+            Guardar
           </Boton>
-          <Dialogo abierto={abierto} onCerrar={() => setAbierto(false)} titulo="Anotar plata">
-            <form action={guardar} className="flex flex-col gap-4">
-              <Campo etiqueta="Cuánto" name="monto" inputMode="numeric" required placeholder="500.000" />
-              <Campo etiqueta="Qué día" name="fecha" type="date" required defaultValue={hoy} max={hoy} />
-              <div role="group" aria-label="Para qué" className="grid grid-cols-2 gap-2">
-                {(Object.keys(DESTINOS) as Aporte['destino'][]).map((d) => (
-                  <Boton key={d} variante={destino === d ? 'primario' : 'secundario'} aria-pressed={destino === d} onClick={() => setDestino(d)}>
-                    {DESTINOS[d]}
-                  </Boton>
-                ))}
-              </div>
-              <Boton type="submit" grande disabled={guardando}>
-                {guardando ? 'Anotando…' : 'Anotar'}
-              </Boton>
-            </form>
-          </Dialogo>
-        </>
-      ) : null}
+        </form>
+      </Dialogo>
+    </>
+  );
+}
+
+function Fila({ nombre, children, fuerte }: { nombre: React.ReactNode; children: React.ReactNode; fuerte?: boolean }) {
+  return (
+    <div className={`flex min-h-11 items-center justify-between gap-3 ${fuerte ? 'border-t border-linea font-semibold' : ''}`}>
+      <dt className="flex items-center gap-2">{nombre}</dt>
+      <dd className="text-right tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+export function PlacaPlata({ r, puedeAnotar, onInteres }: { r: Resumen; puedeAnotar: boolean; onInteres: (pct: number) => void }) {
+  const medido = r.pct !== null;
+  const pasado = r.queda < 0;
+  const cerca = medido ? '' : 'cerca de ';
+  return (
+    <section aria-label="Plata de la publicidad" className="placa flex flex-col gap-4 rounded-2xl border-brasa/30 p-4 md:p-5">
+      <div>
+        <p className="font-semibold text-brasa-texto">{pasado ? 'Se gastó de más' : medido ? 'Te queda' : 'Te quedan cerca de'}</p>
+        <p className={`font-titulo text-7xl leading-none font-bold tabular-nums ${pasado ? 'text-peligro' : ''}`}>
+          {pesos(Math.abs(r.queda))}
+        </p>
+        {medido ? null : <p className="mt-1 text-tinta-2">Falta restarle el interés de la tarjeta. Puede ser un poco menos.</p>}
+      </div>
+      <BarraPlata r={r} />
+
+      <div className="grid gap-4 border-t border-linea pt-2 md:grid-cols-2 md:gap-5">
+        <div>
+          <dl>
+            <Fila nombre="Pusiste">{pesos(r.pusoMeta)}</Fila>
+            <Fila nombre="Anuncios">− {pesos(r.gastado)}</Fila>
+            <Fila
+              nombre={
+                <>
+                  Interés
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-sm font-semibold whitespace-nowrap tabular-nums ${
+                      medido ? 'bg-alta' : 'border border-dashed border-acero text-tinta-2'
+                    }`}
+                  >
+                    {r.pct === null ? 'Sin medir' : porciento(r.pct)}
+                  </span>
+                </>
+              }
+            >
+              {r.interes === null ? '—' : `− ${pesos(r.interes)}`}
+            </Fila>
+            <Fila nombre="Salió de la tarjeta" fuerte>
+              {pesos(r.salio)}
+              {medido ? null : <span className="block text-sm font-normal text-tinta-3">más el interés</span>}
+            </Fila>
+            <Fila nombre={<span className="text-brasa-texto">Te queda</span>} fuerte>
+              <span className="text-brasa-texto">
+                {cerca}
+                {pesos(r.queda)}
+              </span>
+            </Fila>
+          </dl>
+          {r.pct !== null ? (
+            <p className="text-sm text-tinta-3">Por cada $ 100 en anuncios, la tarjeta cobra $ {r.pct.toLocaleString('es-AR')} más.</p>
+          ) : null}
+          {puedeAnotar ? (
+            <div className="mt-2">
+              <CargarInteres medido={medido} onGuardar={onInteres} />
+            </div>
+          ) : null}
+        </div>
+
+        <dl className="flex flex-col gap-4 border-t border-linea pt-4 md:border-t-0 md:border-l md:pt-2 md:pl-5">
+          <div className="flex flex-col gap-1.5">
+            <dt className="font-semibold">{DESTINOS.meta}</dt>
+            <dd className="flex flex-col gap-1.5">
+              <span className="tabular-nums">{r.queda > 0 ? `quedan ${cerca}${pesos(r.queda)}` : 'Se terminó la plata'}</span>
+              <Barra usado={r.salio} total={r.pusoMeta} />
+              {r.queda > 0 && r.diasQueAlcanza !== null ? (
+                <span className="text-sm text-tinta-2">
+                  {r.diasQueAlcanza === 0
+                    ? 'Se termina hoy'
+                    : `Alcanza para unos ${r.diasQueAlcanza} ${r.diasQueAlcanza === 1 ? 'día' : 'días'}`}{' '}
+                  poniendo {pesos(r.porDiaPrevisto)} por día
+                </span>
+              ) : null}
+            </dd>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <dt className="font-semibold">{DESTINOS.mercadolibre}</dt>
+            <dd className="flex flex-col gap-1.5">
+              <span className="tabular-nums">{r.pusoMercadoLibre > 0 ? `quedan ${pesos(r.pusoMercadoLibre)}` : pesos(0)}</span>
+              <Barra usado={0} total={r.pusoMercadoLibre} />
+              <span className="text-sm text-tinta-2">
+                {r.pusoMercadoLibre > 0 ? 'Todavía sin gastar' : 'Todavía no pusiste plata acá'}
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </div>
     </section>
   );
 }

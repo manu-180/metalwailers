@@ -1,11 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { guardarInteres } from '@/app/(panel)/campana/acciones';
+import { useAviso } from '@/components/ui/avisos';
 import { sumarDias } from '@/lib/periodo';
 import { resumirPauta, type Aporte, type Estado, type FilaDia } from '@/lib/pauta/resumen';
+import { PorAnuncio } from './anuncios';
+import { PlacaAportes } from './aportes';
 import { GastoPorDia } from './dias';
-import { charlasTexto, colorDe, diaCorto, pesos } from './formato';
-import { PlacaAportes, PlacaPlata } from './plata';
+import { diaCorto, pesos } from './formato';
+import { PlacaPlata } from './plata';
 
 const PERIODOS = [
   { dias: 7, texto: '7 días' },
@@ -37,20 +41,48 @@ export function Campana({ filas, aportes: iniciales, estado, hoy, horasSinActual
     setAportes(iniciales);
   }
   const [periodo, setPeriodo] = useState(0);
-  const [resaltado, setResaltado] = useState<string | null>(null);
+  const [abiertos, setAbiertos] = useState<string[]>([]);
+  const resaltado = abiertos.at(-1) ?? null;
+  const avisar = useAviso();
+  const [pct, setPct] = useState(estado.recargo_pct);
+  const [pctVisto, setPctVisto] = useState(estado.recargo_pct);
+  if (pctVisto !== estado.recargo_pct) {
+    setPctVisto(estado.recargo_pct);
+    setPct(estado.recargo_pct);
+  }
+
+  async function cambiarInteres(nuevo: number | null, conDeshacer: boolean) {
+    const antes = pct;
+    setPct(nuevo);
+    const r = await guardarInteres(nuevo);
+    if (!r.ok) {
+      setPct(antes);
+      return avisar('error', r.error);
+    }
+    if (conDeshacer) {
+      avisar('ok', 'Interés guardado', {
+        texto: 'Deshacer',
+        alHacer: () => {
+          setPct(antes);
+          void guardarInteres(antes === null ? null : Number(antes));
+        },
+      });
+    }
+  }
   const [todos, setTodos] = useState(false);
 
-  const total = resumirPauta(filas, aportes, estado);
+  const medido = { ...estado, recargo_pct: pct };
+  const total = resumirPauta(filas, aportes, medido);
   const desde = periodo ? sumarDias(hoy, 1 - periodo) : '';
   const corte = resumirPauta(
     filas.filter((f) => f.fecha >= desde),
     aportes,
-    estado,
+    medido,
   );
   // Los colores salen de la historia completa: cambiar de período no repinta un anuncio.
   const anuncios = total.anuncios;
   const tarjetas = [
-    { titulo: 'Gastado', valor: pesos(corte.gastado) },
+    { titulo: 'Gastado en anuncios', valor: pesos(corte.gastado) },
     { titulo: 'Charlas', valor: corte.charlas.toLocaleString('es-AR') },
     { titulo: 'Costo por charla', valor: corte.costoPorCharla === null ? '—' : pesos(corte.costoPorCharla) },
     { titulo: 'Días con anuncios', valor: corte.dias.length.toLocaleString('es-AR') },
@@ -71,10 +103,10 @@ export function Campana({ filas, aportes: iniciales, estado, hoy, horasSinActual
 
       <div className="grid items-start gap-4 lg:grid-cols-12">
         <div className="animate-entra lg:col-span-7">
-          <PlacaPlata r={total} />
+          <PlacaPlata r={total} puedeAnotar={puedeAnotar} onInteres={(n) => void cambiarInteres(n, true)} />
         </div>
         <div className="animate-entra lg:col-span-5" style={{ animationDelay: '40ms' }}>
-          <PlacaAportes aportes={aportes} onCambio={setAportes} recargo={total.recargo} hoy={hoy} puedeAnotar={puedeAnotar} />
+          <PlacaAportes aportes={aportes} onCambio={setAportes} hoy={hoy} puedeAnotar={puedeAnotar} />
         </div>
       </div>
 
@@ -108,37 +140,14 @@ export function Campana({ filas, aportes: iniciales, estado, hoy, horasSinActual
       <div className="grid items-start gap-4 lg:grid-cols-12">
         <section className="placa rounded-2xl p-4 md:p-5 lg:col-span-6">
           <h2 className="text-3xl font-bold">Por anuncio</h2>
-          <ul className="mt-3 flex flex-col gap-1">
-            {corte.porAnuncio
-              .filter((a) => a.gasto > 0)
-              .map((a) => (
-                <li key={a.anuncio}>
-                  <button
-                    type="button"
-                    aria-pressed={resaltado === a.anuncio}
-                    onClick={() => setResaltado((r) => (r === a.anuncio ? null : a.anuncio))}
-                    className={`flex w-full flex-col gap-1.5 rounded-xl px-2 py-2.5 text-left transition-colors duration-150 ${
-                      resaltado === a.anuncio ? 'bg-alta' : 'hover:bg-alta/50'
-                    }`}
-                  >
-                    <span className="flex w-full items-center gap-2">
-                      <span className="size-3 shrink-0 rounded-sm" style={{ background: colorDe(anuncios.indexOf(a.anuncio)) }} />
-                      <span className="min-w-0 flex-1 font-semibold">{a.anuncio}</span>
-                      <span className="tabular-nums">{pesos(a.gasto)}</span>
-                    </span>
-                    <span className="text-sm text-tinta-2 tabular-nums">
-                      {a.costo === null ? 'Sin charlas todavía' : `${charlasTexto(a.charlas)} · ${pesos(a.costo)} cada una`}
-                    </span>
-                    <span className="h-1 w-full rounded-full bg-alta" aria-hidden="true">
-                      <span
-                        className="block h-full rounded-full"
-                        style={{ width: `${(a.gasto / Math.max(1, corte.gastado)) * 100}%`, background: colorDe(anuncios.indexOf(a.anuncio)) }}
-                      />
-                    </span>
-                  </button>
-                </li>
-              ))}
-          </ul>
+          <PorAnuncio
+            lista={corte.porAnuncio.filter((a) => a.gasto > 0)}
+            total={corte.gastado}
+            anuncios={anuncios}
+            hoy={hoy}
+            abiertos={abiertos}
+            onTocar={(anuncio) => setAbiertos((x) => (x.includes(anuncio) ? x.filter((y) => y !== anuncio) : [...x, anuncio]))}
+          />
         </section>
 
         <section className="placa rounded-2xl p-4 md:p-5 lg:col-span-6">

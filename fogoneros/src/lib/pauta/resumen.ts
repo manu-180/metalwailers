@@ -7,13 +7,16 @@ const suma = <T>(lista: T[], de: (x: T) => number) => lista.reduce((s, x) => s +
 export function resumirPauta(filas: FilaDia[], aportes: Aporte[], estado: Estado) {
   // La base devuelve numeric como texto en algunos clientes: todo pasa por Number.
   const gasto = (f: FilaDia) => Number(f.gasto);
-  const recargo = Number(estado.recargo_pct ?? 0);
+  // Null es "todavía sin medir", no cero: la pantalla no puede mostrarlo como si no hubiera interés.
+  const pct = estado.recargo_pct === null ? null : Number(estado.recargo_pct);
+  const conInteres = 1 + (pct ?? 0) / 100;
   const puso = suma(aportes, (a) => Number(a.monto));
   const pusoMeta = suma(aportes.filter((a) => a.destino === 'meta'), (a) => Number(a.monto));
   const pusoMercadoLibre = puso - pusoMeta;
-  const llegaMeta = Math.round(pusoMeta / (1 + recargo / 100));
   const gastado = suma(filas, gasto);
-  const quedaMeta = llegaMeta - gastado;
+  const interes = pct === null ? null : Math.round((gastado * pct) / 100);
+  const salio = gastado + (interes ?? 0);
+  const queda = pusoMeta - salio;
   const porDiaPrevisto = Number(estado.presupuesto_dia ?? 0);
 
   // El color sigue al anuncio por orden de aparición: sumar uno nuevo no repinta los viejos.
@@ -44,20 +47,26 @@ export function resumirPauta(filas: FilaDia[], aportes: Aporte[], estado: Estado
     .map((anuncio) => {
       const suyas = filas.filter((f) => f.anuncio === anuncio);
       const total = agrupar(suyas);
-      return { anuncio, campana: suyas[0].campana, ...total, costo: total.charlas ? total.gasto / total.charlas : null };
+      const porDia = [...new Set(suyas.map((f) => f.fecha))]
+        .sort()
+        .reverse()
+        .map((fecha) => ({ fecha, ...agrupar(suyas.filter((f) => f.fecha === fecha)) }))
+        .filter((d) => d.gasto > 0);
+      return { anuncio, campana: suyas[0].campana, ...total, costo: total.charlas ? total.gasto / total.charlas : null, porDia };
     })
     .sort((a, b) => b.gasto - a.gasto);
 
   const charlas = suma(filas, (f) => f.conversaciones);
   return {
-    recargo,
+    pct,
+    interes,
+    salio,
+    queda,
     puso,
     pusoMeta,
     pusoMercadoLibre,
-    llegaMeta,
     gastado,
-    quedaMeta,
-    diasQueAlcanza: porDiaPrevisto > 0 ? Math.max(0, Math.floor(quedaMeta / porDiaPrevisto)) : null,
+    diasQueAlcanza: porDiaPrevisto > 0 ? Math.max(0, Math.floor(queda / (porDiaPrevisto * conInteres))) : null,
     porDiaPrevisto,
     charlas,
     costoPorCharla: charlas ? gastado / charlas : null,

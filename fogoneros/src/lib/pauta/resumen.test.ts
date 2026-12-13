@@ -10,15 +10,22 @@ const aportes: Aporte[] = [
 const estado = { recargo_pct: null, presupuesto_dia: 50000, actualizado_at: null };
 
 describe('resumirPauta', () => {
-  it('separa la plata de Mercado Libre y calcula lo que queda para Meta', () => {
+  it('separa la plata de Mercado Libre y sin interés medido no lo inventa', () => {
     const r = resumirPauta([fila('2026-12-01', 'A', 100000, 50)], aportes, estado);
-    expect(r).toMatchObject({ puso: 600000, pusoMercadoLibre: 100000, llegaMeta: 500000, quedaMeta: 400000, diasQueAlcanza: 8, costoPorCharla: 2000 });
+    expect(r).toMatchObject({ pct: null, interes: null, pusoMeta: 500000, pusoMercadoLibre: 100000, salio: 100000, queda: 400000, diasQueAlcanza: 8, costoPorCharla: 2000 });
   });
 
-  it('con recargo, a la publicidad le llega menos', () => {
-    const r = resumirPauta([], aportes, { ...estado, recargo_pct: 25 });
-    expect(r.llegaMeta).toBe(400000);
-    expect(r.diasQueAlcanza).toBe(8);
+  it('suma el interés a lo que salió de la tarjeta y a los días que alcanza', () => {
+    const r = resumirPauta([fila('2026-12-01', 'A', 100000)], aportes, { ...estado, recargo_pct: 25 });
+    expect(r).toMatchObject({ interes: 25000, salio: 125000, queda: 375000, diasQueAlcanza: 6 });
+  });
+
+  it('de cada anuncio da el detalle por día, del más nuevo al más viejo', () => {
+    const r = resumirPauta([fila('2026-12-01', 'A', 10, 1), fila('2026-12-02', 'A', 20), fila('2026-12-02', 'A', 5, 2)], aportes, estado);
+    expect(r.porAnuncio[0].porDia).toEqual([
+      { fecha: '2026-12-02', gasto: 25, charlas: 2 },
+      { fecha: '2026-12-01', gasto: 10, charlas: 1 },
+    ]);
   });
 
   it('suma las versiones de un mismo anuncio y conserva el orden de aparición', () => {

@@ -41,3 +41,14 @@ export async function borrarAporte(id: string): Promise<Resultado> {
   const { error } = await supabaseAdmin().from('fg_pauta_aportes').delete().eq('id', id);
   return error ? { ok: false, error: 'No pudimos borrarlo. Probá de nuevo.' } : { ok: true };
 }
+
+const Interes = z.number().min(0).max(100).nullable();
+
+export async function guardarInteres(pct: number | null): Promise<Resultado> {
+  const valor = Interes.safeParse(pct);
+  if (!valor.success) return { ok: false, error: 'Revisá los dos montos.' };
+  const sesion = await exigirManuel();
+  if (!sesion.ok) return sesion;
+  const { error } = await supabaseAdmin().from('fg_pauta_estado').update({ recargo_pct: valor.data }).eq('id', 1);
+  return error ? { ok: false, error: 'No pudimos guardarlo. Probá de nuevo.' } : { ok: true };
+}
