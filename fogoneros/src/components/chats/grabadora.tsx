@@ -348,7 +348,7 @@ export function BotonMicrofono({
 }
 
 const PASOS: Record<'sitio' | 'telefono', string> = {
-  sitio: 'Tocá el ícono que está a la izquierda de la dirección, entrá a Permisos y prendé Micrófono.',
+  sitio: 'Arriba, tocá el ícono que está a la izquierda de app.metalwailers.com y prendé Micrófono. Si no lo ves, entrá a Permisos › Micrófono › Permitir.',
   telefono: 'En el teléfono: Ajustes › Aplicaciones › Chrome › Permisos › Micrófono › Permitir. Después volvé acá.',
 };
 
@@ -356,11 +356,13 @@ const PASOS: Record<'sitio' | 'telefono', string> = {
 // tanto, queda el grabador del teléfono. Antes era sólo un aviso que se iba y Santi no sabía qué tocar.
 export function AyudaMicrofono({
   falta,
+  insiste = false,
   onReintentar,
   onCerrar,
   alElegir,
 }: {
   falta: 'sitio' | 'telefono';
+  insiste?: boolean;
   onReintentar: () => void;
   onCerrar: () => void;
   alElegir: (audio: AudioGrabado) => void;
@@ -372,7 +374,7 @@ export function AyudaMicrofono({
           <IconoMicrofono />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold">Falta el permiso del micrófono</p>
+          <p className="text-base font-semibold">{insiste ? 'Chrome sigue bloqueando el micrófono' : 'Falta el permiso del micrófono'}</p>
           <p className="mt-0.5 text-base text-tinta-2">{PASOS[falta]}</p>
         </div>
         <button
@@ -393,10 +395,11 @@ export function AyudaMicrofono({
           Ya lo prendí
         </button>
         <label className="grid min-h-11 cursor-pointer place-items-center rounded-xl border border-control px-4 text-base font-semibold transition-[border-color,transform] duration-150 ease-salida hover:border-brasa-texto active:scale-[.97]">
-          Elegir un audio
+          Grabar con el teléfono
           <input
             type="file"
             accept="audio/*"
+            capture
             className="sr-only"
             onChange={(e) => {
               const archivo = e.target.files?.[0];

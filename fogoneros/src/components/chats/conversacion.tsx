@@ -126,6 +126,7 @@ export function Conversacion({
   const audios = useRef(new Map<string, AudioGrabado>());
   const micro = useSyncExternalStore(sinSuscripcion, puedeGrabar, () => false);
   const [sinPermiso, setSinPermiso] = useState<"sitio" | "telefono" | null>(null);
+  const [insisteMicro, setInsisteMicro] = useState(false);
   const [pendientes, setPendientes] = useState<Pendiente[]>([]);
   const [arrastrando, setArrastrando] = useState(false);
   const archivos = useRef(new Map<string, { pendiente: Pendiente; caption: string | null }>());
@@ -765,9 +766,14 @@ export function Conversacion({
               {sinPermiso && !pendientes.length && (
                 <AyudaMicrofono
                   falta={sinPermiso}
-                  onCerrar={() => setSinPermiso(null)}
-                  onReintentar={() => {
+                  insiste={insisteMicro}
+                  onCerrar={() => {
                     setSinPermiso(null);
+                    setInsisteMicro(false);
+                  }}
+                  onReintentar={() => {
+                    // Si Chrome sigue bloqueando, el aviso se queda y lo dice: antes se redibujaba igual y parecía que el botón no hacía nada.
+                    setInsisteMicro(true);
                     void grabadora.empezar();
                   }}
                   alElegir={(a) => {
