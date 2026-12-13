@@ -25,7 +25,9 @@ function fmw_img_base() {
 // Recortes de estudio sin fondo: las fotos principales de varios productos son flyers con precios
 // que quedan viejos apenas cambia un precio, por eso la tarjeta usa el render limpio.
 function fmw_recorte($id) {
-	$hay = [5120, 5104, 5063, 4631, 4619, 4607, 4595, 4583, 4571, 4559, 4501, 4489, 4477, 4465];
+	$con_estaca = [5063, 4631, 4619, 4607, 4595, 4583, 4571, 4559];
+	if (in_array((int) $id, $con_estaca, true)) return fmw_img_base() . 'p-' . (int) $id . '-libro.webp';
+	$hay = [5120, 5104, 4501, 4489, 4477, 4465];
 	return in_array((int) $id, $hay, true) ? fmw_img_base() . 'p-' . (int) $id . '.webp' : '';
 }
 
@@ -425,7 +427,7 @@ function fmw_inicio() {
 			<?php endif; ?>
 		</div>
 		<div class="fmw-hero__foto">
-			<img src="<?php echo esc_url($b . 'hero.webp'); ?>" alt="Fogonero Carretón con el fuego prendido y carne a la parrilla" fetchpriority="high" width="1200" height="1857">
+			<img src="<?php echo esc_url($b . 'hero-libro.webp'); ?>" alt="Fogonero Carretón con el fuego prendido y carne a la parrilla" fetchpriority="high" width="1200" height="1807">
 			<span class="fmw-brasas" aria-hidden="true"><?php for ($i = 0; $i < 16; $i++) echo '<i style="--x:' . (8 + ($i * 37) % 84) . '%;--t:' . (3.2 + ($i % 5) * .7) . 's;--dl:' . (($i * 0.61) % 5) . 's;--s:' . (2 + $i % 3) . 'px"></i>'; ?></span>
 		</div>
 	</div>
@@ -472,7 +474,7 @@ function fmw_inicio() {
 </section>
 
 <section class="fmw-hecho fmw-wrap">
-	<div class="fmw-hecho__foto fmw-rv"><img src="<?php echo esc_url($b . 'asado.webp'); ?>" alt="Fogonero con asado a la cruz y parrilla llena" loading="lazy" width="1100" height="1955"></div>
+	<div class="fmw-hecho__foto fmw-rv"><img src="<?php echo esc_url($b . 'asado-libro.webp'); ?>" alt="Fogonero con asado en la estaca libro y parrilla llena" loading="lazy" width="1100" height="1945"></div>
 	<div class="fmw-hecho__txt">
 		<p class="fmw-kicker fmw-kicker--osc">Cómo están hechos</p>
 		<h2 class="fmw-h2">Hierro pensado para durar toda la vida.</h2>
@@ -530,7 +532,7 @@ function fmw_bloque_showroom() {
 				<a class="fmw-btn fmw-btn--claro" href="<?php echo esc_url(FMW_MAPS); ?>" target="_blank" rel="noopener"><?php echo fmw_icono('pin'); ?>Cómo llegar</a>
 			</div>
 		</div>
-		<div class="fmw-show__foto fmw-rv"><img src="<?php echo esc_url($b . 'showroom.webp'); ?>" alt="Showroom de Fogoneros MW con fogoneros en exhibición" loading="lazy" width="1200" height="1598"></div>
+		<div class="fmw-show__foto fmw-rv"><img src="<?php echo esc_url($b . 'showroom-libro.webp'); ?>" alt="Showroom de Fogoneros MW con fogoneros en exhibición" loading="lazy" width="1200" height="1607"></div>
 	</div>
 </section>
 <?php
@@ -1217,7 +1219,7 @@ function fmw_ld_tienda() {
 		'name' => 'Fogoneros MW',
 		'url' => home_url('/'),
 		'logo' => content_url('uploads/2025/07/Logo-Horizontal-768x229-1.png'),
-		'image' => fmw_img_base() . 'showroom.webp',
+		'image' => fmw_img_base() . 'showroom-libro.webp',
 		'telephone' => '+54 9 11 7107-0390',
 		'priceRange' => '$$',
 		'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'Av. Gral. Juan Domingo Perón 4175, Altos del Encuentro Mall', 'addressLocality' => 'Benavídez', 'addressRegion' => 'Buenos Aires', 'addressCountry' => 'AR'],
@@ -1263,7 +1265,7 @@ add_action('wp_head', function () {
 	$titulo = wp_get_document_title();
 	$url = $v === 'producto' ? get_permalink(get_queried_object_id()) : (is_front_page() ? home_url('/') : get_permalink(get_queried_object_id()));
 	if ($v === 'catalogo') $url = fmw_url_catalogo();
-	$img = fmw_img_base() . 'hero.webp';
+	$img = fmw_img_base() . 'hero-libro.webp';
 	$ld = [];
 	if ($v === 'producto' && ($p = wc_get_product(get_queried_object_id()))) {
 		list($img) = fmw_img_producto($p);

@@ -353,7 +353,7 @@ el tiempo de disponibilidad, una promoción y cuotas (la promoción no se hace; 
   Mercado Libre.
 
 Quedaron 2 a 4 fotos por publicación, todas con la libro o sin estaca. Las 4 "Parrilla + Estaca Cruz"
-sin plancha (fuera de lista) siguen con la cruz: esperan que Santi diga si las vende.
+sin plancha (fuera de lista) siguen con la cruz: esperan que Santi diga si las vende. Regla de Manuel (12/12 a la noche): la estaca es siempre la libro, así que si se quedan hay que cambiarles fotos, título y descripción antes de reactivarlas. Las 2 que estaban activas (#1844735026 y #1844683460) se pausaron el 12/12.
 
 **Fotos que hay que pedirle a Claudia** (en el showroom, fondo claro, sin la vidriera ni el Instagram
 atrás, 1200 px o más):
