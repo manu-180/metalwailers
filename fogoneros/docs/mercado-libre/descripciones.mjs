@@ -1,5 +1,5 @@
 const personas = { 60: 6, 80: 10, 100: 15, 120: 25 };
-const estaca = (m) => (m >= 100 ? 'Estaca asador de 1 m (aguanta hasta 25 kg)' : 'Estaca asador de 0,75 m (aguanta hasta 15 kg)');
+const estaca = (m) => (m >= 100 ? 'Estaca libro de 1 m para asar a la estaca (aguanta hasta 25 kg)' : 'Estaca libro de 0,75 m para asar a la estaca (aguanta hasta 15 kg)');
 const regalo = (m) => (m >= 80 ? '- De regalo: sartén o provoletera' : null);
 
 const combos = {
@@ -15,12 +15,12 @@ const combos = {
   }),
   carreton100: () => ({
     titulo: 'FOGONERO CARRETÓN 100 CM CON RUEDAS',
-    trae: ['- Fogonero de 100 cm a 75 cm de altura, con ruedas de 65 cm para moverlo por el jardín', '- Parrilla semicircular con doble altura', '- Brasero', '- Plancha', '- Estaca asador de 1 m (aguanta hasta 25 kg)', '- De regalo: sartén o provoletera'],
+    trae: ['- Fogonero de 100 cm a 75 cm de altura, con ruedas de 65 cm para moverlo por el jardín', '- Parrilla semicircular con doble altura', '- Brasero', '- Plancha', '- Estaca libro de 1 m para asar a la estaca (aguanta hasta 25 kg)', '- De regalo: sartén o provoletera'],
     m: 100,
   }),
   carreton120: () => ({
     titulo: 'FOGONERO CARRETÓN 120 CM CON RUEDAS',
-    trae: ['- Fogonero de 120 cm a 75 cm de altura, con ruedas de 65 cm para moverlo por el jardín', '- Parrilla semicircular con doble altura', '- Brasero', '- Plancha', '- Estaca asador de 1 m (aguanta hasta 25 kg)', '- Sartén grande, sartén mediana y provoletera', '- De regalo: palita y atizador'],
+    trae: ['- Fogonero de 120 cm a 75 cm de altura, con ruedas de 65 cm para moverlo por el jardín', '- Parrilla semicircular con doble altura', '- Brasero', '- Plancha', '- Estaca libro de 1 m para asar a la estaca (aguanta hasta 25 kg)', '- Sartén grande, sartén mediana y provoletera', '- De regalo: palita y atizador'],
     m: 120,
   }),
 };
@@ -52,7 +52,7 @@ Medidas para elegir: 60 cm hasta 6 personas, 80 cm hasta 10, 100 cm hasta 15 y 1
 const id = process.argv[2];
 const mapa = {
   1844734452: combos.clasico(80), 1844824918: combos.clasico(100), 1844812046: combos.clasico(120), 1844760240: combos.clasico(60),
-  1859727432: combos.full(80), 1859521736: combos.full(120), 1859484478: combos.full(60),
+  1859727432: combos.full(80), 1859521736: combos.full(120), 1859484478: combos.full(60), 1859612762: combos.full(100),
   1437578311: combos.carreton100(), 1437565429: combos.carreton120(),
 };
 if (id) process.stdout.write(JSON.stringify(descripcion(mapa[id])));

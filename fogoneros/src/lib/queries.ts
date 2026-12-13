@@ -1,6 +1,7 @@
 import 'server-only';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import type { Aporte, Estado, FilaDia } from '@/lib/pauta/resumen';
 import { ventana, type Rango } from '@/lib/periodo';
 import { BUCKET, type Chat, type Config, type Mensaje, type Panel, type Nota } from '@/lib/tipos';
 
@@ -119,4 +120,20 @@ export async function firmarMedia(filas: { media_path: string | null; tipo: stri
   const resto = filas.filter((f) => f.tipo !== 'documento').map((f) => f.media_path);
   const [urlsResto, urlsDocumentos] = await Promise.all([firmarRutas(resto), firmarRutas(documentos, { descarga: true })]);
   return { ...urlsResto, ...urlsDocumentos };
+}
+
+export async function leerPauta() {
+  const supabase = await supabaseServidor();
+  const [filas, aportes, estado] = await Promise.all([
+    supabase.from('fg_pauta_dia').select('fecha,anuncio,campana,gasto,conversaciones').order('fecha').limit(5000),
+    supabase.from('fg_pauta_aportes').select('id,fecha,monto,destino').order('fecha'),
+    supabase.from('fg_pauta_estado').select('recargo_pct,presupuesto_dia,actualizado_at').eq('id', 1).single(),
+  ]);
+  const actual = firme(estado) as Estado;
+  return {
+    filas: firme(filas) as FilaDia[],
+    aportes: firme(aportes) as Aporte[],
+    estado: actual,
+    horasSinActualizar: actual.actualizado_at ? (Date.now() - Date.parse(actual.actualizado_at)) / 3_600_000 : null,
+  };
 }

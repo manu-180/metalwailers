@@ -36,6 +36,13 @@ export const IconoChats = (p: Props) => (
   </Base>
 );
 
+export const IconoCampana = (p: Props) => (
+  <Base {...p}>
+    <path d="M4 20h16" />
+    <path d="M7 16.5v-5M12 16.5v-12M17 16.5V9" />
+  </Base>
+);
+
 export const IconoWhatsapp = (p: Props) => (
   <Base {...p}>
     <rect x="7" y="3" width="10" height="18" rx="2" />

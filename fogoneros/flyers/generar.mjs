@@ -8,7 +8,7 @@ const plata = (n) => '$' + n.toLocaleString('es-AR');
 const solo = process.argv[2];
 
 const FIERRO = ['Parrilla de barrote 8 mm', 'Brasero', 'Plancha de hierro'];
-const estaca = (cm) => `Estaca asador ${cm <= 80 ? '0,75 m' : '1 m'}`;
+const estaca = (cm) => `Estaca libro ${cm <= 80 ? '0,75 m' : '1 m'}`;
 const P = { 60: 6, 80: 10, 100: 15, 120: 25 };
 const productos = [
   { clave: 'clasico-60', linea: 'Combo Clásico', num: '60', cm: 60, inc: ['Fogonero 60 cm', ...FIERRO], p: [295000, 355500, 378000, 440900] },
@@ -87,7 +87,7 @@ function guia() {
   <section class="panel">
     <div class="combos">
       <div><h3>Clásico</h3><p>Fogonero, parrilla de barrote, brasero y plancha</p></div>
-      <div><h3>Full</h3><p>Lo del Clásico más la estaca asador</p></div>
+      <div><h3>Full</h3><p>Lo del Clásico más la estaca libro</p></div>
       <div><h3>Fogón y Ranchada</h3><p>Fogonero, parrilla, brasero y provoletera</p></div>
       <div><h3>Campero y Carretón</h3><p>El Full sobre ruedas, a la altura de la mesa</p></div>
     </div>
@@ -124,7 +124,7 @@ function bienvenidaRuedas() {
     ['carreton-100', 'Carretón', '100', 15, 'Ruedas de 65 cm', 'Parrilla a 75 cm', 960000],
     ['carreton-120', 'Carretón', '120', 25, 'Ruedas de 65 cm', 'Parrilla a 75 cm', 1138000],
   ];
-  const incluye = ['Parrilla de barrote 8 mm', 'Brasero', 'Plancha de hierro', 'Estaca asador 1 m', 'Regalo en cada modelo'];
+  const incluye = ['Parrilla de barrote 8 mm', 'Brasero', 'Plancha de hierro', 'Estaca libro 1 m', 'Regalo en cada modelo'];
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">${CABEZA}<style>${css}</style></head><body class="bienvenida ruedas">
 <main class="flyer">
   <section class="escena">
