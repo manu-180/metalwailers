@@ -248,8 +248,8 @@ mañana"; el de lejos ve sólo "Retiro". Esa etiqueta es la que hoy les falta fr
 | **Fogoneros · principales** | Clásico 80, Clásico 100, Full 80, Full 100 | 3.500 | 10% (ROAS 10) |
 | **Fogoneros · resto** | las demás medidas, Ranchada, Campero, Carretones, Parrilla móvil | 1.500 | 12% (ROAS 8) |
 
-- Hoy corre una campaña automática de 3.000/día (ver **Cómo está la cuenta**): al crear las dos de
-  arriba se pausa, para no pagar dos veces.
+- La campaña automática de 3.000/día (id 349767033) está **pausada desde el 16/12**: 789 clics, 90.027 + IVA y 0 ventas
+  atribuidas en 30 días. No reactivarla; las dos de arriba la reemplazan.
 - Los montos son sin IVA: Mercado Libre cobra 21% más (3.000 por día salen 3.630).
 - **Total 5.000 por día + IVA (~182.000 al mes cobrados).** Del 18 al 23/12 sube a 8.000 sólo si la primera semana
   hubo ventas con ACOS menor al 15%. Tope del mes: 170.000; pasarlo requiere avisarle a Santi.
@@ -461,6 +461,22 @@ Simulación con los precios de efectivo del 12/12 (se rehace con la lista de Cla
 responder (7 por envío; una de General Pacheco, en zona). Tiempo de respuesta: 3 días. La venta del 8/12 (Clásico 80) sigue
 sin "Avisar entrega": el comprador dijo que retiraba el 9/12; confirmarlo con Claudia antes de tocarla.
 
+### Respuesta de Santi (16/12, 16:08): manda sobre lo de arriba
+
+- En la zona lo lleva **Gus** (flete propio, coordina horario con el cliente) y se suman **40.000 a cada fogonero**, chico o
+  grande. Fuera de la zona, **a coordinar con el vendedor** (Andreani).
+- Los 5 precios activos ya salen del efectivo de la lista de Claudia del 16/12 (÷ 0,83): no están viejos, falta sólo el envío.
+- Precio con los 40.000, un pago: Clásico 80 **573.500** · Clásico 100 **729.000** · Full 80 **671.000** · Carretón 100
+  **1.205.000** · Carretón 120 **1.419.500**. Se cargan el mismo día que se activa Flex, no antes.
+- Flex promete entrega en el día: antes de activarlo, confirmar que Gus llega a ese plazo, y peso y medidas.
+
+### Evelyn (Cinco Saltos, Río Negro): cambio temporal del 16/12
+
+Activa #4333104760 (Full 80 a 686.500, envío por Andreani incluido) y pausadas #1859727432 (la original, 622.800) y #4333059262
+(salió con Mercado Envíos, no sirve). Cuando compre o desista: activar la original, pausar #4333104760, revisar stock y que la
+descripción de la original siga diciendo zona norte sin cargo. Dos publicaciones con el mismo título y modelo comparten página
+y stock, y el comprador ve la más barata.
+
 ## Lo único que falta de Santi (tres datos, no decisiones)
 
 1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120) y de los de ruedas.
@@ -570,6 +586,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 12/12 | Estaca libro, no cruz (pedido de Santi): fuera las fotos de la cruz en Full 80, Carretón 100 y 120 y Clásico 80; fotos con la libro en Full 60/100/120 y Campero; descripciones del Full 100 y el Campero reescritas; título con "Estaca Libro" en Full 60 y 120. Verificado releyendo cada una. Lista de fotos para Claudia |
 | 12/12 | Resumen para Santi publicado (artefacto de arriba) con dos imágenes de lo que falta. Video del Carretón 120 ya publicado; 4 en revisión y 4 en espera. Manuel: la publicidad no espera los videos. En la web, el precio de 3 cuotas de cada combo es igual al de Mercado Libre |
 | 16/12 | Santi pidió envío gratis en 40 km de Benavídez con 50.000 a 60.000 sumados al precio. Cuenta revisada, Flex disponible sin activar. **No se cambió nada** |
+| 16/12 | **Pausada la campaña automática** (seguía activa, nadie la había tocado en 30 días). Publicación temporal para Evelyn. Santi definió 40.000 de envío en la zona con Gus |
 
 ## Para Santi (versión corta, la manda Manuel)
 
