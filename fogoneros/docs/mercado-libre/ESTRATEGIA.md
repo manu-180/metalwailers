@@ -208,6 +208,8 @@ Entrega:
 
 ### 3. Envíos: gratis y rápido cerca de El Talar, sólo retiro para el resto
 
+> Cambió el 16/12: ver **Pedido de Santi del 16/12**.
+
 Mercado Libre no deja elegir en qué zona se muestra una publicación ni un anuncio. **La zona se
 controla con la forma de entrega**: el que busca desde zona norte ve "Envío gratis" y "Llega
 mañana"; el de lejos ve sólo "Retiro". Esa etiqueta es la que hoy les falta frente a la competencia.
@@ -427,6 +429,38 @@ Quedan 4 que esperan datos de Santi (⏳):
 5. Con datos de Santi: Flex 25 km de El Talar, disponibilidad real, reactivar inactivas.
 6. Publicidad (decisión 4): no espera la aprobación de los videos. Por qué 5.000 y no 10.000 por día, comparado con Meta: está explicado en el resumen para Santi (https://claude.ai/artifact/9H2s1MrGWw2s9LoCcqqYYU, pestaña Lo que sigue).
 
+## Pedido de Santi del 16/12 (manda sobre la decisión 3; nada aplicado todavía)
+
+- **Último pedido (15:00):** envío gratis sólo en **40 km alrededor de Benavídez**, sumando 50.000 a 60.000 al
+  precio. Afuera, envío a cargo del comprador (al sur sale 250.000 a 300.000). Deja sin efecto lo que
+  había dicho a las 12:51 (gratis a todo el país en 60 y 80, y sumar 80.000 / 150.000 / 180.000 en los de 100 y con ruedas).
+- **Se hace con Envíos Flex**: visto el 16/12 en *Preferencias de venta*, disponible y **sin activar**. Acepta hasta
+  80 kg y 300 cm por lado. La zona se elige por localidad, no por radio. Promete entrega en el día: no activarlo
+  sin peso, medidas y días de reparto de Santi. Si los de ruedas pasan los 80 kg, quedan con entrega a acordar.
+- **Precios:** efectivo actualizado (lo pasa Claudia, sin recargos de ella) + envío, dividido por el factor de la decisión 1.
+  Precio nuevo y Flex salen juntos: subir antes es cobrar un envío que no se da.
+- El recargo lo paga también quien retira o vive lejos, porque Mercado Libre muestra un solo precio.
+
+Simulación con los precios de efectivo del 12/12 (se rehace con la lista de Claudia; envío 50.000 en 60 y 80, 60.000 en el resto):
+
+| Combo | Efectivo | Envío | Un pago | 3 cuotas | 6 cuotas |
+|---|---|---|---|---|---|
+| Clásico 60 | 295.000 | 50.000 | 416.000 | 463.500 | 492.500 |
+| Clásico 80 | 436.000 | 50.000 | 586.000 | 652.500 | 693.500 |
+| Clásico 100 | 565.000 | 60.000 | 753.500 | 839.000 | 892.000 |
+| Clásico 120 | 760.000 | 60.000 | 988.000 | 1.101.000 | 1.170.000 |
+| Full 60 | 397.000 | 50.000 | 539.000 | 600.000 | 638.000 |
+| Full 80 | 517.000 | 50.000 | 683.500 | 761.500 | 809.000 |
+| Full 100 | 650.000 | 60.000 | 855.500 | 953.500 | 1.013.000 |
+| Full 120 | 795.000 | 60.000 | 1.030.500 | 1.148.000 | 1.220.000 |
+| Campero 100 | 907.000 | 60.000 | 1.165.500 | 1.298.000 | 1.379.500 |
+| Carretón 100 | 960.000 | 60.000 | 1.229.000 | 1.369.500 | 1.455.500 |
+| Carretón 120 | 1.138.000 | 60.000 | 1.443.500 | 1.608.500 | 1.709.000 |
+
+**Cuenta al 16/12:** 5 activas, todas "acordás la entrega" y ninguna con envío gratis. 0 ventas en 7 días, 12 preguntas sin
+responder (7 por envío; una de General Pacheco, en zona). Tiempo de respuesta: 3 días. La venta del 8/12 (Clásico 80) sigue
+sin "Avisar entrega": el comprador dijo que retiraba el 9/12; confirmarlo con Claudia antes de tocarla.
+
 ## Lo único que falta de Santi (tres datos, no decisiones)
 
 1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120) y de los de ruedas.
@@ -535,6 +569,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 12/12 | Santi: el 15,5% no alcanza. Leídas las 11 ventas y las facturas de noviembre y diciembre: 14% + 1,5% a 3% de IIBB (17% peor caso); la factura mensual junta Mercado Pago (cuotas de la web, Point) con Mercado Libre; ya corría una campaña automática de ~109.000 por mes. Propuesta de 3 y 6 cuotas sin interés en la decisión 1 y versión para Santi abajo. **No se cambió ningún precio** |
 | 12/12 | Estaca libro, no cruz (pedido de Santi): fuera las fotos de la cruz en Full 80, Carretón 100 y 120 y Clásico 80; fotos con la libro en Full 60/100/120 y Campero; descripciones del Full 100 y el Campero reescritas; título con "Estaca Libro" en Full 60 y 120. Verificado releyendo cada una. Lista de fotos para Claudia |
 | 12/12 | Resumen para Santi publicado (artefacto de arriba) con dos imágenes de lo que falta. Video del Carretón 120 ya publicado; 4 en revisión y 4 en espera. Manuel: la publicidad no espera los videos. En la web, el precio de 3 cuotas de cada combo es igual al de Mercado Libre |
+| 16/12 | Santi pidió envío gratis en 40 km de Benavídez con 50.000 a 60.000 sumados al precio. Cuenta revisada, Flex disponible sin activar. **No se cambió nada** |
 
 ## Para Santi (versión corta, la manda Manuel)
 
