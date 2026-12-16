@@ -108,12 +108,31 @@ function bienvenidaPatas() {
 <main class="flyer">
   <section class="escena">
     <header class="cabecera"><div class="marca"><img class="logo" src="rec/logo-alfa.png"></div><div class="sello"><b>Fábrica</b><span>propia en Benavídez</span></div></header>
-    <div class="titulo"><p class="tipo">Fogoneros MW</p><p class="linea">Un fogonero<br>para toda la vida</p><p class="medida">Elegí la medida según cuántos comen. Precio del combo con parrilla, brasero y plancha</p></div>
-    <div class="fila">${ms.map(([c, cm, pe, p]) => `<figure style="--cm:${cm}"><img src="rec/${c}.png"><figcaption><b>${cm}</b><span>cm</span><em>hasta ${pe} personas</em><small>${plata(p)}</small></figcaption></figure>`).join('')}</div>
+    <div class="titulo"><p class="tipo">Fogoneros MW</p><p class="linea">Un fogonero para toda la vida</p><p class="medida">Precio del Combo Clásico. Con estaca libro, el Combo Full</p></div>
+    <div class="fila">${ms.map(([c, cm, pe, p]) => `<figure style="--cm:${cm}"><img src="rec/${c.replace('clasico', 'full')}.png"><figcaption><b>${cm}</b><span>cm</span><em>hasta ${pe} personas</em><small>${plata(p)}</small></figcaption></figure>`).join('')}</div>
   </section>
   <section class="panel">
     <div class="virtudes">${virtudes.map(([n, u, t]) => `<div><p><b>${n}</b><i>${u}</i></p><span>${t}</span></div>`).join('')}</div>
     <footer class="pie"><span>Combos con parrilla, brasero y plancha</span><span>Envíos a todo el país</span><span class="wa">11 7107-0390</span></footer>
+  </section>
+</main></body></html>`;
+}
+
+function bienvenidaFull() {
+  const ms = [['full-60', 60, 6, 397000], ['full-80', 80, 10, 517000], ['full-100', 100, 15, 650000], ['full-120', 120, 25, 795000]];
+  const incluye = ['Parrilla de barrote 8 mm', 'Brasero', 'Plancha de hierro', 'Estaca libro', 'Sartén o provoletera de regalo desde el 80'];
+  const virtudes = [['3,2', 'mm', 'Chapa gruesa en todo el fogonero'], ['650°', '', 'Pintura de alta temperatura'], ['8', 'mm', 'Parrilla de barrote redondo'], ['3', 'años', 'De garantía de fábrica']];
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">${CABEZA}<style>${css}</style></head><body class="bienvenida patas full">
+<main class="flyer">
+  <section class="escena">
+    <header class="cabecera"><div class="marca"><img class="logo" src="rec/logo-alfa.png"></div><div class="sello"><b>3 años</b><span>de garantía de fábrica</span></div></header>
+    <div class="titulo"><p class="tipo">Fogoneros MW</p><p class="linea">Combo Full</p><p class="medida">El fogonero con todo y la estaca libro</p></div>
+    <div class="fila">${ms.map(([c, cm, pe, p]) => `<figure style="--cm:${cm}"><img src="rec/${c}.png"><figcaption><b>${cm}</b><span>cm</span><em>hasta ${pe} personas</em><small>${plata(p)}</small></figcaption></figure>`).join('')}</div>
+  </section>
+  <section class="panel">
+    <div class="trae"><p class="etq">El Combo Full trae</p><ul>${incluye.map((i) => `<li>${i}</li>`).join('')}</ul></div>
+    <div class="virtudes">${virtudes.map(([n, u, t]) => `<div><p><b>${n}</b><i>${u}</i></p><span>${t}</span></div>`).join('')}</div>
+    <footer class="pie"><span>Efectivo o transferencia</span><span>Cuotas fijas con Mercado Pago</span><span>Envíos a todo el país</span><span class="wa">11 7107-0390</span></footer>
   </section>
 </main></body></html>`;
 }
@@ -218,7 +237,7 @@ const trabajosSeg = [
 ];
 
 fs.mkdirSync(path.join(DIR, 'out'), { recursive: true });
-const trabajos = [...productos.map((x) => [x.clave, html(x)]), ['guia-medidas', guia()], ['bienvenida-patas', bienvenidaPatas()], ['bienvenida-ruedas', bienvenidaRuedas()], ...accesorios.map((x) => [x.clave, accesorio(x)]), ...trabajosSeg].filter(([c]) => !solo || c === solo || (solo === 'seg' && c.startsWith('seg-')));
+const trabajos = [...productos.map((x) => [x.clave, html(x)]), ['guia-medidas', guia()], ['bienvenida-patas', bienvenidaPatas()], ['bienvenida-full', bienvenidaFull()], ['bienvenida-ruedas', bienvenidaRuedas()], ...accesorios.map((x) => [x.clave, accesorio(x)]), ...trabajosSeg].filter(([c]) => !solo || c === solo || (solo === 'seg' && c.startsWith('seg-')));
 for (const [clave, contenido] of trabajos) {
   const archivo = path.join(DIR, `_${clave}.html`);
   fs.writeFileSync(archivo, contenido);

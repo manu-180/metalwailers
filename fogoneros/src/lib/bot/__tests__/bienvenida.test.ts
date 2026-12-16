@@ -63,7 +63,7 @@ beforeEach(() => {
   });
 });
 
-describe('bienvenida: audio, dos flyers y una pregunta', () => {
+describe('bienvenida: audio, tres flyers y una pregunta', () => {
   it('manda saludo, audio y flyers en ese orden, y recién ahí el modelo pregunta', async () => {
     const chat = d.chat();
     d.mensaje(chat.id as string, { texto: 'Hola! Quiero precios y medidas del fogonero' });
@@ -73,7 +73,7 @@ describe('bienvenida: audio, dos flyers y una pregunta', () => {
     const [, producto, , maximo, conLink, conPie] = h.mandarProducto.mock.calls[0];
     expect(producto.clave).toBe('bienvenida');
     expect([maximo, conLink, conPie]).toEqual([Infinity, false, false]);
-    expect(textoDelTurno()).toContain('los dos flyers de bienvenida');
+    expect(textoDelTurno()).toContain('los tres flyers de bienvenida');
     expect(textoDelTurno()).toContain('de qué zona sos');
   });
 

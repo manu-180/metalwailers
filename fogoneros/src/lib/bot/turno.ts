@@ -186,7 +186,7 @@ async function mandarAudioDeBienvenida(config: Config, chat: Chat): Promise<bool
   return false;
 }
 
-// Van sin pie: Santi quiere audio, dos flyers y una pregunta, nada más en el medio.
+// Van sin pie: Santi quiere audio, tres flyers y una pregunta, nada más en el medio.
 async function mandarFlyersDeBienvenida(chat: Chat): Promise<boolean> {
   let bienvenida: Producto | null;
   try {

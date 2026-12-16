@@ -119,7 +119,14 @@ body{font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased
 .bienvenida figcaption small{flex-basis:100%;margin-top:6px;font-size:16px;font-weight:700;color:#8a6a3f}
 
 .patas .linea{line-height:.88}
-.patas figure{width:calc(var(--cm) * 2.6px)}
+.patas figure{width:calc(var(--cm) * 2px)}
+.patas .linea{font-size:78px}
+.patas .medida{max-width:760px;font-size:22px}
+.full .linea{font-size:96px}
+.full .virtudes{grid-template-columns:repeat(4,1fr);gap:20px;margin-top:0;align-self:start}
+.full .virtudes b{font-size:50px}
+.full .virtudes i{font-size:22px}
+.full .virtudes span{font-size:15px;margin-top:6px}
 .patas figure img{width:100%}
 .patas figcaption small{font-family:"Big Shoulders Display";font-weight:900;font-size:46px;line-height:1;color:#1c1916;margin-top:10px;white-space:nowrap}
 .virtudes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:30px 56px;align-content:start;margin-top:4px}
