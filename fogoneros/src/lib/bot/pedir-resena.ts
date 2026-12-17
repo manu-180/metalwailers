@@ -15,7 +15,9 @@ type ParaResena = Pick<Chat, 'id' | 'jid' | 'telefono' | 'nombre' | 'ultimo_at' 
 // La relectura deja la marca; acá sólo se manda si nadie escribió desde esa lectura.
 export function listoParaResena(chat: ParaResena, ahora: Date): boolean {
   if (!chat.resena_lista_at || chat.etiqueta === 'descartado') return false;
+  // Una charla quieta hace días ya se enfrió: el pedido llegaría de la nada.
   if (ahora.getTime() - Date.parse(chat.resena_lista_at) > VIGENCIA_MS) return false;
+  if (!chat.ultimo_at || ahora.getTime() - Date.parse(chat.ultimo_at) > VIGENCIA_MS) return false;
   return Boolean(chat.ultimo_at && chat.interes_hasta && Date.parse(chat.ultimo_at) <= Date.parse(chat.interes_hasta));
 }
 

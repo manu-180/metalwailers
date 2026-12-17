@@ -51,3 +51,14 @@ describe('reseña', () => {
     expect(pulir(textoDeResena(null, false, link))).toMatch(/^Gracias por escribirnos! Si te gustó/);
   });
 });
+
+describe('listoParaResena', () => {
+  it('sólo si nadie escribió desde la lectura y la charla no se enfrió', async () => {
+    const { listoParaResena } = await import('../pedir-resena');
+    const c = { id: 'c', jid: 'j', telefono: '1', nombre: null, venta_at: null, etiqueta: null, ultimo_at: '2026-12-17T14:00:00Z', interes_hasta: '2026-12-17T14:00:00Z', resena_lista_at: '2026-12-17T14:25:00Z' };
+    expect(listoParaResena(c, ahora)).toBe(true);
+    expect(listoParaResena({ ...c, ultimo_at: '2026-12-17T14:30:00Z' }, ahora)).toBe(false);
+    expect(listoParaResena({ ...c, ultimo_at: '2026-12-12T14:00:00Z', interes_hasta: '2026-12-12T14:00:00Z' }, ahora)).toBe(false);
+    expect(listoParaResena({ ...c, etiqueta: 'descartado' }, ahora)).toBe(false);
+  });
+});
