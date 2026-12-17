@@ -5,7 +5,9 @@ import { armarHistorial } from './historial';
 import { armarSystem, bloqueTurno } from './prompt';
 import { limpiarSalida } from './salida';
 
-export const MAX_SEGUIMIENTOS = 5;
+export { pideQueNoInsistan } from './no-insistir';
+
+export const MAX_SEGUIMIENTOS = 3;
 export const HERRAMIENTA_SEGUIMIENTO = 'decidir_seguimiento';
 // Haiku escribía todos parecidos y copiaba horarios viejos de la charla (08/12).
 const MODELO_SEGUIMIENTO = 'claude-sonnet-5-5';
@@ -28,16 +30,15 @@ export const CON_CUOTAS = [
 export type Decision =
   | { accion: 'enviar'; mensaje: string; clave: string; path: string }
   | { accion: 'no_quiere'; motivo: string }
+  | { accion: 'no_insistir'; motivo: string }
   | { accion: 'ahora_no'; motivo: string };
 
 const clavePieza = (pieza: Pieza, producto: string) => (pieza === 'cuotas' ? `seg-cuotas-${producto}` : `seg-${pieza}`);
 
 const ANGULOS = [
-  'Primer día: retomá exactamente lo que estaba mirando y sumale algo para que se lo imagine en su casa (suele ir fuego).',
-  'Segundo día: resolvé la duda o el freno que se lee en la charla (precio: cuotas; calidad: durar; distancia: envio).',
-  'Tercer día: otro motivo concreto que todavía no usaste, atado a lo que contó (para cuántos es, su zona, la ocasión).',
-  'Cuarto día: invitalo a dar un paso fácil (verlo en el showroom si le queda cerca; si no, cómo le llega o las cuotas).',
-  'Quinto día y último: corto y cálido, decile que no le vas a escribir más seguido y que cuando quiera lo retoman por acá.',
+  'Primer mensaje: retomá lo que estaba mirando y sumale algo para que se lo imagine en su casa (suele ir fuego).',
+  'Segundo mensaje: resolvé la duda o el freno que se lee en la charla (precio: cuotas; calidad: durar; distancia: envio; verlo: showroom).',
+  'Tercer mensaje y último: una o dos líneas cortas y cálidas, sin pregunta y sin vender: que cuando quiera lo retoma por acá y que no le escribís más para no molestar (no digas "más seguido": suena a que le vas a seguir escribiendo).',
 ];
 
 function bloqueSeguimiento(n: number, libres: Pieza[]): string {
@@ -45,7 +46,8 @@ function bloqueSeguimiento(n: number, libres: Pieza[]): string {
 La persona no contestó. En este turno no conversás: decidís si le escribís hoy y qué, llamando siempre a ${HERRAMIENTA_SEGUIMIENTO}: sin esa llamada no sale nada.
 
 accion:
-- no_quiere: dijo en sus palabras que no quiere comprar, que no le interesa, que ya compró en otro lado o que no le escriban. Sólo si fue claro y lo dijo la persona, no nosotros. "Lo pienso", "es caro", "más adelante", "te aviso" o el silencio NO son no_quiere.
+- no_insistir: dijo que avisa ella, que lo piensa, que lo consulta o que espera algo suyo (cobrar, mudarse), o se quejó de que le escribimos mucho. No se le escribe más hasta que escriba ella.
+- no_quiere: dijo en sus palabras que no quiere comprar, que no le interesa, que ya compró en otro lado o que no le escriban. Sólo si fue claro y lo dijo la persona, no nosotros. "Es caro", "más adelante" o el silencio NO son no_quiere.
 - ahora_no: hoy no corresponde (quedó en escribir en una fecha que no llegó, ya compró con nosotros, está coordinando o esperando una respuesta nuestra, o no es un cliente: proveedor, conocido o equipo).
 - enviar: en todos los demás casos.
 
@@ -58,7 +60,8 @@ Si es enviar, escribí mensaje y elegí pieza. El mensaje va como pie de la imag
 - Que la oración se entienda sola y suene hablada. Sumá algo nuevo, no repitas mensajes anteriores ni aperturas anteriores.
 - Cada seguimiento con información distinta. Lo que ya le ofrecimos (cuotas, envío, showroom, fotos de asados) y no contestó no se vuelve a ofrecer, y no le preguntes por algo que no le interesó: así se siente perseguido.
 - Prohibido: "te quedó alguna duda", "te escribo para", "cómo va? te escribo por los fogoneros", "quedó pendiente", "te quedó dando vueltas", "te quedó buenísimo", "mirá cómo se ve", reclamar que no contestó, urgencias, descuentos o cualquier dato que no esté en el CONTEXTO.
-- Salvo el quinto, cerrá con una sola pregunta concreta que se conteste en dos palabras.
+- Pasaron días desde el último mensaje: no hables como si la charla hubiera sido ayer ni digas qué día fue.
+- Salvo el tercero, cerrá con una sola pregunta concreta que se conteste en dos palabras.
 - ${ANGULOS[Math.min(n, ANGULOS.length - 1)]} Es una guía: manda lo que pide la charla.
 
 Piezas disponibles hoy:
@@ -74,7 +77,7 @@ function herramienta(libres: Pieza[]): Anthropic.Beta.BetaTool {
     input_schema: {
       type: 'object',
       properties: {
-        accion: { type: 'string', enum: ['enviar', 'no_quiere', 'ahora_no'] },
+        accion: { type: 'string', enum: ['enviar', 'no_insistir', 'no_quiere', 'ahora_no'] },
         motivo: { type: 'string', description: 'Una línea: en qué parte de la charla se basa la decisión.' },
         mensaje: { type: 'string', description: 'El mensaje para la persona. Vacío si no es enviar.' },
         pieza: { type: 'string', enum: libres },
@@ -105,7 +108,8 @@ export function armarPedidoSeguimiento({ n, mensajes, contexto, notas, enviados,
   const nuevas = todas.filter((p) => p === 'cuotas' ? !enviados.some((c) => c.startsWith('seg-cuotas-')) : !enviados.includes(`seg-${p}`));
   const libres = nuevas.length ? nuevas : todas;
   // El historial termina en un mensaje nuestro y la API pide que el último sea del usuario.
-  const nota = `[Seguimiento ${n + 1}: la persona no contestó.]`;
+  const dias = Math.floor((ahora.getTime() - Date.parse(mensajes.at(-1)!.creado)) / 86_400_000);
+  const nota = `[Seguimiento ${n + 1}: la persona no contestó.${dias > 0 ? ` El último mensaje fue hace ${dias} ${dias === 1 ? 'día' : 'días'}.` : ''}]`;
   return {
     system: [
       ...armarSystem(contexto, notas),
@@ -128,7 +132,7 @@ export function leerDecision(respuesta: Respuesta): Decision | null {
   const dato = (llamada?.input ?? {}) as Record<string, unknown>;
   const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
   const motivo = texto(dato.motivo).slice(0, 200) || 'Sin motivo';
-  if (dato.accion === 'no_quiere' || dato.accion === 'ahora_no') return { accion: dato.accion, motivo };
+  if (dato.accion === 'no_quiere' || dato.accion === 'no_insistir' || dato.accion === 'ahora_no') return { accion: dato.accion, motivo };
   if (dato.accion !== 'enviar') return null;
 
   const mensaje = limpiarSalida(texto(dato.mensaje)).join('\n\n');
@@ -147,17 +151,17 @@ export type DecisionRetomar = { accion: 'enviar'; mensaje: string } | { accion: 
 
 function bloqueRetomar(nota: string | null): string {
   return `# RETOMAR LA CHARLA
-Claudia agendó retomar hoy esta charla. ${nota ? `Lo que pidió que le digas: "${nota}".` : 'No dejó indicaciones: retomá desde donde quedó.'}
+Tu compañera agendó retomar hoy esta charla. ${nota ? `Lo que pidió que le digas: "${nota}".` : 'No dejó indicaciones: retomá desde donde quedó.'}
 En este turno no conversás: decidís y escribís un solo mensaje, llamando siempre a ${HERRAMIENTA_RETOMAR}: sin esa llamada no sale nada.
 
 accion:
-- ahora_no: la charla ya siguió por otro lado después de que se agendó (la persona escribió y se está atendiendo) o lo que pidió Claudia ya no tiene sentido.
+- ahora_no: la charla ya siguió por otro lado después de que se agendó (la persona escribió y se está atendiendo) o lo que pidió tu compañera ya no tiene sentido.
 - enviar: en todos los demás casos.
 
 El mensaje:
-- Retomá lo último que quedó hablado y lo que pidió Claudia, con sus datos (medida, para cuántos, zona, la fecha que dijo la persona). Si dijo "después de las fiestas" o "a fin de mes", nombralo.
+- Retomá lo último que quedó hablado y lo que pidió tu compañera, con sus datos (medida, para cuántos, zona, la fecha que dijo la persona). Si dijo "después de las fiestas" o "a fin de mes", nombralo.
 - De una a tres líneas, con la voz de Santi: cálido, sin presión, sin reclamar que no contestó.
-- Precios, horarios y promociones sólo si están en el CONTEXTO de hoy o en lo que pidió Claudia. Nada inventado.
+- Precios, horarios y promociones sólo si están en el CONTEXTO de hoy o en lo que pidió tu compañera. Nada inventado.
 - El nombre sólo si es claramente un nombre de pila.
 - Sumá algo nuevo: no repitas lo último que ya le dijimos ni le vuelvas a preguntar lo que no contestó.
 - Prohibido: "te escribo para", "te escribo por", "retomar", "te quedó alguna duda", "quedó pendiente", "cómo va? te escribo", urgencias o descuentos que no estén en el CONTEXTO.
@@ -188,7 +192,7 @@ export type DatosRetomar = Omit<DatosSeguimiento, 'n' | 'enviados'> & { nota: st
 export function armarPedidoRetomar({ mensajes, contexto, notas, ahora, nota }: DatosRetomar) {
   const historial = armarHistorial(mensajes);
   if (historial.length === 0) return null;
-  const aviso = { type: 'text' as const, text: '[Retomar: hoy es el día que agendó Claudia.]' };
+  const aviso = { type: 'text' as const, text: '[Retomar: hoy es el día que agendó tu compañera.]' };
   const ultimo = historial.at(-1)!;
   const previo = typeof ultimo.content === 'string' ? [{ type: 'text' as const, text: ultimo.content }] : (ultimo.content ?? []);
   const messages =

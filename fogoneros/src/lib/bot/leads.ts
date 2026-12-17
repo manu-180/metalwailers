@@ -3,11 +3,11 @@ import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { enviarMediaDelBot } from '@/lib/enviar';
 import { detalleError, enviarAviso } from '@/lib/evolution';
-import type { Chat, Config, Etiqueta } from '@/lib/tipos';
+import { ETIQUETAS, type Chat, type Config, type Etiqueta } from '@/lib/tipos';
+import { enHorario, enHorarioDeClaudia } from './horario';
 import { delayHumano } from './salida';
 import { MAX_SEGUIMIENTOS, type Decision } from './seguimiento-pedido';
 
-const ZONA = 'America/Argentina/Buenos_Aires';
 export const PANEL_URL = 'https://app.metalwailers.com';
 
 const MIN = 60 * 1000;
@@ -20,24 +20,21 @@ const AVISO_TARDIO_MS = 3 * MIN;
 const AVISO_VENTANA_MS = 6 * HORA;
 const AVISOS_POR_CORRIDA = 10;
 
-// Uno por día mientras no conteste; pasado el último sin respuesta queda "No responde".
-const ESPERA_SEGUIMIENTO_MS = 18 * HORA;
-const ESPERA_PERDIDO_MS = 2 * DIA;
+// Los plazos los fijó Santi el 16/12: a los 2 días de la última actividad, 2 días después y
+// una semana después. Pasada otra semana sin respuesta queda "No responde".
+const ESPERAS_SEGUIMIENTO_MS = [2 * DIA, 2 * DIA, 7 * DIA];
+const ESPERA_MINIMA_MS = Math.min(...ESPERAS_SEGUIMIENTO_MS);
+const ESPERA_PERDIDO_MS = 7 * DIA;
+const REINTENTO_MS = DIA;
 const SEGUIMIENTO_VENTANA_MS = 30 * DIA;
 // El modelo y la imagen llevan ~20 s por chat y el cron muere a los 120 s, después de los
 // turnos pendientes: tres por corrida y ninguno nuevo pasados 45 s.
 const SEGUIMIENTOS_POR_CORRIDA = 3;
 const PLAZO_SEGUIMIENTOS_MS = 45_000;
-const HORA_DESDE = 10;
-const HORA_HASTA = 20;
-const CLAUDIA_DESDE = 9;
-const CLAUDIA_HASTA = 18;
 const SIN_SEGUIMIENTO: Etiqueta[] = ['coordinando', 'vendido', 'no_responde', 'descartado'];
+const CON_SEGUIMIENTO = ETIQUETAS.map((e) => e.valor).filter((e) => !SIN_SEGUIMIENTO.includes(e));
 
 export const MOTIVO_SEGUIMIENTO_FALLIDO = 'No salió el mensaje de seguimiento';
-
-const fHora = new Intl.DateTimeFormat('en-US', { timeZone: ZONA, hour: 'numeric', hour12: false });
-const fDia = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' });
 
 export function telefonoLegible(telefono: string | null): string | null {
   const digitos = (telefono ?? '').replace(/\D/g, '');
@@ -104,12 +101,6 @@ export function armarAvisoClaudia(chat: Pick<Chat, 'id' | 'nombre' | 'telefono'>
   const quien = [enLinea(chat.nombre, 60), telefonoLegible(chat.telefono)].filter(Boolean).join(' · ') || 'Sin nombre ni teléfono';
   const porQue = enLinea(motivo, 200) ?? 'El bot no supo cómo seguir';
   return `🙋‍♀️ *Clau, un cliente necesita tu ayuda*\n👤 ${quien}\n\n📝 ${porQue}\n\n💬 Abrí la charla y respondele desde ahí:\n${PANEL_URL}/chats/${chat.id}`;
-}
-
-// Fuera de su horario Claudia no recibe el WhatsApp: la charla igual queda marcada en el panel.
-export function enHorarioDeClaudia(ahora: Date): boolean {
-  const hora = Number(fHora.format(ahora)) % 24;
-  return hora >= CLAUDIA_DESDE && hora < CLAUDIA_HASTA;
 }
 
 export async function avisarAClaudiaPorWhatsApp(chat: Pick<Chat, 'id' | 'nombre' | 'telefono'>, motivo: string | null, ahora = new Date()): Promise<void> {
@@ -238,11 +229,6 @@ export async function avisarLeadsAtrasados(): Promise<void> {
   }
 }
 
-export function enHorario(ahora: Date): boolean {
-  const hora = Number(fHora.format(ahora)) % 24;
-  return hora >= HORA_DESDE && hora < HORA_HASTA;
-}
-
 type ParaSeguir = Pick<Chat, 'ultimo_at' | 'ultimo_autor' | 'pendiente' | 'atencion' | 'origen' | 'etiqueta' | 'seguimientos'> &
   Partial<Pick<Chat, 'desde_web' | 'interes' | 'seguimiento_at' | 'retomar_el'>>;
 
@@ -259,16 +245,16 @@ export function queSeguimiento(chat: ParaSeguir, ahora: Date): 'mandar' | 'perdi
   // Con una fecha para retomar, ese día escribe retomar.ts y hasta entonces nadie.
   if (chat.retomar_el) return null;
 
-  // El día se cuenta desde el último mensaje o el último intento, lo que sea más nuevo:
+  // El plazo se cuenta desde el último mensaje o el último intento, lo que sea más nuevo:
   // un "hoy no" no deja mensaje y sin esto se reintentaría en la corrida siguiente.
   const ultimo = new Date(Math.max(Date.parse(chat.ultimo_at), chat.seguimiento_at ? Date.parse(chat.seguimiento_at) : 0));
   const pasado = ahora.getTime() - ultimo.getTime();
   if (chat.seguimientos >= MAX_SEGUIMIENTOS) return pasado >= ESPERA_PERDIDO_MS ? 'perdido' : null;
-  if (pasado < ESPERA_SEGUIMIENTO_MS || fDia.format(ultimo) === fDia.format(ahora)) return null;
+  if (pasado < ESPERAS_SEGUIMIENTO_MS[chat.seguimientos]) return null;
   return enHorario(ahora) ? 'mandar' : null;
 }
 
-async function marcarPerdido(chat: Chat): Promise<void> {
+async function marcarPerdido(chat: Pick<Chat, 'id' | 'seguimientos'>): Promise<void> {
   const { error } = await supabaseAdmin()
     .from('fg_chats')
     .update({ etiqueta: 'no_responde' })
@@ -297,6 +283,31 @@ async function descartar(chatId: string, motivo: string): Promise<void> {
   if (error) console.error('[leads] no pude descartar', { chatId, codigo: error.code });
 }
 
+// El modelo tarda unos segundos: si en el medio escribió la persona (el trigger vuelve la
+// cuenta a 0) o entró Claudia, el seguimiento ya no va.
+async function sigueQuieto(chat: Chat): Promise<boolean> {
+  const { data, error } = await supabaseAdmin()
+    .from('fg_chats')
+    .select('id')
+    .eq('id', chat.id)
+    .eq('seguimientos', chat.seguimientos + 1)
+    .eq('pendiente', false)
+    .eq('ultimo_at', chat.ultimo_at!)
+    .limit(1);
+  if (error) throw new Error(`No pude releer el lead: ${error.code}`);
+  return (data?.length ?? 0) > 0;
+}
+
+// Con la cuenta en el tope no sale ninguno más hasta que la persona vuelva a escribir.
+async function noInsistir(chat: Chat): Promise<void> {
+  const { error } = await supabaseAdmin()
+    .from('fg_chats')
+    .update({ seguimientos: MAX_SEGUIMIENTOS })
+    .eq('id', chat.id)
+    .eq('seguimientos', chat.seguimientos + 1);
+  if (error) throw new Error(`No pude cortar los seguimientos: ${error.code}`);
+}
+
 // Nunca sale un texto genérico: si el modelo falla, ese chat se reintenta al día siguiente
 // sin gastar uno de sus seguimientos.
 async function mandarSeguimiento(chat: Chat, ahora: Date): Promise<boolean> {
@@ -318,10 +329,17 @@ async function mandarSeguimiento(chat: Chat, ahora: Date): Promise<boolean> {
     console.error('[leads] no pude escribir el seguimiento', { chatId: chat.id, ...detalleError(falla) });
   }
   if (!decision) {
-    await db.from('fg_chats').update({ seguimientos: chat.seguimientos }).eq('id', chat.id).eq('seguimientos', chat.seguimientos + 1);
+    const reintento = new Date(ahora.getTime() - ESPERAS_SEGUIMIENTO_MS[chat.seguimientos] + REINTENTO_MS).toISOString();
+    await db
+      .from('fg_chats')
+      .update({ seguimientos: chat.seguimientos, seguimiento_at: reintento })
+      .eq('id', chat.id)
+      .eq('seguimientos', chat.seguimientos + 1);
     return true;
   }
+  if (!(await sigueQuieto(chat))) return true;
   if (decision.accion === 'no_quiere') await descartar(chat.id, decision.motivo);
+  if (decision.accion === 'no_insistir') await noInsistir(chat);
   if (decision.accion === 'enviar' && !(await enviarPieza(chat, decision)).ok) {
     await marcarAtencionYAvisar(chat.id, MOTIVO_SEGUIMIENTO_FALLIDO);
   }
@@ -329,31 +347,41 @@ async function mandarSeguimiento(chat: Chat, ahora: Date): Promise<boolean> {
 }
 
 export async function seguirLeads(ahora = new Date()): Promise<number> {
-  if (SOLO_ESCUCHAR) return 0;
+  if (SOLO_ESCUCHAR || !enHorario(ahora)) return 0;
   const db = supabaseAdmin();
   const { data: config, error: errorConfig } = await db.from('fg_config').select('bot_activo, wa_estado').eq('id', 1).single();
   if (errorConfig || !config) throw new Error(`No pude leer la config: ${errorConfig?.code}`);
   if (!config.bot_activo || config.wa_estado !== 'conectado') return 0;
 
+  // Los que esperan una semana son los más viejos: sin filtrar etiqueta y último intento acá,
+  // llenan el límite y los que tocan hoy no llegan a leerse.
+  const limite = new Date(ahora.getTime() - ESPERA_MINIMA_MS).toISOString();
   const { data, error } = await db
     .from('fg_chats')
-    .select('*')
+    .select('id, ultimo_at, ultimo_autor, pendiente, atencion, origen, etiqueta, seguimientos, desde_web, interes, seguimiento_at, retomar_el')
     .eq('pendiente', false)
     .eq('atencion', false)
+    .is('retomar_el', null)
     .in('ultimo_autor', ['bot', 'humano'])
-    .lt('ultimo_at', new Date(ahora.getTime() - ESPERA_SEGUIMIENTO_MS).toISOString())
+    .or(['etiqueta.is.null', ...CON_SEGUIMIENTO.map((e) => `etiqueta.eq.${e}`)].join(','))
+    .or(`seguimiento_at.is.null,seguimiento_at.lte."${limite}"`)
+    .lte('ultimo_at', limite)
     .gte('ultimo_at', new Date(ahora.getTime() - SEGUIMIENTO_VENTANA_MS).toISOString())
     .order('ultimo_at', { ascending: true })
-    .limit(200);
+    .limit(1000);
   if (error) throw new Error(`No pude leer los leads para seguir: ${error.code}`);
 
   const inicio = Date.now();
   let mandados = 0;
-  for (const chat of (data ?? []) as Chat[]) {
+  for (const candidato of (data ?? []) as (ParaSeguir & Pick<Chat, 'id'>)[]) {
     if (mandados >= SEGUIMIENTOS_POR_CORRIDA || Date.now() - inicio > PLAZO_SEGUIMIENTOS_MS) break;
-    const accion = queSeguimiento(chat, ahora);
-    if (accion === 'perdido') await marcarPerdido(chat);
-    if (accion === 'mandar' && (await mandarSeguimiento(chat, ahora))) mandados++;
+    const accion = queSeguimiento(candidato, ahora);
+    if (accion === 'perdido') await marcarPerdido(candidato);
+    if (accion !== 'mandar') continue;
+    const { data: fila, error: errorChat } = await db.from('fg_chats').select('*').eq('id', candidato.id).maybeSingle();
+    if (errorChat) throw new Error(`No pude leer el lead: ${errorChat.code}`);
+    const chat = fila as Chat | null;
+    if (chat && queSeguimiento(chat, ahora) === 'mandar' && (await mandarSeguimiento(chat, ahora))) mandados++;
   }
   return mandados;
 }

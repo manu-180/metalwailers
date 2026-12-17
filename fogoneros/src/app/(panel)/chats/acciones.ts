@@ -109,12 +109,12 @@ export async function marcarAtendido(chatId: string) {
 
 const EtiquetaEntrada = z.enum(ETIQUETAS.map((e) => e.valor) as [string, ...string[]]).nullable();
 
-// Una etiqueta puesta a mano reinicia la cuenta de seguimientos: si se le mandó el
-// presupuesto, el próximo seguimiento vuelve a ser al día siguiente.
+// Una etiqueta puesta a mano corre el plazo del próximo seguimiento, pero nunca vuelve la
+// cuenta a 0: serían más de los 3 que pidió Santi. Eso sólo pasa cuando escribe el cliente.
 export async function cambiarEtiqueta(chatId: string, etiqueta: string | null) {
   const valor = EtiquetaEntrada.safeParse(etiqueta);
   if (!valor.success) return { ok: false as const, error: 'No entendimos el pedido.' };
-  return actualizarChat(chatId, { etiqueta: valor.data, seguimientos: 0 });
+  return actualizarChat(chatId, { etiqueta: valor.data, seguimiento_at: new Date().toISOString() });
 }
 
 const EtiquetasEntrada = z.array(z.enum(ETIQUETAS.map((e) => e.valor) as [string, ...string[]])).max(ETIQUETAS.length);
@@ -123,7 +123,7 @@ export async function cambiarEtiquetas(chatId: string, etiquetas: string[]) {
   const valor = EtiquetasEntrada.safeParse(etiquetas);
   if (!valor.success) return { ok: false as const, error: 'No entendimos el pedido.' };
   const lista = [...new Set(valor.data)] as Etiqueta[];
-  return actualizarChat(chatId, { etiquetas: lista, etiqueta: etiquetaPrincipal(lista), seguimientos: 0 });
+  return actualizarChat(chatId, { etiquetas: lista, etiqueta: etiquetaPrincipal(lista), seguimiento_at: new Date().toISOString() });
 }
 
 const Dia = z.iso.date();
@@ -151,7 +151,6 @@ export async function marcarVenta(chatId: string, monto: number | null, fecha: s
       venta_el: datos.data.fecha,
       venta_aviso_at: null,
       etiqueta: 'vendido',
-      seguimientos: 0,
     })
     .eq('id', datos.data.chatId)
     .is('venta_at', null)

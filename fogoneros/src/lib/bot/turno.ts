@@ -7,12 +7,12 @@ import { detalleError } from '@/lib/evolution';
 import { leerAdjunto, leerDelBucket } from '@/lib/media';
 import type { Chat, Config, EntradaContexto, Mensaje, Nota } from '@/lib/tipos';
 import { adjuntosParaCargar, armarHistorial, esPosterior, sinAtender, type Adjunto } from './historial';
-import { armarSystem, bloqueTurno, FRASE_DE_PASE, FRASE_DE_TOPE, herramientas } from './prompt';
+import { armarSystem, bloqueTurno, fraseDeTope, herramientas } from './prompt';
 import { cargarBienvenida, cargarCatalogo, mandarProducto, reclamar, type Producto } from './catalogo';
 import { armarLinksDeCuotas, textoDelLink } from '@/lib/pagos/links-cuotas';
 import { avisarAClaudiaPorWhatsApp, avisarASantiPorWhatsApp, marcarAtencionYAvisar } from './leads';
-import { interpretarRespuesta, puedeMarcarPerdido } from './respuesta';
-import { conTextoSiFalta } from './completar';
+import { puedeMarcarPerdido } from './respuesta';
+import { completarRespuesta } from './completar';
 import { armarSaludo, delayHumano } from './salida';
 
 const DEBOUNCE_MS = 7000;
@@ -308,7 +308,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
   if (tope === 'chat') {
     await exigirQueSiga(chat.id);
     await marcarAtendido(chat.id, corte);
-    await enviarConPase(chat, [FRASE_DE_TOPE], 'Muchos mensajes seguidos');
+    await enviarConPase(chat, [fraseDeTope(new Date())], 'Muchos mensajes seguidos');
     return 'listo';
   }
 
@@ -331,13 +331,19 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
         audioMandado: saludo?.audioMandado ?? false,
         flyersMandados: saludo?.flyersMandados ?? false,
         productosEnviados: enviados,
+        conPase: true,
       }),
     ],
     messages: historial,
     tools: herramientas(catalogo),
   };
   const respuesta = await pedirRespuesta(pedido);
-  const { partes, pasarMotivo, productos, cuotasProducto, perdidoMotivo, fallo } = await conTextoSiFalta(pedido, respuesta, interpretarRespuesta(respuesta));
+  const { partes, pasarMotivo, productos, cuotasProducto, perdidoMotivo, fallo } = await completarRespuesta(pedirRespuesta, pedido, respuesta, {
+    ahora: new Date(),
+    primerContacto: saludo !== null,
+    flyersMandados: saludo?.flyersMandados ?? false,
+    escrito: pendientes.every((m) => m.tipo === 'texto' || m.transcripcion) ? pendientes.map((m) => m.transcripcion || m.texto || '') : null,
+  });
 
   await exigirQueSiga(chat.id);
   exigirPlazo(turno);
@@ -369,7 +375,7 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
     if (pasarMotivo) await pasarAClaudia(chat.id, pasarMotivo);
     return 'listo';
   }
-  if (pasarMotivo) await enviarConPase(chat, partes.length > 0 ? partes : [FRASE_DE_PASE], pasarMotivo);
+  if (pasarMotivo) await enviarConPase(chat, partes, pasarMotivo);
   else for (const parte of partes) await enviarSiSigue(chat, parte);
   return 'listo';
 }

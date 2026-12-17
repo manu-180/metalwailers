@@ -73,13 +73,22 @@ class Consulta {
     this.filtros.push((f) => f[col] != null && String(f[col]) < valor);
     return this;
   }
+  lte(col: string, valor: string) {
+    this.filtros.push((f) => f[col] != null && String(f[col]) <= valor);
+    return this;
+  }
   not(col: string, _operador: 'is', valor: unknown) {
     this.filtros.push((f) => !compatible(f[col], valor));
     return this;
   }
   or(expresion: string) {
-    const partes = expresion.split(',').map((p) => /^(\w+)\.(eq|gte)\."?(.*?)"?$/.exec(p)!);
-    this.filtros.push((f) => partes.some((m) => (m[2] === 'eq' ? f[m[1]] === m[3] : f[m[1]] != null && String(f[m[1]]) >= m[3])));
+    const partes = expresion.split(',').map((p) => /^(\w+)\.(eq|gte|lte|is)\."?(.*?)"?$/.exec(p)!);
+    this.filtros.push((f) => partes.some(([, col, op, esperado]) => {
+        const valor = f[col];
+        if (op === 'is') return valor == null;
+        if (op === 'eq') return valor === esperado;
+        return valor != null && (op === 'gte' ? String(valor) >= esperado : String(valor) <= esperado);
+      }));
     return this;
   }
   order(col: string, op?: { ascending?: boolean }) {

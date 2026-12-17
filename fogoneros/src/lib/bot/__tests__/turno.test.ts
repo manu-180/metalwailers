@@ -214,10 +214,12 @@ describe('Claudia y el bot apagado', () => {
 
   it('pasar_a_claudia manda la frase y recién después apaga el bot', async () => {
     const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
-    d.mensaje(chat.id as string, { texto: 'cuanto sale?' });
-    h.pedirRespuesta.mockResolvedValueOnce(pasar(null, 'pide precio'));
+    d.mensaje(chat.id as string, { texto: 'me llega para el viernes?' });
+    h.pedirRespuesta.mockResolvedValue(pasar(null, 'pide precio'));
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T15:00:00Z') });
     await procesarChat(chat.id as string);
-    expect(h.enviarTexto.mock.calls[0][1]).toBe('Eso te lo confirma Claudia, ya te escribe');
+    vi.useRealTimers();
+    expect(h.enviarTexto.mock.calls[0][1]).toBe('Ok, eso te lo va a contestar mi compañera, enseguida se comunica con vos');
     expect(chat).toMatchObject({ atencion: true, atencion_motivo: 'pide precio', bot_activo: false });
   });
 
@@ -241,7 +243,7 @@ describe('Claudia y el bot apagado', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T23:30:00Z') });
     vi.stubEnv('AVISOS_CLAUDIA_A', '5491121921813');
     const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
-    d.mensaje(chat.id as string, { texto: 'cuanto sale?' });
+    d.mensaje(chat.id as string, { texto: 'me llega para el viernes?' });
     h.pedirRespuesta.mockResolvedValueOnce(pasar('ya te escribe', 'pide precio'));
     await procesarChat(chat.id as string);
     expect(h.enviarAviso).not.toHaveBeenCalled();
@@ -256,7 +258,7 @@ describe('Claudia y el bot apagado', () => {
     vi.stubEnv('AVISOS_ATENCION_A', '5491162913437');
     h.enviarAviso.mockResolvedValue(undefined);
     const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
-    d.mensaje(chat.id as string, { texto: 'cuanto sale?' });
+    d.mensaje(chat.id as string, { texto: 'me llega para el viernes?' });
     h.pedirRespuesta.mockResolvedValueOnce(pasar('ya te escribe', 'pide precio'));
     await procesarChat(chat.id as string);
     expect(h.enviarAviso).toHaveBeenCalledTimes(1);
@@ -272,7 +274,7 @@ describe('Claudia y el bot apagado', () => {
     vi.stubEnv('AVISOS_ATENCION_A', '5491162913437');
     h.enviarAviso.mockResolvedValue(undefined);
     const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
-    d.mensaje(chat.id as string, { texto: 'cuanto sale?' });
+    d.mensaje(chat.id as string, { texto: 'me llega para el viernes?' });
     h.pedirRespuesta.mockResolvedValueOnce(pasar('ya te escribe', 'pide precio'));
     await procesarChat(chat.id as string);
     expect(h.enviarAviso.mock.calls.map((c) => c[0]).sort()).toEqual(['5491121921813', '5491162913437']);
@@ -297,7 +299,7 @@ describe('Claudia y el bot apagado', () => {
   it('si Claudia ya tenía la charla no le vuelve a avisar', async () => {
     vi.stubEnv('AVISOS_CLAUDIA_A', '5491121921813');
     const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
-    d.mensaje(chat.id as string, { texto: 'cuanto sale?' });
+    d.mensaje(chat.id as string, { texto: 'me llega para el viernes?' });
     h.pedirRespuesta.mockImplementationOnce(async () => {
       chat.bot_activo = false;
       return pasar('Te escribe Claudia', 'pide precio');
@@ -309,7 +311,7 @@ describe('Claudia y el bot apagado', () => {
 
   it('si el mensaje de pase no sale, la charla igual queda en manos de Claudia', async () => {
     const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
-    d.mensaje(chat.id as string, { texto: 'cuanto sale?' });
+    d.mensaje(chat.id as string, { texto: 'me llega para el viernes?' });
     h.pedirRespuesta.mockResolvedValueOnce(pasar('ya te escribe', 'pide precio'));
     h.enviarTexto.mockRejectedValueOnce(new Error('caido'));
     await procesarChat(chat.id as string);

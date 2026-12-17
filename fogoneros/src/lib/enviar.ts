@@ -1,5 +1,6 @@
 import 'server-only';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
+import { pulir } from '@/lib/bot/pulir';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { tipoParaBucket } from '@/lib/media';
 import { formatoDeAudio, MAX_AUDIO_BYTES } from '@/lib/audio-formato';
@@ -11,7 +12,7 @@ import { detalleError, enviarAudio, enviarMedia, enviarTexto, mensajeDeEnvio } f
 
 const MAX_TEXTO = 4000;
 
-type Destino = Pick<Chat, 'id' | 'jid' | 'telefono'>;
+type Destino = Pick<Chat, 'id' | 'jid' | 'telefono'> & Partial<Pick<Chat, 'nombre'>>;
 
 type Saliente = {
   autor: Exclude<Autor, 'cliente'>;
@@ -64,11 +65,12 @@ export async function registrarYEnviar(chat: Destino, saliente: Saliente): Promi
 }
 
 export function enviarTextoDelBot(chat: Destino, texto: string, delayMs: number): Promise<ResultadoEnvio> {
+  const limpio = pulir(texto, chat.nombre);
   return registrarYEnviar(chat, {
     autor: 'bot',
     tipo: 'texto',
-    texto,
-    mandar: (numero) => enviarTexto(numero, texto, delayMs),
+    texto: limpio,
+    mandar: (numero) => enviarTexto(numero, limpio, delayMs),
   });
 }
 
@@ -92,15 +94,16 @@ export function enviarMediaDelBot(
   delayMs: number,
 ): Promise<ResultadoEnvio> {
   const nombre = medio.path.split('/').pop() ?? medio.path;
+  const caption = medio.caption ? pulir(medio.caption, chat.nombre) : undefined;
   return registrarYEnviar(chat, {
     autor: 'bot',
     tipo: medio.tipo,
-    texto: medio.caption ?? undefined,
+    texto: caption,
     media: { path: medio.path, mime: medio.mime, nombre },
     mandar: async (numero) =>
       enviarMedia(
         numero,
-        { tipo: medio.tipo === 'imagen' ? 'image' : 'video', url: await urlFirmada(), mime: medio.mime, nombre, ...(medio.caption ? { caption: medio.caption } : {}) },
+        { tipo: medio.tipo === 'imagen' ? 'image' : 'video', url: await urlFirmada(), mime: medio.mime, nombre, ...(caption ? { caption } : {}) },
         delayMs,
       ),
   });

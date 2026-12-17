@@ -2,7 +2,7 @@
 // puntúa cada respuesta contra las reglas de venta. No manda nada a nadie ni escribe en la base.
 // Gasta plata de la API: con Haiku son centavos; con Opus, ~US$ 0,05 por respuesta.
 //
-//   envkit run -- npx tsx scripts/eval-bot.mts [--modelos claude-haiku-5-5,claude-opus-5-5] [--charlas 12]
+//   envkit run -- npx tsx scripts/eval-bot.mts [--modelos claude-haiku-5-5,claude-opus-5-5] [--charlas 12] [--chats id1,id2] [--repetir 1]
 //
 // Sirve para probar un cambio del prompt o del modelo antes de publicarlo: si el juez marca
 // algo, se corrige el instructivo ("Lo clave para vender" de prompt.ts) y se vuelve a correr.
@@ -10,8 +10,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { createClient } from '@supabase/supabase-js';
 import { armarHistorial } from '../src/lib/bot/historial';
-import { FRASE_DE_PASE, armarSystem, bloqueTurno, herramientas } from '../src/lib/bot/prompt';
+import { armarSystem, bloqueTurno, herramientas } from '../src/lib/bot/prompt';
+import { completarRespuesta, type Pedido } from '../src/lib/bot/completar';
 import { interpretarRespuesta } from '../src/lib/bot/respuesta';
+import { pulir } from '../src/lib/bot/pulir';
 import type { Mensaje } from '../src/lib/tipos';
 
 const PRECIOS: Record<string, [number, number]> = {
@@ -28,6 +30,8 @@ function opcion(nombre: string, porDefecto: string): string {
 
 const modelos = opcion('modelos', 'claude-haiku-5-5').split(',').map((m) => m.trim()).filter(Boolean);
 const cuantas = Number(opcion('charlas', '12'));
+const repetir = Number(opcion('repetir', '1'));
+const elegidos = opcion('chats', '').split(',').map((c) => c.trim()).filter(Boolean);
 
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 const ia = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -40,24 +44,25 @@ function costo(modelo: string, u: Anthropic.Beta.BetaUsage): number {
 
 const textoDe = (m: Mensaje) => (m.transcripcion || m.texto || `[${m.tipo}]`).replace(/\s+/g, ' ').trim();
 
-type Caso = { chat: string; historial: Mensaje[]; real: string };
+type Caso = { chat: string; nombre: string | null; historial: Mensaje[]; real: string };
 
 async function casos(): Promise<Caso[]> {
-  const { data: chats, error } = await db.from('fg_chats').select('id').order('ultimo_at', { ascending: false }).limit(cuantas * 3);
+  const { data, error } = await db.from('fg_chats').select('id, nombre').order('ultimo_at', { ascending: false }).limit(elegidos.length ? 1000 : cuantas * 3);
   if (error) throw error;
+  const chats = (data ?? []).filter((c) => !elegidos.length || elegidos.some((e) => c.id.startsWith(e)));
   const out: Caso[] = [];
-  for (const { id } of chats ?? []) {
+  for (const { id, nombre } of chats) {
     if (out.length >= cuantas) break;
     const { data } = await db.from('fg_mensajes').select('*').eq('chat_id', id).order('creado');
     const mensajes = (data ?? []) as Mensaje[];
     let corte = -1;
     for (let i = mensajes.length - 1; i > 0; i--) {
-      if (mensajes[i]!.autor === 'bot' && mensajes[i - 1]!.autor === 'cliente') { corte = i; break; }
+      if (mensajes[i]!.autor !== 'cliente' && mensajes[i - 1]!.autor === 'cliente') { corte = i; break; }
     }
     if (corte < 0) continue;
     const real = [];
-    for (let j = corte; j < mensajes.length && mensajes[j]!.autor === 'bot'; j++) real.push(textoDe(mensajes[j]!));
-    out.push({ chat: id, historial: mensajes.slice(0, corte), real: real.join(' / ') });
+    for (let j = corte; j < mensajes.length && mensajes[j]!.autor !== 'cliente'; j++) real.push(textoDe(mensajes[j]!));
+    out.push({ chat: id, nombre, historial: mensajes.slice(0, corte), real: real.join(' / ') });
   }
   return out;
 }
@@ -70,6 +75,7 @@ const REGLAS_JUZGADAS = `Sos el juez de un bot de WhatsApp que vende fogoneros. 
 - no_contesta: no responde lo que la persona preguntó.
 - no_fotos: la charla se centró en un producto puntual (lo eligió, pidió fotos o videos) y el bot no mandó sus fotos con mandar_fotos.
 - no_pasa: la persona quiere comprar, pagar o coordinar la entrega y el bot no la pasó a Claudia.
+- nombra_claudia: nombra a Claudia o Clau (tiene que decir "mi compañera").
 - pasa_de_mas: la pasó a Claudia sin que hiciera falta.
 - pregunta_inutil: pregunta dónde lo va a usar o algo que no sirve para elegir.
 Además poné venta de 1 a 5: cuánto acerca la respuesta a que esa persona compre, con tono humano.
@@ -111,20 +117,34 @@ for (const caso of lista) {
   const charla = caso.historial.slice(-12).map((m) => `${m.autor === 'cliente' ? 'Cliente' : m.autor === 'bot' ? 'Bot' : 'Claudia'}: ${textoDe(m)}`).join('\n');
   console.log(`\n■ ${caso.chat.slice(0, 8)} · cliente: ${textoDe(ultimo).slice(0, 160)}`);
   console.log(`  real (producción): ${caso.real.slice(0, 260)}`);
-  for (const modelo of modelos) {
-    const r = await ia.beta.messages.create({
-      model: modelo,
-      max_tokens: 4000,
-      output_config: { effort: modelo.startsWith('claude-haiku') ? 'medium' : 'low' },
-      system: [...system, bloqueTurno({ ahora: new Date(ultimo.creado), primerContacto: false, saludo: null, audioMandado: false })],
+  for (const modelo of modelos.flatMap((m) => Array<string>(repetir).fill(m))) {
+    let usd = 0;
+    const pedir = async (pedido: Pedido) => {
+      const r = await ia.beta.messages.create({
+        model: modelo,
+        max_tokens: 4000,
+        output_config: { effort: modelo.startsWith('claude-haiku') ? 'medium' : 'low' },
+        tool_choice: { type: 'auto' },
+        ...pedido,
+      });
+      usd += costo(modelo, r.usage);
+      return r;
+    };
+    const ahora = new Date(ultimo.creado);
+    const pedido: Pedido = {
+      system: [...system, bloqueTurno({ ahora, primerContacto: false, saludo: null, audioMandado: false, conPase: true })],
       messages: armarHistorial(caso.historial),
       tools: herramientas(catalogo),
-      tool_choice: { type: 'auto' },
-    });
-    const { partes, pasarMotivo, productos, fallo } = interpretarRespuesta(r as never);
+    };
+    const primera = await pedir(pedido);
+    const crudo = interpretarRespuesta(primera);
+    const escrito: string[] = [];
+    for (let i = caso.historial.length - 1; i >= 0 && caso.historial[i]!.autor === 'cliente'; i--) escrito.unshift(textoDe(caso.historial[i]!));
+    const { partes, pasarMotivo, productos, fallo } = await completarRespuesta(pedir, pedido, primera, { ahora, primerContacto: false, flyersMandados: false, escrito });
     const fotos = productos.length ? ` [manda fotos, ficha y video de: ${productos.join(', ')}]` : '';
-    const respuesta = fallo ? `[falló: ${fallo}]` : `${partes.join(' / ') || (pasarMotivo ? FRASE_DE_PASE : productos.length ? '' : '(SILENCIO)')}${fotos}${pasarMotivo ? ` [pasa a Claudia: ${pasarMotivo}]` : ''}`;
-    const usd = costo(modelo, r.usage);
+    const respuesta = fallo
+      ? `[falló: ${fallo}]`
+      : `${partes.map((x) => pulir(x, caso.nombre)).join(' / ') || (productos.length ? '' : '(SILENCIO)')}${fotos}${pasarMotivo ? ` [pasa a Claudia: ${pasarMotivo}]` : ''}${crudo.pasarMotivo && !crudo.partes.length ? ' {pase mudo corregido}' : ''}`;
     const juicio = await juzgar(contextoPlano, charla, respuesta);
     usdJuez += juicio.usd;
     const t = (total[modelo] ??= { usd: 0, venta: 0, fallas: 0, n: 0 });

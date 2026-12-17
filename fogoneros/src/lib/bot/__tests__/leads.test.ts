@@ -22,6 +22,7 @@ import { armarAviso, armarAvisoClaudia, avisarLead, avisarLeadsAtrasados, queSeg
 let d: Doble;
 const hace = (ms: number, desde = Date.now()) => new Date(desde - ms).toISOString();
 const HORA = 3600_000;
+const DIA = 24 * HORA;
 // 15:00 en Buenos Aires.
 const TARDE = new Date('2026-12-03T18:00:00.000Z');
 
@@ -137,16 +138,36 @@ describe('avisarLead', () => {
 
 describe('queSeguimiento', () => {
   const base = { pendiente: false, atencion: false, origen: 'instagram', etiqueta: null, seguimientos: 0, ultimo_autor: 'bot' as const };
+  const antes = (ms: number) => hace(ms, TARDE.getTime());
 
-  it('el primero sale al día siguiente, en horario', () => {
-    expect(queSeguimiento({ ...base, ultimo_at: hace(20 * HORA, TARDE.getTime()) }, TARDE)).toBe('mandar');
-    expect(queSeguimiento({ ...base, ultimo_at: hace(10 * HORA, TARDE.getTime()) }, TARDE)).toBeNull();
-    const noche = new Date('2026-12-04T02:00:00.000Z');
-    expect(queSeguimiento({ ...base, ultimo_at: hace(30 * HORA, noche.getTime()) }, noche)).toBeNull();
+  it.each([
+    [0, 2],
+    [1, 2],
+    [2, 7],
+  ])('con %i mandados espera %i días justos', (seguimientos, dias) => {
+    expect(queSeguimiento({ ...base, seguimientos, ultimo_at: antes(dias * DIA - 60_000) }, TARDE)).toBeNull();
+    expect(queSeguimiento({ ...base, seguimientos, ultimo_at: antes(dias * DIA) }, TARDE)).toBe('mandar');
+  });
+
+  it('el plazo corre desde lo último que pasó: el mensaje o el intento', () => {
+    expect(queSeguimiento({ ...base, seguimientos: 1, ultimo_at: antes(10 * DIA), seguimiento_at: antes(DIA) }, TARDE)).toBeNull();
+    expect(queSeguimiento({ ...base, seguimientos: 1, ultimo_at: antes(DIA), seguimiento_at: antes(10 * DIA) }, TARDE)).toBeNull();
+  });
+
+  it.each([3, 4, 5])('con %i mandados no sale ninguno más y a la semana queda como que no responde', (seguimientos) => {
+    expect(queSeguimiento({ ...base, seguimientos, ultimo_at: antes(6 * DIA) }, TARDE)).toBeNull();
+    expect(queSeguimiento({ ...base, seguimientos, ultimo_at: antes(7 * DIA) }, TARDE)).toBe('perdido');
+  });
+
+  it('sólo de 10 a 20', () => {
+    for (const [hora, esperado] of [['12:59', null], ['13:00', 'mandar'], ['22:59', 'mandar'], ['23:00', null]] as const) {
+      const ahora = new Date(`2026-12-03T${hora}:00.000Z`);
+      expect(queSeguimiento({ ...base, ultimo_at: hace(3 * DIA, ahora.getTime()) }, ahora)).toBe(esperado);
+    }
   });
 
   it('no sigue a quien escribió último, ni vendidos, ni chats que no son de la campaña', () => {
-    const viejo = hace(30 * HORA, TARDE.getTime());
+    const viejo = antes(3 * DIA);
     expect(queSeguimiento({ ...base, ultimo_at: viejo, ultimo_autor: 'cliente' }, TARDE)).toBeNull();
     expect(queSeguimiento({ ...base, ultimo_at: viejo, etiqueta: 'vendido' }, TARDE)).toBeNull();
     expect(queSeguimiento({ ...base, ultimo_at: viejo, origen: null }, TARDE)).toBeNull();
@@ -154,33 +175,50 @@ describe('queSeguimiento', () => {
   });
 
   it('con un día para retomar no manda seguimientos: ese día escribe retomar', () => {
-    const viejo = hace(30 * HORA, TARDE.getTime());
-    expect(queSeguimiento({ ...base, ultimo_at: viejo, retomar_el: '2026-12-20' }, TARDE)).toBeNull();
+    expect(queSeguimiento({ ...base, ultimo_at: antes(3 * DIA), retomar_el: '2026-12-20' }, TARDE)).toBeNull();
   });
 
   it('sigue también a los que llegaron por la web o mostraron interés', () => {
-    const viejo = hace(30 * HORA, TARDE.getTime());
+    const viejo = antes(3 * DIA);
     expect(queSeguimiento({ ...base, ultimo_at: viejo, origen: null, desde_web: true }, TARDE)).toBe('mandar');
     expect(queSeguimiento({ ...base, ultimo_at: viejo, origen: null, interes: 'interesado' }, TARDE)).toBe('mandar');
-  });
-
-  it('uno por día, hasta cinco, y después lo da por perdido', () => {
-    const viejo = hace(30 * HORA, TARDE.getTime());
-    expect(queSeguimiento({ ...base, seguimientos: 4, ultimo_at: viejo }, TARDE)).toBe('mandar');
-    expect(queSeguimiento({ ...base, seguimientos: 1, ultimo_at: viejo, seguimiento_at: hace(2 * HORA, TARDE.getTime()) }, TARDE)).toBeNull();
-    expect(queSeguimiento({ ...base, seguimientos: 5, ultimo_at: hace(3 * 24 * HORA, TARDE.getTime()) }, TARDE)).toBe('perdido');
-    expect(queSeguimiento({ ...base, seguimientos: 5, ultimo_at: viejo }, TARDE)).toBeNull();
   });
 });
 
 describe('seguirLeads', () => {
-  const quieto = () => d.chat({ origen: 'instagram', nombre: 'Rolando', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
+  const quieto = (over = {}) => d.chat({ origen: 'instagram', nombre: 'Rolando', ultimo_autor: 'bot', ultimo_at: hace(3 * DIA, TARDE.getTime()), ...over });
 
   it('manda la imagen con el mensaje escrito para esa charla', async () => {
     quieto();
     expect(await seguirLeads(TARDE)).toBe(1);
     expect(h.enviarMediaDelBot.mock.calls[0][1]).toMatchObject({ path: 'catalogo/seg-fuego.jpg', caption: 'Rolando, mirá el Full 80' });
     expect(d.tablas.fg_chats[0].seguimientos).toBe(1);
+  });
+
+  it('la secuencia entera, corriendo cada 5 minutos un mes: 3 mensajes a los 2, 4 y 11 días', async () => {
+    const inicio = TARDE.getTime();
+    const chat = quieto({ ultimo_at: new Date(inicio).toISOString() });
+    const salidas: number[] = [];
+    let ahora = new Date(inicio);
+    h.enviarMediaDelBot.mockImplementation(async () => {
+      salidas.push((ahora.getTime() - inicio) / DIA);
+      chat.ultimo_at = ahora.toISOString();
+      return { ok: true, id: 'x' };
+    });
+    for (let t = inicio; t < inicio + 30 * DIA; t += 5 * 60_000) {
+      ahora = new Date(t);
+      await seguirLeads(ahora);
+    }
+    expect(salidas).toEqual([2, 4, 11]);
+    expect(chat).toMatchObject({ seguimientos: 3, etiqueta: 'no_responde' });
+  });
+
+  it('las charlas de la secuencia vieja no reciben una tanda al publicar', async () => {
+    for (const seguimientos of [3, 4, 5]) quieto({ seguimientos });
+    quieto({ seguimientos: 1, ultimo_at: hace(DIA, TARDE.getTime()) });
+    quieto({ seguimientos: 2, ultimo_at: hace(3 * DIA, TARDE.getTime()) });
+    expect(await seguirLeads(TARDE)).toBe(0);
+    expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
   });
 
   it('a quien dijo que no, no le escribe y queda descartado', async () => {
@@ -191,25 +229,46 @@ describe('seguirLeads', () => {
     expect(d.tablas.fg_chats[0]).toMatchObject({ etiqueta: 'descartado', perdido_motivo: 'Ya compró en otro lado' });
   });
 
-  it('si hoy no corresponde no manda nada pero cuenta el día', async () => {
-    h.decidirSeguimiento.mockResolvedValue({ accion: 'ahora_no', motivo: 'Quedó en avisar' });
+  it('a quien dijo que avisa no le escribe nunca más', async () => {
+    h.decidirSeguimiento.mockResolvedValue({ accion: 'no_insistir', motivo: 'Dijo que avisa' });
+    quieto();
+    for (let dia = 0; dia < 20; dia++) await seguirLeads(new Date(TARDE.getTime() + dia * DIA));
+    expect(h.decidirSeguimiento).toHaveBeenCalledTimes(1);
+    expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
+    expect(d.tablas.fg_chats[0].seguimientos).toBe(3);
+  });
+
+  it('si hoy no corresponde no manda nada pero cuenta el intento', async () => {
+    h.decidirSeguimiento.mockResolvedValue({ accion: 'ahora_no', motivo: 'Está coordinando' });
     quieto();
     await seguirLeads(TARDE);
     expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
     expect(d.tablas.fg_chats[0]).toMatchObject({ seguimientos: 1, seguimiento_at: TARDE.toISOString() });
   });
 
-  it('si el modelo falla no sale nada genérico y no gasta el seguimiento', async () => {
-    h.decidirSeguimiento.mockRejectedValue(new Error('caído'));
+  it('si la persona escribe mientras el modelo piensa, el seguimiento no sale', async () => {
+    const chat = quieto();
+    h.decidirSeguimiento.mockImplementation(async () => {
+      Object.assign(chat, { seguimientos: 0, pendiente: true, ultimo_autor: 'cliente', ultimo_at: TARDE.toISOString() });
+      return { accion: 'enviar', mensaje: 'hola', clave: 'seg-fuego', path: 'catalogo/seg-fuego.jpg' };
+    });
+    await seguirLeads(TARDE);
+    expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
+  });
+
+  it('si el modelo falla no sale nada genérico, no gasta el seguimiento y reintenta al día siguiente', async () => {
+    h.decidirSeguimiento.mockRejectedValueOnce(new Error('caído'));
     quieto();
     await seguirLeads(TARDE);
     expect(h.enviarTextoDelBot).not.toHaveBeenCalled();
     expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
     expect(d.tablas.fg_chats[0].seguimientos).toBe(0);
+    expect(await seguirLeads(new Date(TARDE.getTime() + HORA))).toBe(0);
+    expect(await seguirLeads(new Date(TARDE.getTime() + DIA))).toBe(1);
   });
 
   it('marca no responde al final', async () => {
-    d.chat({ origen: 'instagram', ultimo_autor: 'bot', seguimientos: 5, ultimo_at: hace(4 * 24 * HORA, TARDE.getTime()) });
+    quieto({ seguimientos: 3, ultimo_at: hace(8 * DIA, TARDE.getTime()) });
     await seguirLeads(TARDE);
     expect(h.enviarMediaDelBot).not.toHaveBeenCalled();
     expect(d.tablas.fg_chats[0].etiqueta).toBe('no_responde');
@@ -217,7 +276,7 @@ describe('seguirLeads', () => {
 
   it('no hace nada con el WhatsApp desconectado', async () => {
     d.config().wa_estado = 'desconectado';
-    d.chat({ origen: 'instagram', ultimo_autor: 'bot', ultimo_at: hace(20 * HORA, TARDE.getTime()) });
+    quieto();
     expect(await seguirLeads(TARDE)).toBe(0);
   });
 });

@@ -83,7 +83,6 @@ export async function registrarPago(pedido: PedidoPagado): Promise<ResultadoPago
       venta_por: `Mercado Pago (pedido ${pedido.id})`,
       venta_aviso_at: null,
       etiqueta: 'vendido',
-      seguimientos: 0,
     })
     .eq('id', chatId)
     .is('venta_at', null)
