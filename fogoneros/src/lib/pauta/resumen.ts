@@ -1,4 +1,4 @@
-export type FilaDia = { fecha: string; anuncio: string; campana: string; gasto: number; conversaciones: number };
+export type FilaDia = { fecha: string; anuncio_id?: string | null; anuncio: string; campana: string; gasto: number; conversaciones: number };
 export type Aporte = { id: string; fecha: string; monto: number; destino: 'meta' | 'mercadolibre' };
 export type Estado = { recargo_pct: number | null; presupuesto_dia: number | null; actualizado_at: string | null };
 

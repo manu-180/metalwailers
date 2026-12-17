@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Campana } from '@/components/campana/vista';
 import { hoyAR } from '@/lib/periodo';
-import { leerPauta } from '@/lib/queries';
+import { leerPauta, leerVentasMarcadas } from '@/lib/queries';
 import { accesoActual } from '@/lib/sesion';
 
 export const metadata: Metadata = {
@@ -13,10 +13,12 @@ export const metadata: Metadata = {
 const HORAS_VIEJO = 6;
 
 export default async function PaginaCampana() {
-  const [{ filas, aportes, estado, horasSinActualizar: horas }, acceso] = await Promise.all([leerPauta(), accesoActual()]);
+  const [{ filas, aportes, estado, horasSinActualizar: horas }, { ventas, sinMarcar }, acceso] = await Promise.all([leerPauta(), leerVentasMarcadas(), accesoActual()]);
   return (
     <Campana
       filas={filas}
+      ventas={ventas}
+      sinMarcar={sinMarcar}
       aportes={aportes}
       estado={estado}
       hoy={hoyAR()}

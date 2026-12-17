@@ -12,6 +12,7 @@ import { useCanal } from '@/components/ui/tiempo-real';
 import type { ChatVista } from '@/lib/queries';
 import { ETIQUETAS } from '@/lib/tipos';
 import { COLOR_ETIQUETA } from './etiqueta';
+import { ventaSugerida } from './venta';
 import { useChats } from './marco';
 
 type Filtro = 'todos' | 'atencion';
@@ -241,8 +242,13 @@ export function ListaChats({ todos, atencion, porPagina }: { todos: ChatVista[];
                       </span>
                     )}
                   </span>
-                  {(c.atencion || (c.etiquetas ?? []).length > 0) && (
+                  {(c.atencion || ventaSugerida(c) || (c.etiquetas ?? []).length > 0) && (
                     <span className="mt-1.5 flex flex-wrap gap-1.5">
+                      {ventaSugerida(c) && (
+                        <span className="inline-flex rounded-md bg-exito px-2 py-0.5 text-base font-bold text-fondo">
+                          ¿Vendido? Marcalo
+                        </span>
+                      )}
                       {c.atencion && (
                         <span className="inline-flex rounded-md bg-brasa-fondo px-2 py-0.5 text-base font-semibold text-brasa-texto">
                           Para Claudia

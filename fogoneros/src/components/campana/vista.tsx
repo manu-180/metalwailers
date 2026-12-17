@@ -10,6 +10,8 @@ import { PlacaAportes } from './aportes';
 import { GastoPorDia } from './dias';
 import { diaCorto, pesos } from './formato';
 import { PlacaPlata } from './plata';
+import { PlacaVentas } from './ventas';
+import { nombresDeAnuncios, resumirVentas, type VentaMarcada } from '@/lib/pauta/ventas';
 
 const PERIODOS = [
   { dias: 7, texto: '7 días' },
@@ -19,6 +21,8 @@ const PERIODOS = [
 
 type Props = {
   filas: FilaDia[];
+  ventas: VentaMarcada[];
+  sinMarcar: number;
   aportes: Aporte[];
   estado: Estado;
   hoy: string;
@@ -33,7 +37,7 @@ function hace(horas: number) {
   return `hace ${Math.round(horas / 24)} días`;
 }
 
-export function Campana({ filas, aportes: iniciales, estado, hoy, horasSinActualizar, viejo, puedeAnotar }: Props) {
+export function Campana({ filas, ventas, sinMarcar, aportes: iniciales, estado, hoy, horasSinActualizar, viejo, puedeAnotar }: Props) {
   const [aportes, setAportes] = useState(iniciales);
   const [vistos, setVistos] = useState(iniciales);
   if (vistos !== iniciales) {
@@ -88,6 +92,12 @@ export function Campana({ filas, aportes: iniciales, estado, hoy, horasSinActual
     { titulo: 'Días con anuncios', valor: corte.dias.length.toLocaleString('es-AR') },
   ];
   const tabla = [...corte.dias].reverse();
+  const filasCorte = filas.filter((f) => f.fecha >= desde);
+  const v = resumirVentas(
+    ventas.filter((x) => x.dia >= desde),
+    filasCorte,
+    nombresDeAnuncios(filas),
+  );
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:px-8 md:py-8">
@@ -135,6 +145,8 @@ export function Campana({ filas, aportes: iniciales, estado, hoy, horasSinActual
         ))}
       </section>
 
+      <PlacaVentas v={v} dias={corte.dias} hoy={hoy} sinMarcar={sinMarcar} />
+
       <GastoPorDia dias={corte.dias} anuncios={anuncios} hoy={hoy} resaltado={resaltado} />
 
       <div className="grid items-start gap-4 lg:grid-cols-12">
@@ -159,6 +171,7 @@ export function Campana({ filas, aportes: iniciales, estado, hoy, horasSinActual
                 <th scope="col" className="py-2 font-medium">Gastado</th>
                 <th scope="col" className="py-2 font-medium">Charlas</th>
                 <th scope="col" className="py-2 font-medium">Cada una</th>
+                <th scope="col" className="py-2 font-medium">Ventas</th>
               </tr>
             </thead>
             <tbody>
@@ -168,6 +181,7 @@ export function Campana({ filas, aportes: iniciales, estado, hoy, horasSinActual
                   <td>{pesos(d.gasto)}</td>
                   <td>{d.charlas}</td>
                   <td>{d.charlas ? pesos(d.gasto / d.charlas) : '—'}</td>
+                  <td className={v.porDia.get(d.fecha)?.ventas ? 'font-bold text-exito' : 'text-tinta-3'}>{v.porDia.get(d.fecha)?.ventas ?? 0}</td>
                 </tr>
               ))}
             </tbody>

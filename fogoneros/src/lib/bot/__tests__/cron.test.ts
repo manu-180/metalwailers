@@ -15,6 +15,7 @@ vi.mock('@/lib/vinculacion', () => ({ refrescarEstado: h.refrescarEstado }));
 vi.mock('@/lib/media', () => ({ repararMedia: h.repararMedia }));
 vi.mock('@/lib/senales', () => ({ mandarSenales: vi.fn().mockResolvedValue(0) }));
 vi.mock('../interes', () => ({ leerInteres: vi.fn().mockResolvedValue(0) }));
+vi.mock('../pedir-resena', () => ({ pedirResenas: vi.fn().mockResolvedValue(0) }));
 vi.mock('../ventas', () => ({ avisarVentasAtrasadas: vi.fn().mockResolvedValue(undefined) }));
 
 import { correrCron } from '../cron';

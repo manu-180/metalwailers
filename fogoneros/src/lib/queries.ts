@@ -2,21 +2,22 @@ import 'server-only';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { Aporte, Estado, FilaDia } from '@/lib/pauta/resumen';
-import { ventana, type Rango } from '@/lib/periodo';
+import { hoyAR, ventana, type Rango } from '@/lib/periodo';
+import type { VentaMarcada } from '@/lib/pauta/ventas';
 import { BUCKET, type Chat, type Config, type Mensaje, type Panel, type Nota } from '@/lib/tipos';
 
 export const POR_PAGINA_CHATS = 50;
 export const POR_PAGINA_MENSAJES = 60;
 const VIDA_URL_SEGUNDOS = 900;
 
-const COL_CHAT = 'id,telefono,nombre,bot_activo,atencion,atencion_motivo,no_leidos,ultimo_at,ultimo_preview,ultimo_autor,etiqueta,etiquetas,origen,desde_web,interes,interes_motivo,venta_at,venta_monto,venta_por,venta_el,perdido_motivo,perdido_at,retomar_el,retomar_nota';
+const COL_CHAT = 'id,telefono,nombre,bot_activo,atencion,atencion_motivo,no_leidos,ultimo_at,ultimo_preview,ultimo_autor,etiqueta,etiquetas,origen,desde_web,interes,interes_motivo,venta_at,venta_monto,venta_por,venta_el,venta_sugerida_at,venta_sugerida_motivo,venta_sugerida_no_at,perdido_motivo,perdido_at,retomar_el,retomar_nota';
 const COL_MENSAJE = 'id,chat_id,autor,tipo,texto,transcripcion,media_path,media_mime,media_nombre,estado,borrado_at,creado';
 const COL_NOTA = 'id,mensaje_id,chat_id,respuesta,por_que,como,activa,autor,creado';
 const COL_CONFIG = 'id,bot_activo,saludo,audio_path,audio_mime,audio_nombre,wa_estado,wa_numero';
 
 export type ChatVista = Pick<
   Chat,
-  'id' | 'telefono' | 'nombre' | 'bot_activo' | 'atencion' | 'atencion_motivo' | 'no_leidos' | 'ultimo_at' | 'ultimo_preview' | 'ultimo_autor' | 'etiqueta' | 'etiquetas' | 'origen' | 'desde_web' | 'interes' | 'interes_motivo' | 'venta_at' | 'venta_monto' | 'venta_por' | 'venta_el' | 'perdido_motivo' | 'perdido_at' | 'retomar_el' | 'retomar_nota'
+  'id' | 'telefono' | 'nombre' | 'bot_activo' | 'atencion' | 'atencion_motivo' | 'no_leidos' | 'ultimo_at' | 'ultimo_preview' | 'ultimo_autor' | 'etiqueta' | 'etiquetas' | 'origen' | 'desde_web' | 'interes' | 'interes_motivo' | 'venta_at' | 'venta_monto' | 'venta_por' | 'venta_el' | 'venta_sugerida_at' | 'venta_sugerida_motivo' | 'venta_sugerida_no_at' | 'perdido_motivo' | 'perdido_at' | 'retomar_el' | 'retomar_nota'
 >;
 export type MensajeVista = Pick<
   Mensaje,
@@ -122,10 +123,31 @@ export async function firmarMedia(filas: { media_path: string | null; tipo: stri
   return { ...urlsResto, ...urlsDocumentos };
 }
 
+export async function leerVentasMarcadas(): Promise<{ ventas: VentaMarcada[]; sinMarcar: number }> {
+  const supabase = await supabaseServidor();
+  const [ventas, sugeridas] = await Promise.all([
+    supabase.from('fg_chats').select('venta_at,venta_el,venta_monto,creado,anuncio_id,desde_web').not('venta_at', 'is', null).limit(5000),
+    supabase.from('fg_chats').select('venta_sugerida_at,venta_sugerida_no_at').is('venta_at', null).not('venta_sugerida_at', 'is', null).limit(1000),
+  ]);
+  type Fila = { venta_at: string; venta_el: string | null; venta_monto: number | null; creado: string; anuncio_id: string | null; desde_web: boolean | null };
+  return {
+    ventas: (firme(ventas) as Fila[]).map((f) => ({
+      dia: f.venta_el ?? hoyAR(Date.parse(f.venta_at)),
+      entro: hoyAR(Date.parse(f.creado)),
+      monto: f.venta_monto === null ? null : Number(f.venta_monto),
+      anuncio_id: f.anuncio_id,
+      desde_web: Boolean(f.desde_web),
+    })),
+    sinMarcar: (firme(sugeridas) as { venta_sugerida_at: string; venta_sugerida_no_at: string | null }[]).filter(
+      (c) => !c.venta_sugerida_no_at || c.venta_sugerida_no_at < c.venta_sugerida_at,
+    ).length,
+  };
+}
+
 export async function leerPauta() {
   const supabase = await supabaseServidor();
   const [filas, aportes, estado] = await Promise.all([
-    supabase.from('fg_pauta_dia').select('fecha,anuncio,campana,gasto,conversaciones').order('fecha').limit(5000),
+    supabase.from('fg_pauta_dia').select('fecha,anuncio_id,anuncio,campana,gasto,conversaciones').order('fecha').limit(5000),
     supabase.from('fg_pauta_aportes').select('id,fecha,monto,destino').order('fecha'),
     supabase.from('fg_pauta_estado').select('recargo_pct,presupuesto_dia,actualizado_at').eq('id', 1).single(),
   ]);

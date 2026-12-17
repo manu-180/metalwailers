@@ -107,6 +107,11 @@ export async function marcarAtendido(chatId: string) {
   return actualizarChat(chatId, { atencion: false, atencion_motivo: null });
 }
 
+// "Todavía no" en la sugerencia de venta; deshacerlo la vuelve a mostrar.
+export async function responderVentaSugerida(chatId: string, todaviaNo: boolean) {
+  return actualizarChat(chatId, { venta_sugerida_no_at: todaviaNo ? new Date().toISOString() : null });
+}
+
 const EtiquetaEntrada = z.enum(ETIQUETAS.map((e) => e.valor) as [string, ...string[]]).nullable();
 
 // Una etiqueta puesta a mano corre el plazo del próximo seguimiento, pero nunca vuelve la

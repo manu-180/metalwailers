@@ -102,6 +102,9 @@ describe('lectura de interés', () => {
     expect(interpretarLectura([{ type: 'tool_use', name: 'anotar_interes', input: { lectura: 'negociando', motivo: ' Pidió  el alias ' } }])).toEqual({
       lectura: 'negociando',
       motivo: 'Pidió el alias',
+      ventaCerrada: false,
+      ventaMotivo: null,
+      pedirResena: false,
     });
     expect(interpretarLectura([{ type: 'tool_use', name: 'anotar_interes', input: { lectura: 'compro' } }])).toBeNull();
     expect(interpretarLectura([{ type: 'text' }])).toBeNull();

@@ -31,6 +31,49 @@ export function BotonVenta({ onClick, className = "" }: { onClick: () => void; c
   );
 }
 
+type ParaSugerir = Pick<ChatVista, "venta_at" | "venta_sugerida_at" | "venta_sugerida_no_at">;
+
+export function ventaSugerida(chat: ParaSugerir): boolean {
+  if (chat.venta_at || !chat.venta_sugerida_at) return false;
+  return !chat.venta_sugerida_no_at || chat.venta_sugerida_no_at < chat.venta_sugerida_at;
+}
+
+type PropsSugerencia = {
+  chat: ParaSugerir & Pick<ChatVista, "venta_sugerida_motivo">;
+  onVenta: () => void;
+  onTodaviaNo: () => void;
+};
+
+// La relectura de la charla cree que se cerró una venta. Cada venta marcada es la señal que
+// vuelve a Meta, por eso se pide acá, en el chat, y no en otra pantalla.
+export function SugerenciaVenta({ chat, onVenta, onTodaviaNo }: PropsSugerencia) {
+  if (!ventaSugerida(chat)) return null;
+  return (
+    <div
+      role="status"
+      className="sugerencia-venta mx-3 mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-2xl px-4 py-3 lg:mx-4"
+    >
+      <p className="flex min-w-0 flex-1 basis-60 items-start gap-3 leading-snug">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-exito text-fondo">
+          <IconoTilde tam={20} strokeWidth={2.6} />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-lg font-bold text-exito">¿Se cerró la venta?</span>
+          <span className="block text-tinta">
+            {chat.venta_sugerida_motivo ?? "Parece que esta charla terminó en compra"}
+          </span>
+        </span>
+      </p>
+      <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
+        <Boton variante="secundario" onClick={onTodaviaNo}>
+          Todavía no
+        </Boton>
+        <BotonVenta onClick={onVenta} className="w-full sm:w-auto" />
+      </div>
+    </div>
+  );
+}
+
 type PropsPerdido = {
   chat: Pick<
     ChatVista,

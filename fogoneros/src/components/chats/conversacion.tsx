@@ -25,6 +25,7 @@ import {
   marcarLeido,
   recuperarMensaje,
   marcarVenta,
+  responderVentaSugerida,
   mensajesDelChat,
   prepararSubidas,
   urlsDeMensajes,
@@ -62,7 +63,7 @@ import { aPendientes, Bandeja, BotonAdjuntar, subirArchivo, type Pendiente } fro
 import { AyudaMicrofono, BarraGrabando, BotonGrabarConTelefono, BotonMicrofono, diagnosticarMicrofono, mensajeDeMicrofono, puedeGrabar, useGrabadora, useMantenerParaGrabar, type AudioGrabado } from "./grabadora";
 import { COLOR_ETIQUETA } from "./etiqueta";
 import { useChats } from "./marco";
-import { BandaVenta, BotonVenta, DialogoVenta, TarjetaPerdido } from "./venta";
+import { BandaVenta, BotonVenta, DialogoVenta, SugerenciaVenta, TarjetaPerdido, ventaSugerida } from "./venta";
 import { BandaRetomar, BotonRetomar, DialogoRetomar, diaLegible } from "./retomar";
 
 const sinSuscripcion = () => () => {};
@@ -261,6 +262,15 @@ export function Conversacion({
             ? cambiarEtiquetas(id, previo.etiquetas)
             : r;
         }),
+    });
+  }
+
+  function todaviaNo() {
+    const previo = chat.venta_sugerida_no_at;
+    cambiar({ venta_sugerida_no_at: new Date().toISOString() }, () => responderVentaSugerida(id, true));
+    avisar("ok", "Listo, no la anotamos.", {
+      texto: "Deshacer",
+      alHacer: () => cambiar({ venta_sugerida_no_at: previo }, () => responderVentaSugerida(id, false)),
     });
   }
 
@@ -673,6 +683,7 @@ export function Conversacion({
           onEtiqueta={etiquetar}
           onVenta={() => setVentaAbierta(true)}
           onRetomar={() => setRetomarAbierto(true)}
+          onTodaviaNo={todaviaNo}
         />
         <DialogoRetomar
           abierto={retomarAbierto}
@@ -835,6 +846,7 @@ function Encabezado({
   onEtiqueta,
   onVenta,
   onRetomar,
+  onTodaviaNo,
 }: {
   chat: ChatVista;
   onBot: (activo: boolean) => void;
@@ -842,6 +854,7 @@ function Encabezado({
   onEtiqueta: (etiquetas: Etiqueta[]) => void;
   onVenta: () => void;
   onRetomar: () => void;
+  onTodaviaNo: () => void;
 }) {
   const avisar = useAviso();
   const [copiado, setCopiado] = useState(false);
@@ -925,9 +938,13 @@ function Encabezado({
             onCambio={onEtiqueta}
           />
           <BotonRetomar agendado={Boolean(chat.retomar_el)} onClick={onRetomar} />
-          <BotonVenta onClick={onVenta} className="flex-1 md:ml-auto md:flex-none" />
+          {!ventaSugerida(chat) && (
+            <BotonVenta onClick={onVenta} className="flex-1 md:ml-auto md:flex-none" />
+          )}
         </div>
       )}
+
+      <SugerenciaVenta chat={chat} onVenta={onVenta} onTodaviaNo={onTodaviaNo} />
 
       <BandaVenta chat={chat} onCorregir={onVenta} />
       <BandaRetomar chat={chat} onCambiar={onRetomar} />

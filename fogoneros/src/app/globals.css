@@ -276,7 +276,41 @@ dialog.hoja {
   }
 }
 
+/* Sugerencia de venta: lo único que brilla en el chat, para que no se pase de largo. */
+.sugerencia-venta {
+  position: relative;
+  isolation: isolate;
+  background: color-mix(in oklab, var(--color-exito) 9%, var(--color-placa));
+  animation: var(--animate-entra);
+}
+
+.sugerencia-venta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--giro-venta), transparent 0 250deg, rgb(255 255 255 / 0.55) 345deg, transparent 360deg);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: giro-venta 5s linear infinite;
+}
+
+@property --giro-venta {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes giro-venta {
+  to {
+    --giro-venta: 360deg;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .sugerencia-venta,
+  .sugerencia-venta::before,
   .tarjeta-perdido,
   .banda-venta,
   .banda-venta::after {

@@ -79,6 +79,11 @@ export type Chat = {
   venta_por: string | null;
   venta_aviso_at: string | null;
   venta_el: string | null;
+  venta_sugerida_at: string | null;
+  venta_sugerida_motivo: string | null;
+  venta_sugerida_no_at: string | null;
+  resena_lista_at: string | null;
+  resena_pedida_at: string | null;
   retomar_el: string | null;
   retomar_nota: string | null;
   perdido_motivo: string | null;

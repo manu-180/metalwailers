@@ -1,5 +1,9 @@
 # Progreso
 
+## 2026-12-17: venta sugerida, reseña de Google y ventas en Campaña
+
+El bot avisa en el chat del panel cuando una charla parece vendida y pide marcarla (en la eval con charlas reales encontró 5 ventas sin marcar). Al terminar bien una charla manda una vez el link para dejar una reseña en el perfil de Google, que ya existía (5,0, 47 reseñas). Campaña suma Ventas: costo de anuncios por venta, días que más se vendió contra el resto y de qué anuncio salió cada venta. Al 17/12: 19 ventas marcadas, 9 del anuncio "5 cosas antes de comprar" y ninguna de los sketches (chinos, Papá Noel).
+
 ## 2026-12-03: ventas, interés y señales para la campaña
 
 Botón "Marcar venta" en el chat (monto opcional, Deshacer), banda de venta concretada, ventas en Inicio y en el reporte, y aviso a Santi por WhatsApp. El bot relee cada charla y anota qué tan cerca está de comprar. Todo sale como señal hacia APEX (`/api/agencia/senales`), que arma los públicos de compradores en la cuenta publicitaria. Se guarda el id del anuncio que abrió el chat (`anuncio_id`). Sin verificar: que el gateway entregue `externalAdReply.sourceId` en un chat real de anuncio.
