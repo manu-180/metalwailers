@@ -323,7 +323,72 @@ el tiempo de disponibilidad, una promoción y cuotas (la promoción no se hace; 
 
 ## Estado de la ejecución (dónde retomar)
 
-Última actualización: 12/12/2026 ~03:15. Si sos otra sesión: arrancá acá.
+Última actualización: 17/12/2026. Si sos otra sesión: arrancá acá, por **Lo que se aplica (17/12)**.
+
+### Lo que se aplica (17/12): manda sobre la decisión 3 y la simulación del 16/12
+
+Todo lo de Santi del 12 al 17/12 ya está decidido; falta cargarlo en la cuenta (necesita el Edge de la
+notebook con Claude in Chrome conectado) y el peso y las medidas, que tiene Clau.
+
+**Precios.** El efectivo de la lista de Clau del 16/12 es el mismo de `fg_contexto` (leído el 17/12). Se
+suman los 40.000 de envío de Gus a todos y se divide por el factor de la decisión 1 (83%, 74,5%, 70,1%),
+redondeado para arriba a 500. Quien retira o es de lejos paga el mismo precio: Mercado Libre muestra uno solo.
+
+| Combo | Efectivo | + envío | **Un pago (Clásica)** | **3 cuotas sin interés** | **6 cuotas sin interés** |
+|---|---|---|---|---|---|
+| Clásico 60 | 295.000 | 335.000 | **404.000** | **450.000** | **478.000** |
+| Clásico 80 | 436.000 | 476.000 | **573.500** | **639.000** | **679.500** |
+| Clásico 100 | 565.000 | 605.000 | **729.000** | **812.500** | **863.500** |
+| Clásico 120 | 760.000 | 800.000 | **964.000** | **1.074.000** | **1.141.500** |
+| Full 60 | 397.000 | 437.000 | **527.000** | **587.000** | **623.500** |
+| Full 80 | 517.000 | 557.000 | **671.500** | **748.000** | **795.000** |
+| Full 100 | 650.000 | 690.000 | **831.500** | **926.500** | **984.500** |
+| Full 120 | 795.000 | 835.000 | **1.006.500** | **1.121.000** | **1.191.500** |
+| Fogón y Ranchada 80 | 390.000 | 430.000 | **518.500** | **577.500** | **613.500** |
+| Campero 100 | 907.000 | 947.000 | **1.141.000** | **1.271.500** | **1.351.000** |
+| Carretón 100 | 960.000 | 1.000.000 | **1.205.000** | **1.342.500** | **1.427.000** |
+| Carretón 120 | 1.138.000 | 1.178.000 | **1.419.500** | **1.581.500** | **1.680.500** |
+| Parrilla móvil 1,50 m | 1.300.000 | 1.340.000 | **1.614.500** | **1.799.000** | **1.912.000** |
+
+(El Full 80 queda en 671.500, no 671.000: 557.000 ÷ 0,83 = 671.084 y se redondea para arriba.)
+
+- **Cuotas (pedido de Santi del 12/12):** 3 y 6 cuotas sin interés en los 4 principales (Clásico 80 y 100,
+  Full 80 y 100) como publicaciones aparte, con los precios de la tabla. Al crearlas, verificar en pantalla
+  cómo las ofrece hoy Mercado Libre (publicación aparte o campaña de cuotas sobre la misma) y que el costo
+  siga en 8,5% y 12,9%; si cambió, se recalcula con el número de la pantalla. No usar "Publicar similar" con
+  el mismo título y modelo: cae en el mismo producto y comparte stock (trampa de Evelyn, 16/12).
+- **Precio y envío salen el mismo día.** Subir el precio sin la zona de envío es cobrar un flete que no se da.
+
+**Envío.**
+
+| Zona | Cómo | Precio para el comprador |
+|---|---|---|
+| Zona de Gus: Tigre, Benavídez, Pacheco, El Talar, Don Torcuato, Escobar, Garín, Pilar, San Fernando, San Isidro, Vicente López, Olivos, San Martín, Malvinas, José C. Paz, San Miguel, Hurlingham, Tres de Febrero (~40 km de Benavídez) | **Envíos Flex**, lo lleva Gus | Gratis (está en el precio) |
+| Resto del país | **Acordar con el comprador**, envío a cargo del comprador (Andreani, lo cotiza Clau por la mensajería de la venta) + retiro en el showroom | Lo paga aparte |
+
+- Flex: horario de corte 12 h ("si compran a la mañana" de Santi). Compra antes del corte, entrega en el día; después, al día siguiente
+  (Santi, 17/12). Sin domingos ni feriados. La zona se elige por localidad en *Preferencias de venta →
+  Envíos Flex*; si la pantalla deja elegir "entrega al día siguiente" como promesa, usar esa: Flex castiga
+  cada entrega tarde.
+- **Nada con Mercado Envíos ni con "envío gratis" a todo el país.** Santi vio una publicación con envío
+  gratis en la que el flete a Loma Hermosa le salía 250.000: revisar las 25 (activas, pausadas e inactivas),
+  y en especial #4333059262 (la de Evelyn que salió con Mercado Envíos gratis, pausada). Si alguna no deja
+  sacar Mercado Envíos, queda pausada.
+- Flex acepta hasta 80 kg y 300 cm por lado. Si un modelo de ruedas pasa eso, queda sin Flex: sólo
+  "acordar con el comprador" y en la descripción "zona norte sin cargo con nuestro flete".
+- La descripción (`descripciones.mjs`) ya dice zona norte sin cargo y el resto se cotiza: no cambia.
+
+**Plata al instante (pedido de Santi del 17/12).** Hoy cobra a los 30 días. Son dos cosas distintas:
+
+1. **Ventas de Mercado Libre:** la plata se libera unos días después de que el comprador recibe, según la
+   reputación; no hay un plazo que se elija. Lo que la trae antes es **Adelanto de dinero** de Mercado Pago (el
+   camino exacto se mira en pantalla), que cobra un porcentaje por adelanto y se puede dejar programado para todas las
+   ventas. Santi ya lo usó (2.140 en la factura del 05/12).
+2. **Ventas de la web, links y posnet (Mercado Pago):** el plazo de acreditación se elige en la configuración de
+   Mercado Pago (nombre exacto de la pantalla sin verificar): al instante cobra más que a 30 días. Ese es el "~6% más" que
+   le dijo Manuel; el número exacto se lee en esa pantalla antes de cambiarlo.
+
+Las dos son plata de Santi: se le muestra el porcentaje real a Manuel y decide él. No se cambia sin su sí.
 
 ### Hecho en la cuenta
 
@@ -477,15 +542,26 @@ Activa #4333104760 (Full 80 a 686.500, envío por Andreani incluido) y pausadas 
 descripción de la original siga diciendo zona norte sin cargo. Dos publicaciones con el mismo título y modelo comparten página
 y stock, y el comprador ve la más barata.
 
-## Lo único que falta de Santi (tres datos, no decisiones)
+## Lo único que falta de Santi (al 17/12)
 
-1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120) y de los de ruedas.
-2. **En cuántos días entrega** desde la compra, cuántos tiene armados hoy y hasta qué día llega antes de Navidad.
-3. ~~Cómo factura~~: es **Responsable Inscripto** (visto en la cuenta el 12/12). Falta que su contador
-   configure el Facturador de Mercado Libre: guía en `FACTURACION.md`.
+1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120), de los de ruedas y
+   de la parrilla móvil. Santi dice que los tiene Clau; no están en la base ni en el panel. Mensaje para que
+   Manuel le mande a Clau (lo pidió así: claro, sin tecnicismos):
 
-Y de Claudia: un mail sin cuenta de Mercado Libre. Mientras no llegan, se avanza con todo lo que no
-depende de eso (limpieza, precios, fotos, video, ficha, descripción).
+```
+clau, para que mercado libre muestre envio gratis en la zona de gus necesito el peso y el tamaño de cada fogonero ya embalado, como lo carga gus en la camioneta
+
+me pasas de cada uno (60, 80, 100, 120, los de ruedas y la parrilla movil) cuanto pesa y cuanto mide de largo, ancho y alto?
+
+si no lo tenes a mano con lo aproximado alcanza, pero que no sea de menos porque mercado libre cobra la diferencia
+```
+
+2. ~~En cuántos días entrega~~: Gus lleva en el día si compran a la mañana, si no al día siguiente (Santi, 17/12).
+   Falta sólo cuántos hay armados de cada uno, para el stock (lo mira Clau al cargar).
+3. ~~Cómo factura~~: es **Responsable Inscripto**. Falta que su contador configure el Facturador de Mercado
+   Libre: guía en `FACTURACION.md`. Santi tiene que hablar con su contador.
+
+Y de Claudia: un mail sin cuenta de Mercado Libre, para entrar como colaboradora.
 
 ## Ejecución
 
@@ -587,6 +663,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 12/12 | Resumen para Santi publicado (artefacto de arriba) con dos imágenes de lo que falta. Video del Carretón 120 ya publicado; 4 en revisión y 4 en espera. Manuel: la publicidad no espera los videos. En la web, el precio de 3 cuotas de cada combo es igual al de Mercado Libre |
 | 16/12 | Santi pidió envío gratis en 40 km de Benavídez con 50.000 a 60.000 sumados al precio. Cuenta revisada, Flex disponible sin activar. **No se cambió nada** |
 | 16/12 | **Pausada la campaña automática** (seguía activa, nadie la había tocado en 30 días). Publicación temporal para Evelyn. Santi definió 40.000 de envío en la zona con Gus |
+| 17/12 | Tabla final de precios con los 40.000 de Gus y 3 y 6 cuotas, envío por zona con Flex (corte 12 h) y plata al instante explicado en **Lo que se aplica (17/12)**. Mensaje para Clau por peso y medidas. **No se cargó nada en la cuenta**: el Edge con Claude in Chrome estaba desconectado |
 
 ## Para Santi (versión corta, la manda Manuel)
 
