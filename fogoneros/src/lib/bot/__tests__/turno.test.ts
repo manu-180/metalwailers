@@ -425,4 +425,14 @@ describe('topes de gasto', () => {
     await procesarChat(chat.id as string);
     expect(d.tablas.fg_turnos_llm).toHaveLength(1);
   });
+
+  it('una llamada que falla no gasta el tope del día', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
+    d.mensaje(chat.id as string, { texto: 'hola' });
+    h.pedirRespuesta.mockRejectedValueOnce(new Error('credit balance is too low'));
+    await procesarChat(chat.id as string).catch(() => {});
+    expect(d.tablas.fg_turnos_llm).toHaveLength(0);
+    error.mockRestore();
+  });
 });

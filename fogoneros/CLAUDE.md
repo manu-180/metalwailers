@@ -54,7 +54,7 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 - Campaña (`/campana`, `lib/pauta/`): el cron trae de Meta (`META_ADS_TOKEN`, sólo lectura desde acá) el gasto por día y anuncio a `fg_pauta_dia`, cada 30 min. La cuenta publicitaria es sólo de Fogoneros. Lo que puso Santi va en `fg_pauta_aportes` (lo anota Manuel en la pantalla) y el interés de la tarjeta en `fg_pauta_estado.recargo_pct` (lo carga Manuel en la pantalla; null = "sin medir", nunca 0). Se cobra sobre lo gastado. La comisión de Manuel por gestionar (los 100.000 de Mercado Libre) no es plata de campaña y no va en `fg_pauta_aportes`.
 - **Mensajes para Clau o Santi** (Manuel, 2026-12-16): todo mensaje que redactemos para ellos es lo más claro y fácil de entender posible. Sin tecnicismos, una idea por mensaje, cada cosa explicada como a alguien que no conoce el tema, y diciendo qué tiene que hacer (o que no tiene que hacer nada).
 - Autor de commits: `157671390+manu-180@users.noreply.github.com`.
-- Cambiar `ANTHROPIC_API_KEY` en Vercel no redespliega: el redeploy del mismo commit lo cancela el `ignoreCommand` de `vercel.json` (no hay diferencias que construir) y no se saltea por API. Hace falta un commit que toque algo dentro de `fogoneros/` (15/12, pasó con la key del viejito).
+- Cambiar `ANTHROPIC_API_KEY` en Vercel no redespliega: el redeploy del mismo commit lo cancela el `ignoreCommand` de `vercel.json` (no hay diferencias que construir) y no se saltea por API. Hace falta un commit que toque algo dentro de `fogoneros/` (15/12, pasó con la key del viejito). Desde el 20/12 el respaldo es `ANTHROPIC_API_KEY_SF` (cuenta de Speed Funnels, aprobado por Manuel hasta recargar la del viejito).
 
 ## Comandos
 

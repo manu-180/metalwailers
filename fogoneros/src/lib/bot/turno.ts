@@ -320,7 +320,6 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
   const catalogo = await cargarCatalogoSinRomper(chat.id);
   const enviados = (chat.productos_enviados ?? []).map((c) => nombreEnviado(c, catalogo));
 
-  await anotarTurno(chat.id);
   const pedido = {
     system: [
       ...armarSystem(contexto, notas),
@@ -338,6 +337,8 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
     tools: herramientas(catalogo),
   };
   const respuesta = await pedirRespuesta(pedido);
+  // Después de la respuesta: los reintentos sin saldo gastaban el tope diario y, al volver el saldo, el bot seguía mudo (20/12).
+  await anotarTurno(chat.id);
   const { partes, pasarMotivo, productos, cuotasProducto, perdidoMotivo, fallo } = await completarRespuesta(pedirRespuesta, pedido, respuesta, {
     ahora: new Date(),
     primerContacto: saludo !== null,
