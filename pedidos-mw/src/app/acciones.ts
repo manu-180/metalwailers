@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { guardarPedido, reabrirPago, resolverPago } from '@/lib/base';
 import { claveDeTexto } from '@/lib/entrada';
 import { excluirChat, listarExcluidos, quitarExcluido } from '@/lib/entrada-base';
-import { ESTADOS, linkWhatsApp, type PagoPendiente, type Pedido } from '@/lib/pedidos';
+import { ESTADOS, TOPE_DESCRIPCION, linkWhatsApp, type PagoPendiente, type Pedido } from '@/lib/pedidos';
 import { desvincularWhatsApp, estadoWhatsApp, vincularWhatsApp, type Vinculo } from '@/lib/whatsapp';
 import { abrirSesion, cerrarSesion, claveCorrecta, haySesion } from '@/lib/sesion';
 
@@ -16,7 +16,7 @@ const esquema = z.object({
   numero: z.number().nullable(),
   cliente: z.string().trim().min(1).max(120),
   telefono: z.string().max(40),
-  descripcion: z.string().max(2000),
+  descripcion: z.string().max(TOPE_DESCRIPCION),
   tipos: z.array(z.string().max(30)).max(12),
   etapas: z.array(z.object({ id: z.string().max(40), nombre: z.string().trim().min(1).max(60), hecha: z.boolean(), hechaEl: z.string().max(40).nullable() })).max(20),
   estado: z.enum(ESTADOS),

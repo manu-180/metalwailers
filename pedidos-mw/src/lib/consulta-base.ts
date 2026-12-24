@@ -1,10 +1,9 @@
 import 'server-only';
 import { createHmac } from 'node:crypto';
 import { base } from './base';
-import { descripcionDe, pedidoDeConsulta, sumarConsulta, type Consulta } from './consulta';
-import type { MensajeWa, PedidoWa } from './entrada';
+import { pedidoDeConsulta, type Consulta } from './consulta';
 import { almacen } from './entrada-base';
-import { origenEnBase, recortar } from './pedidos';
+import { origenEnBase } from './pedidos';
 
 const POR_CONEXION = 6;
 const ENTRE_TODOS = 60;
@@ -29,41 +28,23 @@ async function pasoElLimite(deEsta: string): Promise<boolean> {
   return marcas.length > ENTRE_TODOS || marcas.filter((m) => m.id.startsWith(deEsta)).length > POR_CONEXION;
 }
 
-// Un contacto descartado que ahora manda el formulario vuelve a ser un cliente. Uno excluido no se lee nunca:
-// la consulta entra igual, pero sin el chat, para que sus mensajes no se le sumen.
-async function chatDe(c: Consulta): Promise<string | null> {
-  const db = base();
-  const { data, error } = await db.from('mw_wa_chats').select('motivo').eq('chat', c.chat).maybeSingle();
-  falla('leer los excluidos', error);
-  if (data?.motivo === 'excluido') return null;
-  if (data) falla('levantar el descarte', (await db.from('mw_wa_chats').delete().eq('chat', c.chat).eq('motivo', 'descartado')).error);
-  return c.chat;
+async function crear(c: Consulta): Promise<void> {
+  const at = new Date().toISOString();
+  const [callado, abierto] = await Promise.all([almacen.chatBloqueado(c.chat), almacen.pedidoAbierto(c.chat)]);
+  const pedido = pedidoDeConsulta(c, { chat: callado || abierto ? null : c.chat, otro: abierto?.cliente }, at, nuevoId);
+  // Lleva el id del envío: si la base lo guardó pero se cortó la respuesta, el reintento choca en vez de duplicarlo.
+  const { error } = await base().from('mw_pedidos').insert({ id: c.id, ...pedido, estado: 'por_confirmar', origen: origenEnBase('web') });
+  if (error?.code !== '23505') falla('crear el pedido', error);
+  // Ya está guardado: si esto falla, la persona no tiene que ver un error.
+  if (pedido.chat) await cederChat(c, at).catch((e: unknown) => console.error('[consultas de la web]', e instanceof Error ? e.message : e));
 }
 
-async function anotar(c: Consulta): Promise<void> {
-  const db = base();
-  const at = new Date().toISOString();
-  const chat = await chatDe(c);
-  const mensaje: MensajeWa = { id: `web:${c.id}`, chat: c.chat, deSanti: false, tipo: 'web', texto: recortar(descripcionDe(c), 2000), at };
-  const sumar = (p: PedidoWa) => almacen.actualizarPedido(p.id, sumarConsulta(p, c, at, nuevoId), mensaje);
-
-  const abierto = chat && (await almacen.pedidoAbierto(chat));
-  if (abierto) return sumar(abierto);
-
-  const { data, error } = await db
-    .from('mw_pedidos')
-    .insert({ ...pedidoDeConsulta(c, chat, at, nuevoId), estado: 'por_confirmar', origen: origenEnBase('web') })
-    .select('id')
-    .single();
-  falla('crear el pedido', error);
-  if (!chat) return;
-  // Su WhatsApp u otro envío pueden haber creado un pedido en este mismo momento: queda el más viejo, con todo.
-  const primero = await almacen.pedidoAbierto(chat);
-  if (primero && primero.id !== data!.id) {
-    falla('sacar el repetido', (await db.from('mw_pedidos').delete().eq('id', data!.id)).error);
-    return sumar(primero);
-  }
-  await almacen.actualizarPedido(data!.id, {}, mensaje);
+// Su WhatsApp u otro envío pueden haber creado un pedido en este mismo momento: el chat es del más viejo.
+async function cederChat(c: Consulta, at: string): Promise<void> {
+  const primero = await almacen.pedidoAbierto(c.chat);
+  if (!primero || primero.id === c.id) return;
+  const { chat, descripcion } = pedidoDeConsulta(c, { chat: null, otro: primero.cliente }, at, nuevoId);
+  falla('separar el pedido', (await base().from('mw_pedidos').update({ chat, descripcion }).eq('id', c.id)).error);
 }
 
 // Igual que procesar(): el envío se reclama antes y se suelta si algo falla, así el reintento entra y no se duplica.
@@ -79,7 +60,7 @@ export async function recibirConsulta(c: Consulta, ip: string): Promise<'guardad
       await soltar();
       return 'limite';
     }
-    await anotar(c);
+    await crear(c);
     return 'guardada';
   } catch (e) {
     await soltar();

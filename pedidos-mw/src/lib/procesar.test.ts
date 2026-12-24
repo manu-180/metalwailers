@@ -301,14 +301,8 @@ describe('el WhatsApp de alguien que ya escribió en el formulario de la web', (
     expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: Son 20 ménsulas pintadas`);
   });
 
-  it('también si había empezado por WhatsApp y después usó el formulario', async () => {
-    const e = conConsulta({ ...RESUMEN, resumen: 'Ahora son 20 ménsulas' }, { historial: [{ at: '', que: LLEGO.whatsapp }, { at: '', que: 'Escribió desde la web: 12 ménsulas' }] });
-    await procesar(upsert('W4', 'al final son 20'), e.deps);
-    expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: Ahora son 20 ménsulas`);
-  });
-
   it('nunca pasa el tope del campo del panel', async () => {
-    const e = conConsulta({ ...RESUMEN, resumen: 'r'.repeat(600) }, { descripcion: 'x'.repeat(1400) });
+    const e = conConsulta({ ...RESUMEN, resumen: 'r'.repeat(600) }, { descripcion: 'x'.repeat(1900) });
     await procesar(upsert('W5', 'te cuento mejor'), e.deps);
     expect(e.pedidos[0].descripcion).toHaveLength(TOPE_DESCRIPCION);
   });

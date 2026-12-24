@@ -131,8 +131,8 @@ export function recortar(texto: string, largo: number): string {
   return texto.slice(0, largo).replace(/[\uD800-\uDBFF]$/, '');
 }
 
-// Lo que admite el campo "Qué pidió": un texto más largo quedaría trabado, el navegador no deja seguir escribiendo.
-export const TOPE_DESCRIPCION = 1500;
+// Lo que admiten el campo "Qué pidió" y el guardado: un pedido con un texto más largo no se podría volver a guardar.
+export const TOPE_DESCRIPCION = 2000;
 
 export function enTope(descripcion: string): string {
   return descripcion.length > TOPE_DESCRIPCION ? `${recortar(descripcion, TOPE_DESCRIPCION - 1)}…` : descripcion;

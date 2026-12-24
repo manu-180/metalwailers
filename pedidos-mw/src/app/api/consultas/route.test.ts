@@ -17,7 +17,8 @@ let base: Awaited<ReturnType<typeof levantarBase>>;
 let pedidosALaBase: string[] = [];
 let mails: { cuerpo: Record<string, string>; corte: boolean }[] = [];
 let alMandarMail: () => Promise<Response>;
-let antesDe: (metodo: string, tabla: string) => void;
+let antesDe: (metodo: string, tabla: string) => Response | void;
+let despuesDe: (metodo: string, tabla: string) => void;
 
 beforeEach(async () => {
   base = await levantarBase();
@@ -26,6 +27,7 @@ beforeEach(async () => {
   despues.length = 0;
   alMandarMail = async () => Response.json({ ok: true });
   antesDe = () => {};
+  despuesDe = () => {};
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', base.url);
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'local');
   vi.stubEnv('MW_PEDIDOS_SECRETO', 'secreto-de-prueba');
@@ -40,8 +42,11 @@ beforeEach(async () => {
     if (!url.startsWith(base.url)) throw new Error(`salida no prevista: ${url}`);
     const tabla = new URL(url).pathname.split('/').pop()!;
     pedidosALaBase.push(`${b?.method} ${tabla}`);
-    antesDe(b?.method ?? 'GET', tabla);
-    return real(a, b);
+    const corte = antesDe(b?.method ?? 'GET', tabla);
+    if (corte) return corte;
+    const r = await real(a, b);
+    despuesDe(b?.method ?? 'GET', tabla);
+    return r;
   });
 });
 
@@ -69,6 +74,14 @@ async function sembrar(tabla: string, ...filas: object[]) {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', base.url);
 }
 const pedidos = () => base.tablas.mw_pedidos;
+
+function llegaSuWhatsApp() {
+  const plano = { event: 'messages.upsert', data: { key: { id: 'WA1', remoteJid: `${CHAT}@s.whatsapp.net`, fromMe: false }, pushName: 'Marce', messageTimestamp: 1766070000, message: { documentMessage: { fileName: 'mensula.dxf', mimetype: 'image/vnd.dxf' } } } };
+  const nunca = async () => {
+    throw new Error('un .dxf no pasa por la IA');
+  };
+  return procesar(plano, { almacen, clasificar: nunca, descargar: nunca, transcribir: nunca, ahora: () => new Date(), id: uuid, hoy: hoyEnArgentina });
+}
 
 describe('quién puede mandar', () => {
   it.each([WEB, 'https://metalwailers.com', 'http://localhost:3000'])('la web pregunta y puede: %s', async (origen) => {
@@ -148,19 +161,13 @@ describe('una consulta nueva', () => {
     });
     expect(pedidos()[0].etapas.map((e: { nombre: string }) => e.nombre)).toEqual(['Corte láser', 'Plegado']);
     expect(pedidos()[0].historial.map((h: { que: string }) => h.que)).toEqual([LLEGO.web]);
-    expect(base.tablas.mw_wa_mensajes).toMatchObject([{ id: `web:${c.id}`, chat: CHAT, pedido_id: pedidos()[0].id, de_santi: false, tipo: 'web' }]);
   });
 
   it('el WhatsApp que manda enseguida se suma al mismo pedido', async () => {
     await mandar(consulta());
-    const plano = { event: 'messages.upsert', data: { key: { id: 'WA1', remoteJid: `${CHAT}@s.whatsapp.net`, fromMe: false }, pushName: 'Marce', messageTimestamp: 1766070000, message: { documentMessage: { fileName: 'mensula.dxf', mimetype: 'image/vnd.dxf' } } } };
-    const nunca = async () => {
-      throw new Error('un .dxf no pasa por la IA');
-    };
-    expect(await procesar(plano, { almacen, clasificar: nunca, descargar: nunca, transcribir: nunca, ahora: () => new Date(), id: uuid, hoy: hoyEnArgentina })).toEqual(['sumado']);
+    expect(await llegaSuWhatsApp()).toEqual(['sumado']);
     expect(pedidos()).toHaveLength(1);
     expect(pedidos()[0]).toMatchObject({ cliente: 'Marcelo Ruiz', descripcion: '12 ménsulas según plano.\nPor WhatsApp: Mandó el archivo mensula.dxf' });
-    expect(base.tablas.mw_wa_mensajes).toHaveLength(2);
   });
 });
 
@@ -190,17 +197,30 @@ describe('el mismo envío dos veces', () => {
     expect(pedidos()).toHaveLength(1);
   });
 
-  it('si se cae después de crear el pedido, el reintento no crea otro', async () => {
+  it('si la base lo guardó y se cortó la respuesta, el reintento no lo duplica', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const c = consulta();
-    antesDe = (_, tabla) => {
-      if (tabla === 'mw_wa_mensajes') throw new Error('se cortó');
+    despuesDe = (metodo, tabla) => {
+      if (metodo === 'POST' && tabla === 'mw_pedidos') throw new Error('se cortó');
     };
     expect((await mandar(c)).status).toBe(500);
-    antesDe = () => {};
+    despuesDe = () => {};
     expect((await mandar(c)).status).toBe(200);
     expect(pedidos()).toHaveLength(1);
-    expect(pedidos()[0].descripcion).toBe('12 ménsulas según plano.');
+    expect(pedidos()[0]).toMatchObject({ chat: CHAT, descripcion: '12 ménsulas según plano.' });
+    expect(despues).toHaveLength(1);
+  });
+
+  it('con el pedido ya creado, un corte no le devuelve un error a la persona', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    antesDe = (metodo, tabla) => {
+      if (metodo === 'GET' && tabla === 'mw_pedidos' && pedidos().length > 0) return Response.json({ message: 'se cortó' }, { status: 500 });
+    };
+    expect((await mandar(consulta())).status).toBe(200);
+    expect(pedidos()).toHaveLength(1);
+    expect(pedidos()[0]).toMatchObject({ chat: CHAT, estado: 'por_confirmar' });
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/Marcelo|5555|ménsulas/);
   });
 });
 
@@ -229,64 +249,87 @@ describe('el límite de envíos', () => {
   });
 });
 
-describe('si esa persona ya tiene un pedido', () => {
-  it('por confirmar: se completa ese', async () => {
-    await sembrar('mw_pedidos', guardado({ estado: 'por_confirmar' }));
-    expect((await mandar(consulta({ servicios: ['plegado'] }))).status).toBe(200);
-    expect(pedidos()).toHaveLength(1);
-    expect(pedidos()[0]).toMatchObject({ estado: 'por_confirmar', origen: 'whatsapp', cliente: 'Marcelo Agro', descripcion: 'Corte láser de 20 chapas\n12 ménsulas según plano.', tipos: ['laser', 'plegado'] });
-    expect(pedidos()[0].historial).toHaveLength(2);
-    expect(base.tablas.mw_wa_mensajes).toHaveLength(1);
-    expect(despues).toHaveLength(1);
+// El teléfono del formulario no está verificado: cualquiera puede escribir el de otro.
+describe('si ese teléfono ya tiene un pedido abierto', () => {
+  it.each(['por_confirmar', 'pendiente', 'en_proceso', 'frenado', 'terminado'])('%s: ese no se toca, y el nuevo avisa y no se queda con el chat', async (estado) => {
+    await sembrar('mw_pedidos', guardado({ estado, motivo: estado === 'frenado' ? 'Falta material' : null }));
+    const antes = JSON.stringify(pedidos()[0]);
+    const r = await mandar(consulta({ servicios: ['plegado'] }));
+    expect([r.status, await r.json()]).toEqual([200, { ok: true }]);
+    expect(JSON.stringify(pedidos()[0])).toBe(antes);
+    expect(pedidos()).toHaveLength(2);
+    expect(pedidos()[1]).toMatchObject({
+      estado: 'por_confirmar',
+      cliente: 'Marcelo Ruiz',
+      telefono: '+5491155550101',
+      chat: null,
+      tipos: ['plegado'],
+      descripcion: '12 ménsulas según plano.\nMismo teléfono que el pedido abierto de Marcelo Agro.',
+    });
+    expect(base.tablas.mw_wa_mensajes).toEqual([]);
   });
 
-  it.each(['pendiente', 'en_proceso', 'frenado', 'terminado'])('confirmado (%s): no se pisa nada, queda en el historial', async (estado) => {
-    await sembrar('mw_pedidos', guardado({ estado, motivo: estado === 'frenado' ? 'Falta material' : null }));
-    const antes = { ...pedidos()[0] };
-    expect((await mandar(consulta({ servicios: ['plegado'] }))).status).toBe(200);
-    expect(pedidos()).toHaveLength(1);
-    const { historial, updated_at, ...resto } = pedidos()[0];
-    expect({ ...antes, historial, updated_at }).toEqual({ ...resto, historial, updated_at });
-    expect(historial.at(-1).que).toBe('Escribió desde la web: 12 ménsulas según plano.');
+  it('su WhatsApp, que sí está verificado, se sigue sumando al que ya estaba', async () => {
+    await sembrar('mw_pedidos', guardado({ estado: 'en_proceso' }));
+    await mandar(consulta());
+    const nuevo = JSON.stringify(pedidos()[1]);
+    expect(await llegaSuWhatsApp()).toEqual(['sumado']);
+    expect(pedidos()[0].historial.at(-1).que).toBe('Escribió: Mandó el archivo mensula.dxf');
+    expect(JSON.stringify(pedidos()[1])).toBe(nuevo);
   });
 
   it.each([
     ['entregado', { estado: 'entregado' }],
     ['borrado', { estado: 'pendiente', archivado: true }],
-  ])('%s: es un pedido nuevo', async (_, extra) => {
+  ])('%s no cuenta como abierto: el nuevo se queda con el chat', async (_, extra) => {
     await sembrar('mw_pedidos', guardado(extra));
+    const antes = JSON.stringify(pedidos()[0]);
     expect((await mandar(consulta())).status).toBe(200);
-    expect(pedidos()).toHaveLength(2);
-    expect(pedidos()[1]).toMatchObject({ estado: 'por_confirmar', chat: CHAT });
+    expect(JSON.stringify(pedidos()[0])).toBe(antes);
+    expect(pedidos()[1]).toMatchObject({ estado: 'por_confirmar', chat: CHAT, descripcion: '12 ménsulas según plano.' });
   });
 
-  it('si justo entra otro suyo mientras se guarda, queda uno solo con todo', async () => {
+  it('si su WhatsApp crea uno justo mientras se guarda, ese se queda con el chat y tampoco se toca', async () => {
+    let antes = '';
     antesDe = (metodo, tabla) => {
       if (metodo !== 'POST' || tabla !== 'mw_pedidos') return;
       antesDe = () => {};
       pedidos().push(crearBase({ mw_pedidos: [guardado({ estado: 'por_confirmar' })] }).tablas.mw_pedidos[0]);
+      antes = JSON.stringify(pedidos()[0]);
     };
     expect((await mandar(consulta())).status).toBe(200);
+    expect(JSON.stringify(pedidos()[0])).toBe(antes);
+    expect(pedidos()).toHaveLength(2);
+    expect(pedidos()[1]).toMatchObject({ chat: null, descripcion: '12 ménsulas según plano.\nMismo teléfono que el pedido abierto de Marcelo Agro.' });
+  });
+
+  it('dos consultas seguidas del mismo teléfono: la segunda avisa y no completa la primera', async () => {
+    await mandar(consulta());
+    const primera = JSON.stringify(pedidos()[0]);
+    await mandar(consulta({ detalle: 'Ahora son 20' }));
+    expect(JSON.stringify(pedidos()[0])).toBe(primera);
+    expect(pedidos()[1]).toMatchObject({ chat: null, descripcion: 'Ahora son 20.\nMismo teléfono que el pedido abierto de Marcelo Ruiz.' });
+  });
+});
+
+describe('un teléfono limpio', () => {
+  it('se queda con el chat', async () => {
+    await mandar(consulta());
     expect(pedidos()).toHaveLength(1);
-    expect(pedidos()[0].descripcion).toBe('Corte láser de 20 chapas\n12 ménsulas según plano.');
-    expect(base.tablas.mw_wa_mensajes).toHaveLength(1);
+    expect(pedidos()[0]).toMatchObject({ chat: CHAT, telefono: '+5491155550101', descripcion: '12 ménsulas según plano.' });
   });
 });
 
 describe('los contactos que el panel no escucha', () => {
-  it('descartado: al mandar el formulario se lo vuelve a escuchar', async () => {
-    await sembrar('mw_wa_chats', { chat: CHAT, motivo: 'descartado' });
+  it.each(['descartado', 'excluido'])('%s: la consulta entra sin el chat, y la marca y el silencio siguen', async (motivo) => {
+    await sembrar('mw_wa_chats', { chat: CHAT, nombre: 'Marce', motivo });
+    const antes = JSON.stringify(base.tablas.mw_wa_chats);
     expect((await mandar(consulta())).status).toBe(200);
-    expect(base.tablas.mw_wa_chats).toEqual([]);
-    expect(pedidos()[0]).toMatchObject({ chat: CHAT, estado: 'por_confirmar' });
-  });
-
-  it('excluido: la consulta entra pero su WhatsApp se sigue sin leer', async () => {
-    await sembrar('mw_wa_chats', { chat: CHAT, motivo: 'excluido' });
-    expect((await mandar(consulta())).status).toBe(200);
-    expect(base.tablas.mw_wa_chats).toMatchObject([{ chat: CHAT, motivo: 'excluido' }]);
-    expect(pedidos()[0]).toMatchObject({ chat: null, telefono: '+5491155550101', estado: 'por_confirmar' });
-    expect(base.tablas.mw_wa_mensajes).toEqual([]);
+    expect(JSON.stringify(base.tablas.mw_wa_chats)).toBe(antes);
+    expect(pedidos()).toHaveLength(1);
+    expect(pedidos()[0]).toMatchObject({ chat: null, telefono: '+5491155550101', estado: 'por_confirmar', descripcion: '12 ménsulas según plano.' });
+    expect(await llegaSuWhatsApp()).toEqual(['ignorado']);
+    expect(pedidos()).toHaveLength(1);
   });
 });
 

@@ -226,16 +226,14 @@ export function pedidoNuevo(m: Entrante, c: Clasificacion, hoy: string, nuevoId:
 
 export type CambiosWa = Partial<Pick<PedidoWa, 'descripcion' | 'tipos' | 'etapas' | 'presupuesto' | 'entrega' | 'historial' | 'pagosPorConfirmar'>>;
 
-export const sinNombre = (cliente: string) => /^(\+?\d[\d\s-]*|sin nombre)$/i.test(cliente);
-
-export const ESCRIBIO_EN_LA_WEB = 'Escribió desde la web: ';
+const SIN_NOMBRE = /^(\+?\d[\d\s-]*|sin nombre)$/i;
 const POR_WHATSAPP = 'Por WhatsApp: ';
 const plano = (t: string) => sinTildes(t).replace(/[^\p{L}\d]+/gu, ' ').trim();
 
 // Lo que la persona escribió en el formulario de la web no lo reemplaza el resumen de la IA: va abajo, en un renglón
 // que se va actualizando. El mensaje que la web deja armado repite el formulario, así que no agrega nada.
 function conResumen(p: PedidoWa, m: Entrante, resumen: string): string {
-  if (!p.historial.some((h) => h.que === LLEGO.web || h.que.startsWith(ESCRIBIO_EN_LA_WEB))) return resumen;
+  if (p.historial[0]?.que !== LLEGO.web) return resumen;
   const escrito = p.descripcion.split('\n').filter((l) => !l.startsWith(POR_WHATSAPP));
   const dice = plano(m.texto);
   if (escrito.map(plano).some((l) => l.length > 12 && dice.includes(l))) return p.descripcion;
@@ -270,7 +268,7 @@ export function sumarAudio(p: PedidoWa, m: Entrante): CambiosWa {
 
 export function clienteConNombre(p: Pick<PedidoWa, 'cliente'>, m: Entrante, c: Clasificacion): string | null {
   const nuevo = (c.cliente || m.nombre).trim();
-  return nuevo && sinNombre(p.cliente) && nuevo !== p.cliente ? recortar(nuevo, 120) : null;
+  return nuevo && SIN_NOMBRE.test(p.cliente) && nuevo !== p.cliente ? recortar(nuevo, 120) : null;
 }
 
 export function mensajeParaGuardar(m: Entrante, c: Clasificacion): MensajeWa {

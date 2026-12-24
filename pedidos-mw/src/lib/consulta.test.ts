@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esTrampa, leerConsulta, pedidoDeConsulta, sumarConsulta, type Consulta } from './consulta';
-import type { PedidoWa } from './entrada';
+import { esTrampa, leerConsulta, pedidoDeConsulta, type Consulta } from './consulta';
 import { LLEGO, TOPE_DESCRIPCION, TRABAJOS } from './pedidos';
 
 const ID = '3f1c9a52-7c1e-4b7a-9d53-0c2b8f6e4a11';
@@ -48,15 +47,15 @@ describe('lo que llega del formulario', () => {
   });
 
   it('dice en cada campo si es muy largo', () => {
-    const largo = 'a'.repeat(1201);
+    const largo = 'a'.repeat(1501);
     expect(errores(cuerpo({ nombre: largo, empresa: largo, material: largo, cantidad: largo, detalle: largo }))).toEqual({
       nombre: 'El nombre es muy largo (hasta 80 letras)',
       empresa: 'El nombre de la empresa es muy largo (hasta 80 letras)',
       material: 'El material es muy largo (hasta 120 letras)',
       cantidad: 'La cantidad es muy larga (hasta 60 letras)',
-      detalle: 'El detalle es muy largo (hasta 1200 letras)',
+      detalle: 'El detalle es muy largo (hasta 1500 letras)',
     });
-    expect(errores(cuerpo({ detalle: 'a'.repeat(1200), nombre: 'b'.repeat(80) }))).toEqual({});
+    expect(errores(cuerpo({ detalle: 'a'.repeat(1500), nombre: 'b'.repeat(80) }))).toEqual({});
   });
 
   it('lo opcional puede no venir, venir vacío o venir como número', () => {
@@ -127,7 +126,7 @@ describe('la trampa para bots', () => {
 
 describe('el pedido que se crea', () => {
   it('entra por confirmar con todo lo que escribió', () => {
-    const p = pedidoDeConsulta(leer({ empresa: 'Agro Ruiz', servicios: ['plegado', 'corte-laser'], material: 'Chapa de 3 mm', cantidad: '12' }), '5491155550101', AHORA, nuevoId);
+    const p = pedidoDeConsulta(leer({ empresa: 'Agro Ruiz', servicios: ['plegado', 'corte-laser'], material: 'Chapa de 3 mm', cantidad: '12' }), { chat: '5491155550101' }, AHORA, nuevoId);
     expect(p).toMatchObject({
       chat: '5491155550101',
       cliente: 'Marcelo Ruiz (Agro Ruiz)',
@@ -140,69 +139,25 @@ describe('el pedido que se crea', () => {
   });
 
   it('si pide asesoramiento, lo dice la descripción', () => {
-    const p = pedidoDeConsulta(leer({ servicios: ['asesoramiento'], detalle: '¿Qué chapa me conviene?' }), '5491155550101', AHORA, nuevoId);
+    const p = pedidoDeConsulta(leer({ servicios: ['asesoramiento'], detalle: '¿Qué chapa me conviene?' }), { chat: '5491155550101' }, AHORA, nuevoId);
     expect(p.descripcion).toBe('¿Qué chapa me conviene?\nPide asesoramiento.');
     expect(p.tipos).toEqual([]);
   });
 
-  it('un contacto excluido deja el pedido sin chat', () => {
-    expect(pedidoDeConsulta(leer(), null, AHORA, nuevoId)).toMatchObject({ chat: null, telefono: '+5491155550101' });
+  it('si el teléfono coincide con el de otro pedido abierto, lo avisa en el último renglón', () => {
+    expect(pedidoDeConsulta(leer({ cantidad: 12 }), { chat: null, otro: 'Agro Don Mario' }, AHORA, nuevoId)).toMatchObject({
+      chat: null,
+      telefono: '+5491155550101',
+      descripcion: '12 ménsulas según plano.\nCantidad: 12.\nMismo teléfono que el pedido abierto de Agro Don Mario.',
+      historial: [{ at: AHORA, que: LLEGO.web }],
+    });
   });
 
   it('entra siempre en los topes de la base y de la pantalla', () => {
-    const p = pedidoDeConsulta(leer({ nombre: 'n'.repeat(80), empresa: 'e'.repeat(80), detalle: 'd'.repeat(1200), material: 'm'.repeat(120), cantidad: 'c'.repeat(60), servicios: ['asesoramiento'] }), null, AHORA, nuevoId);
+    const p = pedidoDeConsulta(leer({ nombre: 'n'.repeat(80), empresa: 'e'.repeat(80), detalle: 'd'.repeat(1500), material: 'm'.repeat(120), cantidad: 'c'.repeat(60), servicios: ['asesoramiento'] }), { chat: null, otro: 'o'.repeat(120) }, AHORA, nuevoId);
     expect(p.cliente).toHaveLength(120);
     expect(p.cliente.endsWith('e)')).toBe(true);
     expect(p.descripcion.length).toBeLessThanOrEqual(TOPE_DESCRIPCION);
-    expect(p.descripcion.endsWith('Pide asesoramiento.')).toBe(true);
-  });
-});
-
-describe('cuando esa persona ya tiene un pedido abierto', () => {
-  const abierto = (extra: Partial<PedidoWa> = {}): PedidoWa => ({
-    id: 'p1',
-    chat: '5491155550101',
-    estado: 'por_confirmar',
-    cliente: 'Marcelo Agro',
-    descripcion: 'Corte láser de 20 chapas de 3 mm',
-    tipos: ['laser'],
-    etapas: [{ id: 'l', nombre: 'Corte láser', hecha: false, hechaEl: null }],
-    presupuesto: null,
-    entrega: null,
-    historial: [{ at: AHORA, que: LLEGO.whatsapp }],
-    pagosPorConfirmar: [],
-    ...extra,
-  });
-
-  it('por confirmar, le completa la descripción y los trabajos', () => {
-    const c = sumarConsulta(abierto(), leer({ servicios: ['plegado'], cantidad: '12' }), AHORA, nuevoId);
-    expect(c.descripcion).toBe('Corte láser de 20 chapas de 3 mm\n12 ménsulas según plano.\nCantidad: 12.');
-    expect(c.tipos).toEqual(['laser', 'plegado']);
-    expect(c.etapas?.map((e) => [e.id === 'l', e.nombre])).toEqual([[true, 'Corte láser'], [false, 'Plegado']]);
-    expect(c.historial?.map((h) => h.que)).toEqual([LLEGO.whatsapp, 'Escribió desde la web: 12 ménsulas según plano. Cantidad: 12.']);
-    expect(c).not.toHaveProperty('cliente');
-  });
-
-  it('si manda dos veces lo mismo no repite la descripción', () => {
-    const p = abierto({ descripcion: '12 ménsulas según plano.' });
-    expect(sumarConsulta(p, leer(), AHORA, nuevoId)).not.toHaveProperty('descripcion');
-    expect(sumarConsulta(p, leer(), AHORA, nuevoId)).not.toHaveProperty('tipos');
-  });
-
-  it('la descripción nunca pasa el tope de la pantalla', () => {
-    const c = sumarConsulta(abierto({ descripcion: 'x'.repeat(1000) }), leer({ detalle: 'y'.repeat(1200) }), AHORA, nuevoId);
-    expect(c.descripcion).toHaveLength(TOPE_DESCRIPCION);
-    expect(c.descripcion?.endsWith('y…')).toBe(true);
-  });
-
-  it.each(['pendiente', 'en_proceso', 'frenado', 'terminado'])('ya confirmado (%s), no pisa nada y queda en el historial', (estado) => {
-    const c = sumarConsulta(abierto({ estado }), leer({ servicios: ['plegado'], detalle: 'Sumale el plegado' }), AHORA, nuevoId);
-    expect(Object.keys(c)).toEqual(['historial']);
-    expect(c.historial?.at(-1)).toEqual({ at: AHORA, que: 'Escribió desde la web: Sumale el plegado.' });
-  });
-
-  it('si el pedido no tenía nombre, le pone el del formulario', () => {
-    expect(sumarConsulta(abierto({ cliente: '+5491155550101' }), leer({ empresa: 'Agro Ruiz' }), AHORA, nuevoId).cliente).toBe('Marcelo Ruiz (Agro Ruiz)');
-    expect(sumarConsulta(abierto({ cliente: 'Sin nombre', estado: 'en_proceso' }), leer(), AHORA, nuevoId).cliente).toBe('Marcelo Ruiz');
+    expect(p.descripcion.endsWith('o.')).toBe(true);
   });
 });

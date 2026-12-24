@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { ESCRIBIO_EN_LA_WEB, claveDeTexto, sinNombre, type CambiosWa, type NuevoWa, type PedidoWa } from './entrada';
-import { LLEGO, enTope, etapasDe, ordenarTipos, recortar, sumarAlHistorial, type TrabajoId } from './pedidos';
+import { claveDeTexto, type NuevoWa } from './entrada';
+import { LLEGO, etapasDe, ordenarTipos, recortar, type TrabajoId } from './pedidos';
 
 // Puro, como entrada.ts: qué se acepta del formulario de la web y en qué pedido se convierte.
 
@@ -46,7 +46,7 @@ const formulario = z.object(
     servicios: z.array(z.string(PEDIR_SERVICIOS), PEDIR_SERVICIOS).max(40, PEDIR_SERVICIOS).nullish(),
     material: campo(unaLinea, 120, 'El material es muy largo (hasta 120 letras)'),
     cantidad: campo(unaLinea, 60, 'La cantidad es muy larga (hasta 60 letras)'),
-    detalle: campo(limpiar, 1200, 'El detalle es muy largo (hasta 1200 letras)', 'Contanos qué necesitás'),
+    detalle: campo(limpiar, 1500, 'El detalle es muy largo (hasta 1500 letras)', 'Contanos qué necesitás'),
     // Sólo la ruta: lo que sigue al "?" puede traer datos de la persona o de la publicidad.
     pagina: z.preprocess((v) => (typeof v === 'string' && v.trim() ? recortar(URL.parse(v, 'https://www.metalwailers.com')?.pathname ?? '', 120) : ''), z.string()),
   },
@@ -90,30 +90,16 @@ export function descripcionDe(c: Consulta): string {
 
 export type PedidoWeb = Omit<NuevoWa, 'chat' | 'presupuesto' | 'entrega' | 'pagosPorConfirmar'> & { chat: string | null };
 
-export function pedidoDeConsulta(c: Consulta, chat: string | null, at: string, nuevoId: () => string): PedidoWeb {
+// El formulario no prueba de quién es el teléfono: si ya hay un pedido abierto con ese número (`otro` es su cliente),
+// ese no se toca. La consulta va aparte, sin el chat, y lo avisa.
+export function pedidoDeConsulta(c: Consulta, { chat, otro }: { chat: string | null; otro?: string }, at: string, nuevoId: () => string): PedidoWeb {
   return {
     chat,
     cliente: clienteDe(c),
     telefono: `+${c.chat}`,
-    descripcion: descripcionDe(c),
+    descripcion: descripcionDe(c) + (otro ? `\n${conPunto(`Mismo teléfono que el pedido abierto de ${otro}`)}` : ''),
     tipos: c.tipos,
     etapas: etapasDe(c.tipos, nuevoId),
     historial: [{ at, que: LLEGO.web }],
   };
-}
-
-// La misma regla que sumarAlPedido: mientras está por confirmar se completa; ya confirmado sólo queda en el historial.
-export function sumarConsulta(p: PedidoWa, c: Consulta, at: string, nuevoId: () => string): CambiosWa & { cliente?: string } {
-  const escribio = descripcionDe(c);
-  const cambios: CambiosWa & { cliente?: string } = { historial: sumarAlHistorial(p.historial, at, ESCRIBIO_EN_LA_WEB + escribio.replace(/\n+/g, ' ')) };
-  if (p.estado === 'por_confirmar') {
-    if (!p.descripcion.includes(escribio)) cambios.descripcion = enTope([p.descripcion, escribio].filter(Boolean).join('\n'));
-    const tipos = ordenarTipos([...p.tipos, ...c.tipos]);
-    if (tipos.length > p.tipos.length) {
-      cambios.tipos = tipos;
-      cambios.etapas = etapasDe(tipos, nuevoId, p.etapas);
-    }
-  }
-  if (sinNombre(p.cliente)) cambios.cliente = clienteDe(c);
-  return cambios;
 }

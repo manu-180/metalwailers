@@ -47,18 +47,22 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 - **Consultas desde la web** (`POST /api/consultas`, abierta sólo a `metalwailers.com` y `www`; en desarrollo también a
   localhost): el formulario abre WhatsApp y en paralelo manda la consulta, que entra sola en A confirmar. `consulta.ts`
   (puro) valida, pasa los servicios de la web a trabajos y arma la descripción. `consulta-base.ts` reclama el envío en
-  `mw_wa_vistos` (`web:<uuid>`), aplica el límite (6 por hora por conexión, 60 entre todos; las marcas llevan un hash, la
-  IP no se guarda) y crea el pedido con el mismo `chat` que usa su WhatsApp, o se suma al que ya estaba abierto. Lo que la
-  persona escribió no lo reemplaza el resumen de la IA: lo de WhatsApp va abajo, en un renglón "Por WhatsApp: …".
+  `mw_wa_vistos` (`web:<uuid>`; el pedido lleva ese mismo id, así un reintento nunca lo duplica) y aplica el límite: 6 por
+  hora por conexión y 60 entre todos; las marcas llevan un hash, la IP no se guarda.
+- **El teléfono del formulario no está verificado** (cualquiera puede escribir el de otro), así que una consulta siempre crea
+  un pedido nuevo y nunca toca uno existente ni `mw_wa_chats`. Si ese número ya tiene un pedido abierto, el nuevo va sin
+  `chat` y avisa "Mismo teléfono que el pedido abierto de …"; si está excluido o descartado, también va sin `chat` y se
+  sigue sin escuchar. Sólo un número limpio deja el `chat`, y ahí el WhatsApp que llega después se suma como siempre. El
+  resumen de la IA no reemplaza lo que la persona escribió: va abajo, en un renglón "Por WhatsApp: …".
 - **El origen "web" no existe en la base** (el check admite `manual` y `whatsapp`): se guarda `manual` y se reconoce por la
   primera línea del historial (`LLEGO.web`), que por eso nunca se recorta. `origenDe` y `origenEnBase` hacen la traducción.
 - **El mail al taller** (`aviso-mail.ts`) sale después de responder, por la función que ya usaba la web, y sólo desde el
   panel publicado: nunca en local, en una vista previa ni en los tests.
 - **Privacidad**: de un chat que no es trabajo no se guarda nada (ni el texto; de los mensajes de trabajo se guarda el
   texto, de fotos y audios sólo una nota). "No es un pedido" (`guardarPedido`) marca el chat como `descartado` para
-  siempre y borra mensajes y descripción del pedido; Deshacer lo revierte. Si el pedido vino de la web se borra igual pero el
-  chat no se marca, y un `descartado` que manda el formulario se vuelve a escuchar. Contactos que nunca se leen: lista en la
-  hoja de WhatsApp (`mw_wa_chats`, motivo `excluido`); si uno usa el formulario, la consulta entra sin `chat`. Las tablas `mw_wa_*` no tienen policies ni grants.
+  siempre y borra mensajes y descripción del pedido; Deshacer lo revierte. Si el pedido vino de la web se borra igual, pero el
+  chat no se marca. Contactos que nunca se leen: lista en la hoja de WhatsApp (`mw_wa_chats`, motivo `excluido`). Las tablas
+  `mw_wa_*` no tienen policies ni grants.
 - **`chat` y `pagos_por_confirmar` son del servidor** (webhook y consultas): el navegador no los manda y `guardarPedido` no los toca; los
   comprobantes se resuelven por la acción `resolverComprobante`, en el servidor.
 - **Audios**: con pedido abierto en ese chat se transcriben (`transcribir.ts`, Groq, con el modelo turbo de respaldo porque el
