@@ -3,7 +3,7 @@
   "regions": [
     "pdx1"
   ],
-  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . && exit 0 || exit 1",
+  "ignoreCommand": "[ \"$VERCEL_GIT_PREVIOUS_SHA\" = \"$VERCEL_GIT_COMMIT_SHA\" ] && exit 1; git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude,glob)*.md' ':(exclude)docs' ':(exclude).claude' 2>/dev/null && exit 0 || exit 1",
   "functions": {
     "src/app/api/webhook/evolution/route.ts": {
       "maxDuration": 120
