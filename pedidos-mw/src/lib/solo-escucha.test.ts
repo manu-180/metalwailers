@@ -29,8 +29,8 @@ describe('el panel nunca manda nada por el WhatsApp de Santi', () => {
     for (const r of rutas) expect(permitidas, r).toContain(r);
   });
 
-  it('el webhook y el procesado no hablan con el gateway salvo para bajar el archivo de un mensaje', () => {
-    for (const f of ['app/api/webhook/whatsapp/route.ts', 'lib/procesar.ts', 'lib/entrada.ts', 'lib/entrada-base.ts', 'lib/clasificador.ts']) {
+  it('el webhook, el procesado y las consultas de la web no hablan con el gateway salvo para bajar el archivo de un mensaje', () => {
+    for (const f of ['app/api/webhook/whatsapp/route.ts', 'app/api/consultas/route.ts', 'lib/procesar.ts', 'lib/entrada.ts', 'lib/entrada-base.ts', 'lib/consulta.ts', 'lib/consulta-base.ts', 'lib/clasificador.ts']) {
       const src = readFileSync(path.join(RAIZ, f), 'utf8');
       expect(/MW_WA_URL|MW_WA_KEY|fetch\(/.test(src.replace(/api\.anthropic\.com[\s\S]*$/m, '')) && f !== 'lib/clasificador.ts', f).toBe(false);
     }

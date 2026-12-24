@@ -90,7 +90,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       }
     };
     document.addEventListener('visibilitychange', alVolver);
-    // Lo que entra por WhatsApp aparece solo: se vuelve a pedir cada pocos segundos mientras la pestaña se ve.
+    // Lo que entra por WhatsApp o desde la web aparece solo: se vuelve a pedir cada pocos segundos mientras la pestaña se ve.
     const cada = setInterval(alVolver, 12_000);
     return () => {
       document.removeEventListener('visibilitychange', alVolver);
@@ -318,7 +318,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     });
   }, []);
 
-  // Lo que cargó otra persona (o entró por WhatsApp) mientras el panel estaba abierto se anuncia.
+  // Lo que cargó otra persona (o entró por WhatsApp o desde la web) mientras el panel estaba abierto se anuncia.
   useEffect(() => {
     const llegaron = inicial.filter((p) => !conocidos.current.has(p.id));
     conocidos.current = new Set(inicial.map((p) => p.id));

@@ -1,6 +1,7 @@
 import 'server-only';
 import { base } from './base';
 import type { CambiosWa, PedidoWa } from './entrada';
+import { recortar } from './pedidos';
 import type { Almacen } from './procesar';
 
 type FilaWa = {
@@ -142,7 +143,7 @@ export async function listarExcluidos(): Promise<{ chat: string; nombre: string 
 
 export async function excluirChat(chat: string, nombre: string): Promise<void> {
   const db = base();
-  const { error } = await db.from('mw_wa_chats').upsert({ chat, nombre: nombre.slice(0, 60), motivo: 'excluido' }, { onConflict: 'chat' });
+  const { error } = await db.from('mw_wa_chats').upsert({ chat, nombre: recortar(nombre, 60), motivo: 'excluido' }, { onConflict: 'chat' });
   falla('excluir el chat', error);
 }
 

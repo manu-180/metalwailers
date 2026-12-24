@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { claveDeTexto, esSaludoVacio, leerMensaje, leerRespuestaIA, prefiltro, type CambiosWa, type Clasificacion, type MensajeWa, type NuevoWa, type PedidoWa } from './entrada';
 import { procesar, type Almacen, type Deps, type Pregunta } from './procesar';
-import { resolverPagoPendiente, type Pedido } from './pedidos';
+import { LLEGO, TOPE_DESCRIPCION, resolverPagoPendiente, type Pedido } from './pedidos';
 
 const AHORA = new Date('2026-12-18T15:00:00Z');
 const CLIENTE = '5491155550101@s.whatsapp.net';
@@ -83,7 +83,7 @@ describe('lectura del mensaje', () => {
 
   it('un celular argentino queda con la misma clave con o sin el 9 y como lo tipee Santi', () => {
     expect(leerMensaje(upsert('N1', 'hola', { jid: '541155550101@s.whatsapp.net' }).data)!.chat).toBe('5491155550101');
-    for (const t of ['11 5555-0101', '+54 9 11 5555-0101', '54 11 5555 0101', '011 15 5555-0101']) expect(claveDeTexto(t), t).toBe('5491155550101');
+    for (const t of ['11 5555-0101', '+54 9 11 5555-0101', '54 11 5555 0101', '011 15 5555-0101', '9 11 5555-0101']) expect(claveDeTexto(t), t).toBe('5491155550101');
     expect(claveDeTexto('+1 415 555 2671')).toBe('14155552671');
     expect(claveDeTexto('123')).toBeNull();
   });
@@ -270,5 +270,46 @@ describe('del mensaje al pedido', () => {
     await procesar(upsert('M18', '', { message: { documentMessage: { fileName: 'soporte.dxf', mimetype: 'application/octet-stream' } } }), e.deps);
     expect(e.preguntas).toHaveLength(0);
     expect(e.pedidos[0].descripcion).toBe('Mandó el archivo soporte.dxf');
+  });
+});
+
+describe('el WhatsApp de alguien que ya escribió en el formulario de la web', () => {
+  const ESCRITO = '12 ménsulas de 200 x 150 mm con 4 agujeros de 10.\nMaterial: Chapa de 3 mm.\nCantidad: 12.';
+  const RESUMEN = { trabajo: true, nota: 'Pide 12 ménsulas', resumen: 'Corte y plegado de 12 ménsulas en chapa de 3 mm', tipos: ['plegado'] };
+
+  function conConsulta(respuesta: Partial<Clasificacion>, extra: Partial<PedidoWa> = {}) {
+    const e = entorno(() => respuesta);
+    e.pedidos.push({ id: 'web1', chat: '5491155550101', telefono: '+5491155550101', estado: 'por_confirmar', cliente: 'Marcelo Ruiz', descripcion: ESCRITO, tipos: ['laser'], etapas: [], presupuesto: null, entrega: null, historial: [{ at: AHORA.toISOString(), que: LLEGO.web }], pagosPorConfirmar: [], ...extra });
+    return e;
+  }
+
+  it('el mensaje armado por la web se suma al mismo pedido y no cambia lo que escribió', async () => {
+    const e = conConsulta(RESUMEN);
+    const r = await procesar(upsert('W1', 'Hola! Soy Marcelo Ruiz. Quiero un presupuesto de corte láser.\n*Detalle:* 12 mensulas de 200 x 150 mm, con 4 agujeros de 10\n*Material:* Chapa de 3 mm'), e.deps);
+    expect(r).toEqual(['sumado']);
+    expect(e.pedidos).toHaveLength(1);
+    expect(e.pedidos[0]).toMatchObject({ descripcion: ESCRITO, tipos: ['laser', 'plegado'], cliente: 'Marcelo Ruiz' });
+    expect(e.pedidos[0].historial.at(-1)?.que).toBe('Escribió: Pide 12 ménsulas');
+  });
+
+  it('lo que agrega por WhatsApp va abajo y se mantiene al día en un solo renglón', async () => {
+    const e = conConsulta({ ...RESUMEN, resumen: 'Ahora son 20 ménsulas' });
+    await procesar(upsert('W2', 'al final son 20'), e.deps);
+    expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: Ahora son 20 ménsulas`);
+    e.deps.clasificar = async () => ({ ...NADA, ...RESUMEN, resumen: 'Son 20 ménsulas pintadas' });
+    await procesar(upsert('W3', 'y pintadas de negro'), e.deps);
+    expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: Son 20 ménsulas pintadas`);
+  });
+
+  it('también si había empezado por WhatsApp y después usó el formulario', async () => {
+    const e = conConsulta({ ...RESUMEN, resumen: 'Ahora son 20 ménsulas' }, { historial: [{ at: '', que: LLEGO.whatsapp }, { at: '', que: 'Escribió desde la web: 12 ménsulas' }] });
+    await procesar(upsert('W4', 'al final son 20'), e.deps);
+    expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: Ahora son 20 ménsulas`);
+  });
+
+  it('nunca pasa el tope del campo del panel', async () => {
+    const e = conConsulta({ ...RESUMEN, resumen: 'r'.repeat(600) }, { descripcion: 'x'.repeat(1400) });
+    await procesar(upsert('W5', 'te cuento mejor'), e.deps);
+    expect(e.pedidos[0].descripcion).toHaveLength(TOPE_DESCRIPCION);
   });
 });

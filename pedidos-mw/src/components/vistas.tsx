@@ -4,6 +4,7 @@ import { CalendarDays, Check, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ESTADOS,
+  LLEGO,
   NOMBRE_ESTADO,
   TRABAJOS,
   cambiarEstado,
@@ -176,6 +177,7 @@ export function Tarjeta({ pedido, i = 0, conEstado = true }: { pedido: Pedido; i
           {conEstado && e !== 'por_confirmar' && <span className="estado !h-[30px] !px-2.5 !text-[13px]" data-e={e}>{NOMBRE_ESTADO[e]}</span>}
           {(abierto || e === 'frenado') && <FechaChip pedido={pedido} />}
           <PlataChip pedido={pedido} />
+          {e === 'por_confirmar' && <span className="dato">{LLEGO[pedido.origen]}</span>}
         </div>
 
         {e === 'frenado' && (
@@ -359,7 +361,7 @@ export function Inicio() {
   }
 
   const atajos: { a: string; de: string; n: number; tono?: Tono }[] = [
-    { a: 'whatsapp', de: 'A confirmar', n: t.porConfirmar.length, tono: 'ambar' },
+    { a: 'a-confirmar', de: 'A confirmar', n: t.porConfirmar.length, tono: 'ambar' },
     { a: 'atrasados', de: 'Atrasados', n: t.atrasados.length, tono: 'oxido' },
     { a: 'hoy', de: 'Hoy', n: t.hoy.length },
     { a: 'manana', de: 'Mañana', n: t.manana.length },
@@ -393,7 +395,7 @@ export function Inicio() {
       </nav>
 
       <div className="mb-4 empty:hidden">
-        <Grupo id="whatsapp" titulo="Llegaron por WhatsApp" pedidos={t.porConfirmar} tono="ambar" />
+        <Grupo id="a-confirmar" titulo="A confirmar" pedidos={t.porConfirmar} tono="ambar" />
       </div>
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">

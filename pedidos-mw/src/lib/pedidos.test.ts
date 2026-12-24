@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anotarPago, armarInicio, cambiarEstado, cuando, destrabar, etapasDe, fotoDe, linkWhatsApp, mezclar, progreso, reabrirComprobante, resolverPagoPendiente, saldo, tildarEtapa, type Pedido } from './pedidos';
+import { LLEGO, anotarPago, armarInicio, cambiarEstado, cuando, destrabar, etapasDe, fotoDe, linkLlamar, linkWhatsApp, mezclar, origenDe, origenEnBase, progreso, reabrirComprobante, recortar, resolverPagoPendiente, saldo, tildarEtapa, type Pedido } from './pedidos';
 
 let n = 0;
 const id = () => `e${++n}`;
@@ -182,4 +182,45 @@ describe('lo que llega del servidor', () => {
     expect(mezclar([a, b], [b], new Set(['a']))).toEqual([a, b]);
     expect(mezclar([b], [a, b], new Set(['a']))).toEqual([b]);
   });
+});
+
+describe('de dónde vino', () => {
+  const desde = (que: string) => [{ at: AHORA, que }, { at: AHORA, que: 'Sin empezar' }];
+
+  it('lo de la web se guarda como manual y se reconoce por la primera línea del historial', () => {
+    expect(origenEnBase('web')).toBe('manual');
+    expect(origenEnBase('manual')).toBe('manual');
+    expect(origenEnBase('whatsapp')).toBe('whatsapp');
+    expect(origenDe('manual', desde(LLEGO.web))).toBe('web');
+    expect(origenDe('manual', desde(LLEGO.manual))).toBe('manual');
+    expect(origenDe('manual', [])).toBe('manual');
+    expect(origenDe('whatsapp', desde(LLEGO.whatsapp))).toBe('whatsapp');
+  });
+
+  it('que alguien de WhatsApp o del mostrador escriba después por la web no le cambia el origen', () => {
+    expect(origenDe('manual', [{ at: AHORA, que: LLEGO.manual }, { at: AHORA, que: LLEGO.web }])).toBe('manual');
+    expect(origenDe('whatsapp', desde(LLEGO.web))).toBe('whatsapp');
+  });
+
+  it('por más que se lo mueva, el historial no pierde esa primera línea', () => {
+    let p = pedido({ historial: [{ at: AHORA, que: LLEGO.web }] });
+    for (let i = 0; i < 80; i++) p = tildarEtapa(p, p.etapas[i % 3].id, AHORA);
+    expect(p.historial).toHaveLength(60);
+    expect(p.historial[0].que).toBe(LLEGO.web);
+    expect(p.historial.at(-1)?.que).toContain('Plegado: listo');
+  });
+});
+
+it('recortar no parte un emoji: medio emoji hace que la base rechace la fila', () => {
+  expect(recortar('hola', 10)).toBe('hola');
+  expect(recortar('abc🔥', 4)).toBe('abc');
+  expect(recortar('abc🔥', 5)).toBe('abc🔥');
+});
+
+it('para llamar van los diez dígitos nacionales: el número guardado lleva el 9 de celular aunque sea un fijo', () => {
+  expect(linkLlamar('+5491155550101')).toBe('tel:1155550101');
+  expect(linkLlamar('+54 11 4555-0101')).toBe('tel:1145550101');
+  expect(linkLlamar('+5492235550101')).toBe('tel:2235550101');
+  expect(linkLlamar('11 5555-0101')).toBe('tel:1155550101');
+  expect(linkLlamar('+598 99 123 456')).toBe('tel:+59899123456');
 });

@@ -3,14 +3,17 @@
 import { Check, Phone, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  LLEGO,
   MEDIOS,
   MOTIVOS,
   NOMBRE_ESTADO,
+  TOPE_DESCRIPCION,
   TRABAJOS,
   anotarPago,
   cambiarEstado,
   etapasDe,
   fechaCorta,
+  linkLlamar,
   linkWhatsApp,
   ordenarTipos,
   plata,
@@ -275,7 +278,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
           {pedido.telefono && <span className="mr-1 basis-full text-[14px] text-tinta-2 lg:basis-auto">{pedido.telefono}</span>}
           {wa && <BotonWhatsApp href={wa} />}
           {pedido.telefono && (
-            <a className="boton boton-chico" href={`tel:${soloDigitos(pedido.telefono)}`}>
+            <a className="boton boton-chico" href={linkLlamar(pedido.telefono)}>
               <Phone size={15} />
               Llamar
             </a>
@@ -285,7 +288,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
     >
       {pedido.estado === 'por_confirmar' ? (
         <div className="bloque mt-1 p-4">
-          <p className="text-[14px] font-semibold text-ambar">Llegó por WhatsApp, falta confirmarlo</p>
+          <p className="text-[14px] font-semibold text-ambar">{LLEGO[pedido.origen]}, falta confirmarlo</p>
           <div className="mt-3 flex gap-2">
             <button className="boton boton-tinta flex-1" onClick={() => aplicar(cambiarEstado(pedido, 'pendiente', ahora()), `${pedido.cliente}: confirmado`)}>
               Es un pedido
@@ -327,7 +330,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
         placeholder="Medidas, material, cantidad"
         aria-label="Qué pidió"
         value={descripcion}
-        maxLength={1500}
+        maxLength={TOPE_DESCRIPCION}
         onChange={(e) => setDescripcion(e.target.value)}
         onBlur={() => {
           if (descripcion.trim() !== pedido.descripcion) aplicar({ ...pedido, descripcion: descripcion.trim() }, 'Guardado');
@@ -533,7 +536,7 @@ export function Nuevo({ cerrar }: { cerrar: () => void }) {
       pagosPorConfirmar: [],
       entrega,
       origen: 'manual',
-      historial: [{ at: t, que: 'Pedido cargado' }],
+      historial: [{ at: t, que: LLEGO.manual }],
       archivado: false,
       creado: t,
     });
@@ -594,7 +597,7 @@ export function Nuevo({ cerrar }: { cerrar: () => void }) {
         <input className="campo mt-2" placeholder="Teléfono" aria-label="Teléfono" type="tel" inputMode="tel" autoComplete="off" value={telefono} maxLength={30} onChange={(e) => setTelefono(e.target.value)} />
 
         <Rotulo>Qué pidió</Rotulo>
-        <textarea className="campo block resize-none" rows={2} style={{ fieldSizing: 'content' } as React.CSSProperties} placeholder="20 chapas de 3 mm cortadas según plano" aria-label="Qué pidió" value={descripcion} maxLength={1500} onChange={(e) => setDescripcion(e.target.value)} />
+        <textarea className="campo block resize-none" rows={2} style={{ fieldSizing: 'content' } as React.CSSProperties} placeholder="20 chapas de 3 mm cortadas según plano" aria-label="Qué pidió" value={descripcion} maxLength={TOPE_DESCRIPCION} onChange={(e) => setDescripcion(e.target.value)} />
 
         <Rotulo>Trabajos</Rotulo>
         <Trabajos tipos={tipos} alCambiar={setTipos} />

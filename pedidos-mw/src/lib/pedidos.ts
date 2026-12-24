@@ -41,6 +41,12 @@ export type Movimiento = { at: string; que: string };
 // Un comprobante que llegó por WhatsApp: no suma a lo cobrado hasta que alguien lo confirma.
 export type PagoPendiente = { id: string; monto: number; fecha: string; banco: string | null };
 
+export type Origen = 'manual' | 'whatsapp' | 'web';
+
+// La primera línea del historial. El check de la base sólo admite manual y whatsapp, así que un pedido de la
+// web se guarda como manual y se reconoce por esta línea: si se cambia el texto, los ya cargados pierden su origen.
+export const LLEGO: Record<Origen, string> = { manual: 'Pedido cargado', whatsapp: 'Llegó por WhatsApp', web: 'Llegó desde la web' };
+
 export type Pedido = {
   id: string;
   numero: number | null;
@@ -56,7 +62,7 @@ export type Pedido = {
   pagos: Pago[];
   pagosPorConfirmar: PagoPendiente[];
   entrega: string | null;
-  origen: 'manual' | 'whatsapp';
+  origen: Origen;
   historial: Movimiento[];
   archivado: boolean;
   creado: string;
@@ -111,8 +117,34 @@ export function saldo(p: Pick<Pedido, 'pagos' | 'presupuesto'>): number | null {
   return Math.max(0, p.presupuesto - pagado(p));
 }
 
+export function origenDe(columna: string, historial: Movimiento[]): Origen {
+  if (columna === 'whatsapp') return 'whatsapp';
+  return historial[0]?.que === LLEGO.web ? 'web' : 'manual';
+}
+
+export function origenEnBase(origen: Origen): 'manual' | 'whatsapp' {
+  return origen === 'web' ? 'manual' : origen;
+}
+
+// Medio emoji es JSON inválido para Postgres: rechaza la fila entera.
+export function recortar(texto: string, largo: number): string {
+  return texto.slice(0, largo).replace(/[\uD800-\uDBFF]$/, '');
+}
+
+// Lo que admite el campo "Qué pidió": un texto más largo quedaría trabado, el navegador no deja seguir escribiendo.
+export const TOPE_DESCRIPCION = 1500;
+
+export function enTope(descripcion: string): string {
+  return descripcion.length > TOPE_DESCRIPCION ? `${recortar(descripcion, TOPE_DESCRIPCION - 1)}…` : descripcion;
+}
+
+export function sumarAlHistorial(historial: Movimiento[], at: string, que: string): Movimiento[] {
+  const todo = [...historial, { at, que: recortar(que, 200) }];
+  return todo.length > 60 ? [todo[0], ...todo.slice(-59)] : todo;
+}
+
 function anotar(p: Pedido, que: string, ahora: string): Movimiento[] {
-  return [...p.historial, { at: ahora, que }].slice(-60);
+  return sumarAlHistorial(p.historial, ahora, que);
 }
 
 export function tildarEtapa(p: Pedido, etapaId: string, ahora: string): Pedido {
@@ -264,4 +296,9 @@ export function linkWhatsApp(tel: string): string | null {
   if (d.length < 8) return null;
   const sinCero = d.replace(/^0/, '').replace(/^(11|\d{3,4})15/, '$1');
   return `https://wa.me/${sinCero.startsWith('54') ? sinCero : '549' + sinCero}`;
+}
+
+export function linkLlamar(tel: string): string {
+  const d = soloDigitos(tel);
+  return `tel:${/^549?(\d{10})$/.exec(d)?.[1] ?? (tel.trim().startsWith('+') ? `+${d}` : d)}`;
 }

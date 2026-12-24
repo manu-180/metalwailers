@@ -25,7 +25,7 @@ const esquema = z.object({
   presupuesto: monto.nullable(),
   pagos: z.array(z.object({ id: z.string().max(40), monto, fecha, medio: z.string().max(30) })).max(60),
   entrega: fecha.nullable(),
-  origen: z.enum(['manual', 'whatsapp']),
+  origen: z.enum(['manual', 'whatsapp', 'web']),
   historial: z.array(z.object({ at: z.string().max(40), que: z.string().max(200) })).max(60),
   archivado: z.boolean(),
   creado: z.string().max(40),
