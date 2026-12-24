@@ -3,7 +3,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { gruposDe, plata, type Grupo } from '@/lib/pedidos';
-import { Fijo, Marca } from './marcas';
+import { Cambio, Fijo, Marca } from './marcas';
 import { usePanel } from './panel';
 import { Tarjeta } from './tarjeta';
 
@@ -29,7 +29,7 @@ function Cifra({ valor, que, a, alTocar, nuevo }: { valor: number | string; que:
   const adentro = (
     <>
       <span className="cifra parte-numero" style={{ ['--largo' as string]: Math.max(texto.length, 5) }}>
-        {texto}
+        <Cambio rueda>{texto}</Cambio>
       </span>
       <span className="parte-que">
         {nuevo && !cero && (
@@ -41,22 +41,16 @@ function Cifra({ valor, que, a, alTocar, nuevo }: { valor: number | string; que:
       </span>
     </>
   );
-  if (cero) {
-    return (
-      <div className="parte-cifra" data-cero="true">
-        {adentro}
-      </div>
-    );
-  }
+  // En cero sigue siendo el mismo elemento, sin destino: si fuera otro, la cifra saltaría en vez de bajar.
   if (a) {
     return (
-      <a className="parte-cifra" href={`#${a}`} onClick={(e) => llevar(e, a)}>
+      <a className="parte-cifra" data-cero={cero} href={cero ? undefined : `#${a}`} onClick={(e) => !cero && llevar(e, a)}>
         {adentro}
       </a>
     );
   }
   return (
-    <button className="parte-cifra" onClick={alTocar}>
+    <button className="parte-cifra" data-cero={cero} disabled={cero} onClick={alTocar}>
       {adentro}
     </button>
   );
@@ -81,28 +75,38 @@ function Parte() {
 function Anclas({ grupos }: { grupos: Grupo[] }) {
   const [activa, setActiva] = useState<string | undefined>(grupos[0]?.id);
   const tira = useRef<HTMLDivElement>(null);
-  const tocada = useRef(0);
+  const tocada = useRef(false);
   const ids = grupos.map((g) => g.id).join();
 
   useEffect(() => {
     let cuadro = 0;
     const medir = () => {
       cuadro = 0;
-      if (Date.now() - tocada.current < 900) return;
+      if (tocada.current) return;
       const linea = (tira.current?.getBoundingClientRect().bottom ?? 0) + 40;
+      // Los últimos grupos no llegan arriba: con la página al final, el que manda es el último.
+      const alFinal = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
       let actual: string | undefined;
       for (const id of ids.split(',')) {
         const n = document.getElementById(id);
-        if (n && (actual === undefined || n.getBoundingClientRect().top <= linea)) actual = id;
+        if (n && (alFinal || actual === undefined || n.getBoundingClientRect().top <= linea)) actual = id;
       }
       setActiva(actual);
     };
     const alMover = () => {
       cuadro ||= requestAnimationFrame(medir);
     };
+    // El grupo que se tocó queda marcado aunque la página no alcance a dejarlo arriba, hasta que la persona la mueva.
+    const suelta = () => {
+      tocada.current = false;
+    };
     window.addEventListener('scroll', alMover, { passive: true });
+    window.addEventListener('touchmove', suelta, { passive: true });
+    window.addEventListener('wheel', suelta, { passive: true });
     return () => {
       window.removeEventListener('scroll', alMover);
+      window.removeEventListener('touchmove', suelta);
+      window.removeEventListener('wheel', suelta);
       cancelAnimationFrame(cuadro);
     };
   }, [ids]);
@@ -124,7 +128,7 @@ function Anclas({ grupos }: { grupos: Grupo[] }) {
             href={`#${g.id}`}
             aria-current={activa === g.id}
             onClick={(e) => {
-              tocada.current = Date.now();
+              tocada.current = true;
               setActiva(g.id);
               llevar(e, g.id);
             }}
@@ -150,7 +154,7 @@ function GrupoDe({ grupo, desde, tope }: { grupo: Grupo; desde: number; tope?: n
   const visibles = corta && !abierto ? pedidos.slice(0, tope) : pedidos;
   return (
     <section id={id} className="grupo" tabIndex={-1} aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`} className="grupo-titulo">
+      <h2 id={`${id}-titulo`} className="grupo-titulo" data-flip={`grupo:${id}`}>
         <span className={id === 'atrasados' ? 'text-oxido' : undefined}>{nombre}</span>
         <span className="mono">{pedidos.length}</span>
       </h2>

@@ -267,6 +267,11 @@ export function plata(n: number): string {
   return '$ ' + Math.round(n).toLocaleString('es-AR');
 }
 
+// La tarjeta le guarda al nombre el ancho de su palabra más larga: una tira sin espacios, como un mail, la desbordaría.
+export function cortable(nombre: string): string {
+  return nombre.replace(/\S{18}(?=\S)/g, '$&\u200b');
+}
+
 export function hoyEnArgentina(ahora: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(ahora);
 }

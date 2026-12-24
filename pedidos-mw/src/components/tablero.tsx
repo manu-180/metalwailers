@@ -51,8 +51,13 @@ export function Pedidos() {
 
   function borrar() {
     setBusca('');
-    setTipo(null);
     campo.current?.focus();
+  }
+
+  // El filtro también puede ser lo que no deja encontrarlo.
+  function empezarDeNuevo() {
+    setTipo(null);
+    borrar();
   }
 
   return (
@@ -87,7 +92,7 @@ export function Pedidos() {
         <div className="grid min-h-[40dvh] place-items-center text-center">
           <div role="status">
             <p className="titulo text-[22px] leading-[28px]">No hay pedidos con ese nombre</p>
-            <button className="boton mt-5" onClick={borrar}>
+            <button className="boton mt-5" onClick={empezarDeNuevo}>
               Borrar búsqueda
             </button>
           </div>
@@ -100,36 +105,39 @@ export function Pedidos() {
               <Pila pedidos={por.por_confirmar} />
             </section>
           )}
-          <div className="grid grid-cols-5 gap-5">
-            {COLUMNAS.map((e, c) => (
-              <section
-                key={e}
-                className="columna"
-                aria-label={NOMBRE_ESTADO[e]}
-                data-sobre={sobre === e}
-                style={{ ['--i' as string]: c + 2 }}
-                onDragOver={(ev) => {
-                  ev.preventDefault();
-                  ev.dataTransfer.dropEffect = 'move';
-                  if (sobre !== e) setSobre(e);
-                }}
-                onDragLeave={(ev) => {
-                  if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) setSobre((s) => (s === e ? null : s));
-                }}
-                onDrop={(ev) => {
-                  ev.preventDefault();
-                  setSobre(null);
-                  mover(ev.dataTransfer.getData('text/plain'), e);
-                }}
-              >
-                <h2 className="columna-titulo">
-                  <Marca estado={e} />
-                  {NOMBRE_ESTADO[e]}
-                  <span className="mono">{por[e].length}</span>
-                </h2>
-                <Pila pedidos={por[e]} corta={e === 'entregado' && !buscando} compacta />
-              </section>
-            ))}
+          {/* El navegador da por visible una tarjeta que asoma a medias: con el teclado hay que traerla entera. */}
+          <div className="tablero-marco" onFocus={(ev) => ev.target.matches(':focus-visible') && ev.target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })}>
+            <div className="tablero">
+              {COLUMNAS.map((e, c) => (
+                <section
+                  key={e}
+                  className="columna"
+                  aria-label={NOMBRE_ESTADO[e]}
+                  data-sobre={sobre === e}
+                  style={{ ['--i' as string]: c + 2 }}
+                  onDragOver={(ev) => {
+                    ev.preventDefault();
+                    ev.dataTransfer.dropEffect = 'move';
+                    if (sobre !== e) setSobre(e);
+                  }}
+                  onDragLeave={(ev) => {
+                    if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) setSobre((s) => (s === e ? null : s));
+                  }}
+                  onDrop={(ev) => {
+                    ev.preventDefault();
+                    setSobre(null);
+                    mover(ev.dataTransfer.getData('text/plain'), e);
+                  }}
+                >
+                  <h2 className="columna-titulo">
+                    <Marca estado={e} />
+                    {NOMBRE_ESTADO[e]}
+                    <span className="mono">{por[e].length}</span>
+                  </h2>
+                  <Pila pedidos={por[e]} corta={e === 'entregado' && !buscando} compacta />
+                </section>
+              ))}
+            </div>
           </div>
         </>
       ) : buscando ? (

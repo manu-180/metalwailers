@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LLEGO, TRABAJOS, anotarPago, armarInicio, avisoDeEstado, cambiarEstado, coincide, cuando, darPaso, destrabar, etapasDe, fotoDe, gruposDe, linkLlamar, linkWhatsApp, mezclar, origenDe, origenEnBase, pasoDe, progreso, reabrirComprobante, recortar, resolverPagoPendiente, saldo, tildar, tildarEtapa, type Pedido } from './pedidos';
+import { LLEGO, TRABAJOS, anotarPago, armarInicio, avisoDeEstado, cambiarEstado, coincide, cortable, cuando, darPaso, destrabar, etapasDe, fotoDe, gruposDe, linkLlamar, linkWhatsApp, mezclar, origenDe, origenEnBase, pasoDe, progreso, reabrirComprobante, recortar, resolverPagoPendiente, saldo, tildar, tildarEtapa, type Pedido } from './pedidos';
 
 let n = 0;
 const id = () => `e${++n}`;
@@ -327,4 +327,17 @@ describe('buscar un pedido', () => {
     ['4', true],
     ['99', false],
   ])('"%s"', (texto, esta) => expect(coincide(p, texto)).toBe(esta));
+});
+
+describe('cortable', () => {
+  it('un nombre común queda igual, aunque tenga palabras largas', () => {
+    for (const n of ['Cervecería Puerto Tigre', 'Electromecánica del Oeste', 'Industrializadora San Martín', '+5491155550201']) expect(cortable(n)).toBe(n);
+  });
+
+  it('una tira sin espacios que no entraría en la tarjeta gana dónde cortarse, sin perder ni una letra', () => {
+    const nombre = 'Compras metalurgicaindustrialdelnorte@ejemplo.com.ar';
+    const r = cortable(nombre);
+    expect(r.replaceAll('\u200b', '')).toBe(nombre);
+    expect(Math.max(...r.split(/[ \u200b]/).map((x) => x.length))).toBeLessThanOrEqual(18);
+  });
 });

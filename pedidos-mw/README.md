@@ -34,6 +34,8 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 - **La marca se escribe "Metalwailers"**, en una palabra como en el logo, en todo lo que ve la persona.
 - **El diseño es el de www.metalwailers.com**: colores, chaflán y curvas están en `globals.css` con los mismos valores. Óxido
   sólo para la acción principal de cada pantalla, lo atrasado y lo nuevo. La paleta de Tailwind está apagada a propósito.
+- **Los fondos** (`public/fondos/`): `portada-*` son de Entrar (vertical en celular, apaisada en compu) y `cierre-apaisada`, el de la
+  placa de Inicio.
 - **La miniatura de la tarjeta es la del proceso que sigue** (`fotoDe`), de `public/trabajos/<id>.webp`; la hoja usa
   `<id>-franja.webp`. Las dos salen de los renders de la web con `node scripts/miniaturas.mjs <carpeta>`. Un trabajo nuevo en
   `TRABAJOS` necesita las suyas (hay un test que lo mira).
@@ -84,8 +86,16 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
   policies) y el estado de WhatsApp cada 60 s. `mw_wa_conexion` existe sólo desde el primer `open`
   (`guardarConexion`: un QR vencido sin escanear también avisa `close`); con fila y sin conexión = "WhatsApp desconectado" (punto rojo y aviso en la hoja).
 - **Un refresco no pisa lo recién tocado** (`mezclar` en `pedidos.ts`): la respuesta salió antes del cambio y lo borraría de la vista.
-- **Una tarjeta que cambia de grupo viaja** (`medir` + el `useLayoutEffect` de `panel.tsx`): toda lista de pedidos
-  cambia por `poner`/`quitar`, que miden antes; un `setPedidos` suelto se queda sin animación.
+- **Lo que se toca se ve en el momento y se guarda atrás** (`cola.ts`): de cada pedido sale un guardado por vez, en orden, y si
+  hay varios esperando sólo viaja el último. Si uno falla, el pedido vuelve a como estaba en la base y queda el aviso "No se
+  guardó" con Reintentar, que no se va solo.
+- **Sin conexión** el panel sigue andando y una franja lo dice: lo que se guarda espera y sale solo al volver. Lo hace
+  `experimental.useOffline` de Next (`next.config.ts`): al subir de versión hay que volver a probarlo, sin eso un corte saca a la
+  persona del panel.
+- **Desconectar WhatsApp sale a los 6 segundos**, cuando ya no está el Deshacer: después sólo se vuelve atrás escaneando el QR.
+- **La sesión se mira en `app/(panel)/layout.tsx`** además de en la página: si no, quien no entró ve primero el esqueleto del panel.
+- **Una tarjeta que cambia de grupo viaja** (`useViaje` en `viaje.ts`): toda lista de pedidos cambia por `poner` o `volver`, que
+  miden antes; un `setPedidos` suelto se queda sin animación.
 
 ## Comandos
 

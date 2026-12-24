@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es" className={`${titulo.variable} ${texto.variable} ${mono.variable}`}>
+    <html lang="es" data-scroll-behavior="smooth" className={`${titulo.variable} ${texto.variable} ${mono.variable}`}>
       <body className="antialiased">{children}</body>
     </html>
   );

@@ -27,7 +27,7 @@ import {
   type Pedido,
 } from '@/lib/pedidos';
 import { CampoPlata, Entrega, Hoja, Motivos, QuePidio, Seccion, Trabajos, aNumero } from './hoja';
-import { Avance, LogoWhatsApp, Marca } from './marcas';
+import { Avance, Cambio, FaltaCobrar, LogoWhatsApp, Marca } from './marcas';
 import { usePanel } from './panel';
 
 const ELEGIBLES: Estado[] = ['pendiente', 'en_proceso', 'frenado', 'terminado', 'entregado'];
@@ -36,17 +36,19 @@ function Contacto({ telefono }: { telefono: string }) {
   const wa = linkWhatsApp(telefono);
   return (
     <div className="contacto">
-      <span className="mono min-w-0 flex-1 truncate">{telefono}</span>
-      {wa && (
-        <a className="enlace" href={wa} target="_blank" rel="noreferrer">
-          <LogoWhatsApp size={18} />
-          WhatsApp
+      <span className="contacto-numero mono">{telefono}</span>
+      <span className="flex">
+        {wa && (
+          <a className="enlace" href={wa} target="_blank" rel="noreferrer">
+            <LogoWhatsApp size={18} />
+            WhatsApp
+          </a>
+        )}
+        <a className="enlace" href={linkLlamar(telefono)}>
+          <Phone size={17} strokeWidth={2} aria-hidden="true" />
+          Llamar
         </a>
-      )}
-      <a className="enlace" href={linkLlamar(telefono)}>
-        <Phone size={17} strokeWidth={2} aria-hidden="true" />
-        Llamar
-      </a>
+      </span>
     </div>
   );
 }
@@ -251,7 +253,7 @@ export function Detalle({ pedido, cerrar, enPlata }: { pedido: Pedido; cerrar: (
     <>
       <button className="boton boton-oxido min-w-0 flex-1" onClick={dar}>
         {(paso.que === 'etapa' || paso.que === 'listo' || paso.que === 'entregar') && <Check size={19} strokeWidth={2.4} aria-hidden="true" />}
-        <span className="truncate">{paso.que === 'cobrar' ? `Cobrar ${plata(cobra ?? 0)}` : paso.texto}</span>
+        <Cambio clave={paso.que === 'cobrar' ? 'cobrar' : paso.texto}>{paso.que === 'cobrar' ? `Cobrar ${plata(cobra ?? 0)}` : paso.texto}</Cambio>
       </button>
       {llego && (
         <button className="boton boton-texto" onClick={() => archivar('No era un pedido')}>
@@ -331,10 +333,7 @@ export function Detalle({ pedido, cerrar, enPlata }: { pedido: Pedido; cerrar: (
             </form>
             <div>
               <p className="apoyo">Falta cobrar</p>
-              <p className={`cifra flex h-12 items-center text-[24px] lg:h-11 ${debe === 0 ? 'gap-2 text-verde' : ''}`}>
-                {debe === 0 && <Marca estado="terminado" size={18} />}
-                {debe == null ? '—' : debe === 0 ? 'Pagado' : plata(debe)}
-              </p>
+              <FaltaCobrar debe={debe} />
             </div>
           </div>
 
@@ -349,8 +348,8 @@ export function Detalle({ pedido, cerrar, enPlata }: { pedido: Pedido; cerrar: (
               {pedido.pagos.map((x) => (
                 <li key={x.id} className="flex min-h-12 items-center gap-3 border-b border-linea">
                   <span className="cifra text-[17px]">{plata(x.monto)}</span>
-                  <span className="min-w-0 flex-1 truncate text-[14px] text-pizarra">
-                    {x.medio} <span className="mono ml-1">{fechaCorta(x.fecha)}</span>
+                  <span className="min-w-0 flex-1 py-1 text-[14px] leading-[18px] text-pizarra">
+                    {x.medio} <span className="mono whitespace-nowrap">{fechaCorta(x.fecha)}</span>
                   </span>
                   <button className="icono-boton -mr-3 text-pizarra" aria-label={`Quitar el pago de ${plata(x.monto)}`} onClick={() => aplicar(quitarPago(pedido, x.id, ahora()), `Se quitó el pago de ${plata(x.monto)}`)}>
                     <X size={18} aria-hidden="true" />

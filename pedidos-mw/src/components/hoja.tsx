@@ -162,7 +162,7 @@ export function Entrega({ valor, alCambiar }: { valor: string | null; alCambiar:
 
 export function Trabajos({ tipos, alCambiar }: { tipos: string[]; alCambiar: (t: string[]) => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="trabajos">
       {TRABAJOS.map((t) => {
         const puesto = tipos.includes(t.id);
         return (

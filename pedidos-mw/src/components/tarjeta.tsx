@@ -1,9 +1,9 @@
 'use client';
 
 import { Banknote, CalendarDays, Check, TriangleAlert } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { cuando, darPaso, fechaCorta, fotoDe, pagado, pasoDe, plata, saldo, siguienteEtapa, sumarDias, type Pedido } from '@/lib/pedidos';
-import { EstadoDe, Marca, OrigenDe } from './marcas';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { cortable, cuando, darPaso, fechaCorta, fotoDe, pagado, pasoDe, plata, saldo, siguienteEtapa, sumarDias, type Pedido } from '@/lib/pedidos';
+import { Cambio, EstadoDe, Marca, OrigenDe } from './marcas';
 import { usePanel } from './panel';
 
 function iniciales(nombre: string): string {
@@ -90,18 +90,45 @@ function CambiarFecha({ pedido }: { pedido: Pedido }) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const c = cuando(pedido.entrega, hoy);
   const Icono = c.tono === 'tarde' ? TriangleAlert : CalendarDays;
 
+  // Cuelga del borde derecho de la fecha, pero sin salirse de la pantalla: al pie abre para arriba y en un celular angosto se corre.
+  useLayoutEffect(() => {
+    const m = menu.current;
+    if (!abierto || !m || !boton.current) return;
+    const r = boton.current.getBoundingClientRect();
+    const x = Math.max(8, Math.min(r.right + 4, document.documentElement.clientWidth - 8) - m.offsetWidth);
+    m.style.left = `${x - r.left}px`;
+    m.style.setProperty('--origen', `${r.right - 20 - x}px`);
+    const libre = window.innerHeight - parseFloat(getComputedStyle(m).scrollMarginBottom);
+    m.dataset.arriba = String(r.bottom + 8 + m.offsetHeight > libre);
+  }, [abierto]);
+
   useEffect(() => {
     if (!abierto) return;
+    // El toque que cierra el menú no abre además lo que haya debajo. Si fue para correr la página, no hay click que frenar.
+    const tragar = (e: MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+    };
     const fuera = (e: PointerEvent) => {
-      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
+      if (caja.current?.contains(e.target as Node)) return;
+      setAbierto(false);
+      window.addEventListener('click', tragar, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', tragar, true), 500);
     };
     const tecla = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setAbierto(false);
-      boton.current?.focus();
+      if (e.key === 'Escape') {
+        setAbierto(false);
+        boton.current?.focus();
+      }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const items = [...(caja.current?.querySelectorAll<HTMLElement>('.menu :is(button, input)') ?? [])];
+      const en = items.indexOf(document.activeElement as HTMLElement);
+      items.at(e.key === 'ArrowDown' ? (en + 1) % items.length : en < 1 ? -1 : en - 1)?.focus();
     };
     document.addEventListener('pointerdown', fuera);
     document.addEventListener('keydown', tecla);
@@ -130,7 +157,7 @@ function CambiarFecha({ pedido }: { pedido: Pedido }) {
         <span>{c.texto}</span>
       </button>
       {abierto && (
-        <div className="menu" role="menu" aria-label="Para cuándo es">
+        <div className="menu" ref={menu} role="menu" aria-label="Para cuándo es">
           {rapidas.map((r) => (
             <button key={r.t} className="menu-item" role="menuitemradio" aria-checked={pedido.entrega === r.f} onClick={() => poner(r.f)}>
               {r.t}
@@ -170,7 +197,7 @@ function Accion({ pedido }: { pedido: Pedido }) {
   if (paso.que === 'destrabar') {
     return (
       <div className="banda">
-        <span className="min-w-0 flex-1 truncate">{pedido.motivo}</span>
+        <span className="banda-motivo">{pedido.motivo}</span>
         <button className="boton" onClick={dar}>
           {paso.texto}
         </button>
@@ -193,7 +220,7 @@ function Accion({ pedido }: { pedido: Pedido }) {
     <div className="tarjeta-accion" data-par={paso.que === 'confirmar' || undefined}>
       <button className="boton" onClick={dar}>
         {paso.que !== 'confirmar' && <Check size={18} strokeWidth={2.4} aria-hidden="true" />}
-        {paso.texto}
+        <Cambio>{paso.texto}</Cambio>
       </button>
       {paso.que === 'confirmar' && (
         <button className="boton boton-texto" onClick={() => aplicar({ ...pedido, archivado: true }, 'No era un pedido')}>
@@ -235,10 +262,12 @@ export function Tarjeta({ pedido, i = 0 }: { pedido: Pedido; i?: number }) {
         <div className="tarjeta-cabeza">
           <Miniatura pedido={pedido} />
           <div className="min-w-0 flex-1 self-center">
-            <div className="flex items-start gap-2.5">
-              <h3 className="tarjeta-cliente">{pedido.cliente}</h3>
-              <Nuevo pedido={pedido} />
-              {enTaller && <CambiarFecha pedido={pedido} />}
+            <div className="tarjeta-linea">
+              <h3 className="tarjeta-cliente">{cortable(pedido.cliente)}</h3>
+              <span className="tarjeta-datos">
+                <Nuevo pedido={pedido} />
+                {enTaller && <CambiarFecha pedido={pedido} />}
+              </span>
             </div>
             <Pidio pedido={pedido} />
           </div>
@@ -277,9 +306,9 @@ export function Compacta({ pedido, i }: { pedido: Pedido; i: number }) {
     >
       <button className="tarjeta-toque" onClick={() => abrir(pedido.id)} aria-label={`Abrir el pedido de ${pedido.cliente}`} />
       <div className="tarjeta-cuerpo gap-2 !p-3">
-        <div className="flex items-center gap-2.5">
+        <div className="tarjeta-linea" data-compacta>
           <Miniatura pedido={pedido} />
-          <h3 className="line-clamp-2 min-w-0 flex-1 text-[15px] text-balance leading-[19px] font-semibold tracking-[-0.01em]">{pedido.cliente}</h3>
+          <h3 className="tarjeta-cliente">{cortable(pedido.cliente)}</h3>
         </div>
         <Pidio pedido={pedido} />
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 empty:hidden">

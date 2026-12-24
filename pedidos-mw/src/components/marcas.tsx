@@ -1,5 +1,9 @@
+'use client';
+
 import { Globe } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { LLEGO, NOMBRE_ESTADO, plata, type Estado, type Origen } from '@/lib/pedidos';
+import { quieto } from './viaje';
 
 const FORMA: Record<Estado, { color?: string; trazo: React.ReactNode }> = {
   por_confirmar: { color: 'text-oxido', trazo: <path d="M7 .8 13.2 7 7 13.2.8 7z" fill="currentColor" /> },
@@ -49,15 +53,74 @@ export function OrigenDe({ origen }: { origen: Origen }) {
   );
 }
 
-export function Avance({ pago, total }: { pago: number; total: number }) {
+const cifraDe = (texto: string) => Number(texto.replace(/\D/g, ''));
+
+// Lo que dice un botón o una cifra cambia en su lugar: lo nuevo entra mientras lo de antes se va.
+// Con `clave`, sólo cuando cambia ella: un importe que se está escribiendo no se cruza en cada tecla.
+export function Cambio({ children, clave = children, rueda }: { children: string; clave?: string; rueda?: boolean }) {
+  const [visto, setVisto] = useState({ clave, texto: children });
+  const [previo, setPrevio] = useState<string | null>(null);
+  if (visto.clave !== clave || visto.texto !== children) {
+    if (visto.clave !== clave) setPrevio(visto.texto);
+    setVisto({ clave, texto: children });
+  }
+  return (
+    <span className="cambio" data-rueda={rueda && previo != null ? (cifraDe(children) < cifraDe(previo) ? 'baja' : 'sube') : undefined}>
+      {previo != null && (
+        <span key={`${previo}>${clave}`} className="cambio-sale" aria-hidden="true" onAnimationEnd={() => setPrevio(null)}>
+          {previo}
+        </span>
+      )}
+      <span key={clave} className={previo != null ? 'cambio-entra' : undefined}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
+export function FaltaCobrar({ debe }: { debe: number | null }) {
+  const [va, setVa] = useState(debe);
+  const [conto, setConto] = useState(false);
+  const en = useRef(debe);
+
+  useEffect(() => {
+    const desde = en.current;
+    if (desde === debe) return;
+    const directo = desde == null || debe == null || quieto();
+    const empezo = performance.now();
+    let cuadro = requestAnimationFrame(function paso(t) {
+      const x = directo ? 1 : Math.min(1, Math.max(0, t - empezo) / 420);
+      en.current = x === 1 ? debe : Math.round(desde! + (debe! - desde!) * (1 - (1 - x) ** 3));
+      setVa(en.current);
+      setConto(true);
+      if (x < 1) cuadro = requestAnimationFrame(paso);
+    });
+    return () => cancelAnimationFrame(cuadro);
+  }, [debe]);
+
+  if (va == null || debe == null) return <span className="falta cifra">—</span>;
+  if (va === 0 && debe === 0) {
+    return (
+      <span className="falta cifra text-verde" data-conto={conto}>
+        <Marca estado="terminado" size={18} />
+        Pagado
+      </span>
+    );
+  }
+  return <span className="falta cifra">{plata(va)}</span>;
+}
+
+export function Avance({ pago, total, children }: { pago: number; total: number; children?: React.ReactNode }) {
   return (
     <span className="avance">
       <span className="avance-barra" aria-hidden="true">
         <span style={{ transform: `scaleX(${total > 0 ? Math.min(1, pago / total) : 0})` }} />
       </span>
-      <span className="mono text-pizarra">
-        Pagó {plata(pago)} de {plata(total)}
-      </span>
+      {children || (
+        <span className="mono text-pizarra">
+          Pagó {plata(pago)} de {plata(total)}
+        </span>
+      )}
     </span>
   );
 }

@@ -2,72 +2,111 @@
 
 import { ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useOffline } from 'next/offline';
+import { useEffect, useRef, useState } from 'react';
+import { quieto } from '@/components/viaje';
 import { entrar } from '../acciones';
+
+type Estado = 'nada' | 'yendo' | 'mal' | 'espera' | 'corte';
+
+const DICE: Record<Estado, string> = {
+  nada: '',
+  yendo: 'Entrando',
+  mal: 'Esa clave no es',
+  espera: 'Probaste muchas veces. Esperá un rato y probá de nuevo.',
+  corte: 'No se pudo entrar. Fijate la conexión y probá de nuevo.',
+};
+
+const SACUDE = ['none', 'translateX(-6px)', 'translateX(6px)', 'translateX(-4px)', 'translateX(2px)', 'none'];
 
 export function Entrada() {
   const router = useRouter();
+  const sinRed = useOffline();
   const [clave, setClave] = useState('');
-  const [mal, setMal] = useState(false);
-  const [yendo, empezar] = useTransition();
-  const probado = useRef(false);
+  const [estado, setEstado] = useState<Estado>('nada');
+  const caja = useRef<HTMLDivElement>(null);
+  const campo = useRef<HTMLInputElement>(null);
 
-  function probar(valor: string) {
-    if (!valor.trim()) return;
-    setMal(false);
-    empezar(async () => {
-      const r = await entrar(valor);
-      if (r.ok) router.replace('/');
-      else setMal(true);
-    });
+  async function probar(valor: string) {
+    if (!valor.trim() || estado === 'yendo') return;
+    setEstado('yendo');
+    const r = await entrar(valor).catch(() => null);
+    if (r?.ok) {
+      router.replace('/');
+      return;
+    }
+    setEstado(!r ? 'corte' : r.espera ? 'espera' : 'mal');
+    if (r && !r.espera && !quieto()) caja.current?.animate({ transform: SACUDE }, { duration: 240, easing: 'ease-out' });
   }
 
   // El link que se le pasa a Santi trae la clave después del #: así no viaja al servidor ni queda en logs.
   useEffect(() => {
-    if (probado.current) return;
-    probado.current = true;
-    const delLink = decodeURIComponent(window.location.hash.slice(1));
-    if (!delLink) return;
-    history.replaceState(null, '', window.location.pathname);
-    queueMicrotask(() => probar(delLink));
+    const leerLink = () => {
+      let delLink = window.location.hash.slice(1);
+      if (!delLink) return;
+      try {
+        delLink = decodeURIComponent(delLink);
+      } catch {}
+      history.replaceState(null, '', window.location.pathname);
+      queueMicrotask(() => {
+        setClave(delLink);
+        probar(delLink);
+      });
+    };
+    if (window.matchMedia('(pointer: fine)').matches) campo.current?.focus();
+    leerLink();
+    window.addEventListener('hashchange', leerLink);
+    return () => window.removeEventListener('hashchange', leerLink);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Mientras entra, la luz corre: la misma pieza dice que algo está pasando.
+  useEffect(() => {
+    for (const a of caja.current?.getAnimations({ subtree: true }) ?? []) {
+      if ((a as CSSAnimation).animationName === 'girar') a.updatePlaybackRate(estado === 'yendo' ? 3.5 : 1);
+    }
+  }, [estado]);
+
   return (
-    <main className="oscuro grid min-h-dvh place-items-center px-5">
+    <main className="portal oscuro">
+      <picture>
+        <source media="(min-aspect-ratio: 1/1)" srcSet="/fondos/portada-apaisada.webp" width={2336} height={1312} />
+        <img className="portal-luz" src="/fondos/portada-vertical.webp" alt="Metalwailers" width={848} height={1856} fetchPriority="high" />
+      </picture>
       <form
-        className="entra w-full max-w-[380px]"
+        className="portal-forma"
         onSubmit={(e) => {
           e.preventDefault();
           probar(clave);
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="Metalwailers" width={92} height={92} className="mx-auto" />
-        <h1 className="titulo mt-6 text-center text-[34px] font-semibold leading-none">Pedidos</h1>
-        <div className="luz mt-9 bg-cal/[.07] p-2">
-          <div className="flex items-center gap-2">
+        <h1 className="titulo entra text-[40px] leading-[44px]" style={{ ['--i' as string]: 8 }}>
+          Pedidos
+        </h1>
+        <div className="entra mt-5" style={{ ['--i' as string]: 11 }}>
+          <div className="clave" data-mal={estado === 'mal'} ref={caja}>
             <input
-              className="h-[52px] min-w-0 flex-1 bg-transparent px-4 text-[17px] text-cal placeholder:text-cal-2"
+              ref={campo}
               placeholder="Clave"
               aria-label="Clave"
-              aria-invalid={mal}
+              aria-invalid={estado === 'mal'}
+              aria-describedby="clave-dice"
               type="password"
               autoComplete="current-password"
               autoCapitalize="none"
               value={clave}
               onChange={(e) => {
                 setClave(e.target.value);
-                setMal(false);
+                if (estado !== 'yendo') setEstado('nada');
               }}
             />
-            <button className="boton boton-oxido h-[52px] w-[52px] !p-0" disabled={yendo || !clave.trim()} aria-label="Entrar">
-              <ArrowRight size={20} strokeWidth={2.4} />
+            <button className="boton boton-oxido" data-chico aria-label="Entrar" disabled={!clave.trim()}>
+              <ArrowRight size={20} strokeWidth={2.4} aria-hidden="true" />
             </button>
           </div>
         </div>
-        <p className="mt-4 h-5 text-center text-sm text-cal-2" role="status">
-          {yendo ? 'Entrando' : mal ? 'Esa clave no es. Probá de nuevo' : ''}
+        <p id="clave-dice" className="clave-dice" role="status">
+          {!sinRed ? DICE[estado] : estado === 'yendo' ? 'Sin conexión. Cuando vuelva, entrás' : 'Sin conexión'}
         </p>
       </form>
     </main>
