@@ -1,13 +1,15 @@
 import 'server-only';
 import { base } from './base';
-import type { CambiosWa, PedidoWa } from './entrada';
+import type { CambiosWa, MensajeWa, PedidoWa } from './entrada';
+import { recortar, vinoDeLaWeb } from './pedidos';
 import type { Almacen } from './procesar';
 
 type FilaWa = {
   id: string;
-  chat: string;
+  chat: string | null;
   estado: string;
   cliente: string;
+  telefono: string;
   descripcion: string;
   tipos: string[];
   etapas: PedidoWa['etapas'];
@@ -17,13 +19,14 @@ type FilaWa = {
   pagos_por_confirmar: PedidoWa['pagosPorConfirmar'];
 };
 
-const COLS = 'id,chat,estado,cliente,descripcion,tipos,etapas,presupuesto,entrega,historial,pagos_por_confirmar';
+const COLS = 'id,chat,estado,cliente,telefono,descripcion,tipos,etapas,presupuesto,entrega,historial,pagos_por_confirmar';
 
 const aPedidoWa = (f: FilaWa): PedidoWa => ({
   id: f.id,
-  chat: f.chat,
+  chat: f.chat ?? '',
   estado: f.estado,
   cliente: f.cliente,
+  telefono: f.telefono,
   descripcion: f.descripcion,
   tipos: f.tipos ?? [],
   etapas: f.etapas ?? [],
@@ -41,6 +44,11 @@ async function abiertoDe(chat: string): Promise<FilaWa[]> {
   const { data, error } = await base().from('mw_pedidos').select(COLS).eq('chat', chat).eq('archivado', false).neq('estado', 'entregado').order('created_at').order('id').limit(5);
   falla('leer el pedido del chat', error);
   return (data ?? []) as FilaWa[];
+}
+
+async function guardarMensaje(pedidoId: string, m: MensajeWa): Promise<void> {
+  const { error } = await base().from('mw_wa_mensajes').upsert({ id: m.id, chat: m.chat, pedido_id: pedidoId, de_santi: m.deSanti, tipo: m.tipo, texto: m.texto, at: m.at }, { onConflict: 'id', ignoreDuplicates: true });
+  falla('guardar el mensaje', error);
 }
 
 export const almacen: Almacen = {
@@ -101,8 +109,36 @@ export const almacen: Almacen = {
       await db.from('mw_pedidos').delete().eq('id', id);
       id = abiertos[0].id;
     }
-    const { error: e2 } = await db.from('mw_wa_mensajes').upsert({ id: m.id, chat: m.chat, pedido_id: id, de_santi: m.deSanti, tipo: m.tipo, texto: m.texto, at: m.at }, { onConflict: 'id', ignoreDuplicates: true });
-    falla('guardar el mensaje', e2);
+    await guardarMensaje(id, m);
+  },
+
+  // El pedido lleva el id del formulario y el código son sus primeros 8. Va por rango porque un uuid no admite "empieza con".
+  async pedidoWeb(codigo) {
+    const { data, error } = await base()
+      .from('mw_pedidos')
+      .select(COLS)
+      .gte('id', `${codigo}-0000-0000-0000-000000000000`)
+      .lte('id', `${codigo}-ffff-ffff-ffff-ffffffffffff`)
+      .is('chat', null)
+      .eq('archivado', false)
+      .neq('estado', 'entregado');
+    falla('buscar el pedido de la web', error);
+    const fila = ((data ?? []) as FilaWa[]).find((f) => vinoDeLaWeb(f.historial));
+    return fila ? aPedidoWa(fila) : null;
+  },
+
+  // Sólo si sigue sin chat: si el mismo código llega de dos números a la vez, se queda con el pedido uno solo.
+  async vincular(id, v, m) {
+    const { data, error } = await base()
+      .from('mw_pedidos')
+      .update({ ...v, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .is('chat', null)
+      .select('id');
+    falla('vincular el pedido de la web', error);
+    if (!data?.length) return false;
+    if (m) await guardarMensaje(id, m);
+    return true;
   },
 
   async actualizarPedido(id, c: CambiosWa & { cliente?: string }, m) {
@@ -118,10 +154,7 @@ export const almacen: Almacen = {
     if (c.cliente !== undefined) fila.cliente = c.cliente;
     const { error } = await db.from('mw_pedidos').update(fila).eq('id', id);
     falla('actualizar el pedido', error);
-    if (m) {
-      const { error: e2 } = await db.from('mw_wa_mensajes').upsert({ id: m.id, chat: m.chat, pedido_id: id, de_santi: m.deSanti, tipo: m.tipo, texto: m.texto, at: m.at }, { onConflict: 'id', ignoreDuplicates: true });
-      falla('guardar el mensaje', e2);
-    }
+    if (m) await guardarMensaje(id, m);
   },
 
   async guardarConexion(estado, motivo) {
@@ -142,7 +175,7 @@ export async function listarExcluidos(): Promise<{ chat: string; nombre: string 
 
 export async function excluirChat(chat: string, nombre: string): Promise<void> {
   const db = base();
-  const { error } = await db.from('mw_wa_chats').upsert({ chat, nombre: nombre.slice(0, 60), motivo: 'excluido' }, { onConflict: 'chat' });
+  const { error } = await db.from('mw_wa_chats').upsert({ chat, nombre: recortar(nombre, 60), motivo: 'excluido' }, { onConflict: 'chat' });
   falla('excluir el chat', error);
 }
 

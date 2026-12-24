@@ -1,10 +1,12 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { z } from 'zod';
 import { guardarPedido, reabrirPago, resolverPago } from '@/lib/base';
 import { claveDeTexto } from '@/lib/entrada';
 import { excluirChat, listarExcluidos, quitarExcluido } from '@/lib/entrada-base';
-import { ESTADOS, linkWhatsApp, type PagoPendiente, type Pedido } from '@/lib/pedidos';
+import { ipDe, olvidarPruebas, puedeProbarClave } from '@/lib/limites';
+import { ESTADOS, TOPE_DESCRIPCION, linkWhatsApp, type PagoPendiente, type Pedido } from '@/lib/pedidos';
 import { desvincularWhatsApp, estadoWhatsApp, vincularWhatsApp, type Vinculo } from '@/lib/whatsapp';
 import { abrirSesion, cerrarSesion, claveCorrecta, haySesion } from '@/lib/sesion';
 
@@ -16,7 +18,7 @@ const esquema = z.object({
   numero: z.number().nullable(),
   cliente: z.string().trim().min(1).max(120),
   telefono: z.string().max(40),
-  descripcion: z.string().max(2000),
+  descripcion: z.string().max(TOPE_DESCRIPCION),
   tipos: z.array(z.string().max(30)).max(12),
   etapas: z.array(z.object({ id: z.string().max(40), nombre: z.string().trim().min(1).max(60), hecha: z.boolean(), hechaEl: z.string().max(40).nullable() })).max(20),
   estado: z.enum(ESTADOS),
@@ -25,7 +27,7 @@ const esquema = z.object({
   presupuesto: monto.nullable(),
   pagos: z.array(z.object({ id: z.string().max(40), monto, fecha, medio: z.string().max(30) })).max(60),
   entrega: fecha.nullable(),
-  origen: z.enum(['manual', 'whatsapp']),
+  origen: z.enum(['manual', 'whatsapp', 'web']),
   historial: z.array(z.object({ at: z.string().max(40), que: z.string().max(200) })).max(60),
   archivado: z.boolean(),
   creado: z.string().max(40),
@@ -44,9 +46,12 @@ export async function guardar(pedido: Pedido): Promise<{ ok: boolean }> {
   }
 }
 
-export async function entrar(clave: string): Promise<{ ok: boolean }> {
+export async function entrar(clave: string): Promise<{ ok: boolean; espera?: true }> {
   await new Promise((r) => setTimeout(r, 350));
+  const ip = ipDe(await headers());
+  if (!(await puedeProbarClave(ip))) return { ok: false, espera: true };
   if (typeof clave !== 'string' || clave.length > 80 || !claveCorrecta(clave)) return { ok: false };
+  await olvidarPruebas(ip);
   await abrirSesion();
   return { ok: true };
 }

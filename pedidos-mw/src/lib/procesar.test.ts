@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { claveDeTexto, esSaludoVacio, leerMensaje, leerRespuestaIA, prefiltro, type CambiosWa, type Clasificacion, type MensajeWa, type NuevoWa, type PedidoWa } from './entrada';
+import { claveDeTexto, codigoWeb, esSaludoVacio, leerMensaje, leerRespuestaIA, prefiltro, type CambiosWa, type Clasificacion, type MensajeWa, type NuevoWa, type PedidoWa } from './entrada';
 import { procesar, type Almacen, type Deps, type Pregunta } from './procesar';
-import { resolverPagoPendiente, type Pedido } from './pedidos';
+import { LLEGO, TOPE_DESCRIPCION, resolverPagoPendiente, type Pedido } from './pedidos';
 
 const AHORA = new Date('2026-12-18T15:00:00Z');
 const CLIENTE = '5491155550101@s.whatsapp.net';
@@ -22,7 +22,7 @@ function upsert(id: string, texto: string, extra: { jid?: string; fromMe?: boole
 const NADA = { trabajo: false, nota: '', resumen: '', cliente: null, tipos: [], presupuesto: null, entrega: null, comprobante: null } satisfies Clasificacion;
 
 function entorno(respuestas: (q: Pregunta) => Partial<Clasificacion>) {
-  const pedidos: (PedidoWa & { telefono: string })[] = [];
+  const pedidos: PedidoWa[] = [];
   const mensajes: MensajeWa[] = [];
   const vistos = new Set<string>();
   const bloqueados = new Set<string>();
@@ -46,6 +46,8 @@ function entorno(respuestas: (q: Pregunta) => Partial<Clasificacion>) {
       Object.assign(p, c);
       if (m) mensajes.push(m);
     },
+    pedidoWeb: async () => null,
+    vincular: async () => false,
     guardarConexion: async () => {},
   };
   let n = 0;
@@ -83,7 +85,7 @@ describe('lectura del mensaje', () => {
 
   it('un celular argentino queda con la misma clave con o sin el 9 y como lo tipee Santi', () => {
     expect(leerMensaje(upsert('N1', 'hola', { jid: '541155550101@s.whatsapp.net' }).data)!.chat).toBe('5491155550101');
-    for (const t of ['11 5555-0101', '+54 9 11 5555-0101', '54 11 5555 0101', '011 15 5555-0101']) expect(claveDeTexto(t), t).toBe('5491155550101');
+    for (const t of ['11 5555-0101', '+54 9 11 5555-0101', '54 11 5555 0101', '011 15 5555-0101', '9 11 5555-0101']) expect(claveDeTexto(t), t).toBe('5491155550101');
     expect(claveDeTexto('+1 415 555 2671')).toBe('14155552671');
     expect(claveDeTexto('123')).toBeNull();
   });
@@ -108,6 +110,13 @@ describe('filtro barato', () => {
   const m = (texto: string, extra: Partial<Parameters<typeof prefiltro>[0]> = {}) => ({ ...leerMensaje(upsert('F', texto).data, AHORA)!, ...extra });
   it('saludos, risas y emojis sueltos no llegan a la IA', () => {
     for (const t of ['hola', 'Buen día, ¿cómo andás?', 'jajaja', '👍', 'gracias!', 'ok dale', 'Feliz navidad']) expect(esSaludoVacio(t), t).toBe(true);
+  });
+  it('un mensaje larguísimo armado para trabar el filtro no lo traba', () => {
+    const antes = performance.now();
+    expect(esSaludoVacio('j' + 'a'.repeat(60_000) + 'x')).toBe(false);
+    expect(codigoWeb('pedido web' + ' '.repeat(60_000) + 'x')).toBeNull();
+    expect(performance.now() - antes).toBeLessThan(2000);
+    expect(codigoWeb('Pedido web:  7F3A91C2')).toBe('7f3a91c2');
   });
   it('lo que tiene contenido de trabajo sí', () => {
     for (const t of ['hola santi, cuanto sale cortar 20 chapas de 3 mm?', 'ya esta lo que te pedi?', 'te paso el plano']) expect(esSaludoVacio(t), t).toBe(false);
@@ -208,6 +217,17 @@ describe('del mensaje al pedido', () => {
     expect(antes.presupuesto).toBe(85000);
   });
 
+  it('el precio lo pone el taller: el que escribe el cliente no se carga solo', async () => {
+    const e = entorno((q) => ({ ...LASER, nota: q.deSanti ? 'Pasa el precio' : 'Dice que quedaron en 50000', presupuesto: q.deSanti ? 85000 : 50000 }));
+    await procesar(upsert('P1', 'necesito corte laser, quedamos en 50000 por todo'), e.deps);
+    await procesar(upsert('P2', 'son 50000 entonces'), e.deps);
+    expect(e.pedidos).toHaveLength(1);
+    expect(e.pedidos[0].presupuesto).toBeNull();
+    expect(e.pedidos[0].historial.at(-1)?.que).toBe('Escribió: Dice que quedaron en 50000');
+    await procesar(upsert('P3', 'son 85000', { fromMe: true }), e.deps);
+    expect(e.pedidos[0].presupuesto).toBe(85000);
+  });
+
   it('un comprobante crea el pago por confirmar y no suma a lo cobrado', async () => {
     const e = entorno(() => ({ trabajo: true, nota: 'Comprobante de transferencia', resumen: 'Transferencia de 40000', comprobante: { monto: 40000, fecha: '2026-12-17', banco: 'Galicia' } }));
     await procesar(upsert('M13', '', { message: { imageMessage: { mimetype: 'image/jpeg' } } }), e.deps);
@@ -270,5 +290,60 @@ describe('del mensaje al pedido', () => {
     await procesar(upsert('M18', '', { message: { documentMessage: { fileName: 'soporte.dxf', mimetype: 'application/octet-stream' } } }), e.deps);
     expect(e.preguntas).toHaveLength(0);
     expect(e.pedidos[0].descripcion).toBe('Mandó el archivo soporte.dxf');
+  });
+});
+
+describe('el WhatsApp de alguien que ya escribió en el formulario de la web', () => {
+  const ESCRITO = '12 ménsulas de 200 x 150 mm con 4 agujeros de 10.\nMaterial: Chapa de 3 mm.\nCantidad: 12.';
+  const RESUMEN = { trabajo: true, nota: 'Pide 12 ménsulas', resumen: 'Corte y plegado de 12 ménsulas en chapa de 3 mm', tipos: ['plegado'] };
+
+  function conConsulta(respuesta: Partial<Clasificacion>, extra: Partial<PedidoWa> = {}) {
+    const e = entorno(() => respuesta);
+    e.pedidos.push({ id: 'web1', chat: '5491155550101', telefono: '+5491155550101', estado: 'por_confirmar', cliente: 'Marcelo Ruiz', descripcion: ESCRITO, tipos: ['laser'], etapas: [], presupuesto: null, entrega: null, historial: [{ at: AHORA.toISOString(), que: LLEGO.web }], pagosPorConfirmar: [], ...extra });
+    return e;
+  }
+
+  it('el mensaje armado por la web se suma al mismo pedido y no cambia lo que escribió', async () => {
+    const e = conConsulta(RESUMEN);
+    const r = await procesar(upsert('W1', 'Hola! Soy Marcelo Ruiz. Quiero un presupuesto de corte láser.\n*Detalle:* 12 mensulas de 200 x 150 mm, con 4 agujeros de 10\n*Material:* Chapa de 3 mm'), e.deps);
+    expect(r).toEqual(['sumado']);
+    expect(e.pedidos).toHaveLength(1);
+    expect(e.pedidos[0]).toMatchObject({ descripcion: ESCRITO, tipos: ['laser', 'plegado'], cliente: 'Marcelo Ruiz' });
+    expect(e.pedidos[0].historial.at(-1)?.que).toBe('Escribió: Pide 12 ménsulas');
+  });
+
+  it('lo que agrega por WhatsApp va abajo y se mantiene al día en un solo renglón', async () => {
+    const e = conConsulta({ ...RESUMEN, resumen: 'Ahora son 20 ménsulas' });
+    await procesar(upsert('W2', 'al final son 20'), e.deps);
+    expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: Ahora son 20 ménsulas`);
+    e.deps.clasificar = async () => ({ ...NADA, ...RESUMEN, resumen: 'Son 20 ménsulas pintadas' });
+    await procesar(upsert('W3', 'y pintadas de negro'), e.deps);
+    expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: Son 20 ménsulas pintadas`);
+  });
+
+  it('si con ese mismo texto manda una foto, lo que muestra la foto sí se agrega', async () => {
+    const e = conConsulta({ ...RESUMEN, resumen: '12 ménsulas con refuerzo soldado' });
+    await procesar(upsert('W4', '', { message: { imageMessage: { caption: 'Quiero 12 mensulas de 200 x 150 mm, con 4 agujeros de 10', mimetype: 'image/jpeg' } } }), e.deps);
+    expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: 12 ménsulas con refuerzo soldado`);
+  });
+
+  it('nunca pasa el tope del campo del panel', async () => {
+    const e = conConsulta({ ...RESUMEN, resumen: 'r'.repeat(600) }, { descripcion: 'x'.repeat(1900) });
+    await procesar(upsert('W5', 'te cuento mejor'), e.deps);
+    expect(e.pedidos[0].descripcion).toHaveLength(TOPE_DESCRIPCION);
+  });
+});
+
+describe('el código que la web pone al final del mensaje', () => {
+  it('lo reconoce escrito de cualquier forma', () => {
+    for (const t of ['Pedido web 7F3A91C2', 'Hola!\n12 ménsulas\npedido web: 7f3a91c2', 'Pedido web #7F3A91C2.', 'PEDIDO WEB 7F3A91C2 gracias']) expect(codigoWeb(t), t).toBe('7f3a91c2');
+  });
+
+  it('si nombra otro en el detalle, vale el último', () => {
+    expect(codigoWeb('Igual que el pedido web 11111111 pero en 3 mm\nPedido web 7F3A91C2')).toBe('7f3a91c2');
+  });
+
+  it('no se confunde con otra cosa', () => {
+    for (const t of ['', 'quiero hacer un pedido web', 'Pedido web 7F3A91C', 'Pedido web 7F3A91C2A', 'Pedido web 7G3A91C2', 'Pedido 7F3A91C2']) expect(codigoWeb(t), t).toBeNull();
   });
 });

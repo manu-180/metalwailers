@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { anotarPago, armarInicio, cambiarEstado, cuando, destrabar, etapasDe, fotoDe, linkWhatsApp, mezclar, progreso, reabrirComprobante, resolverPagoPendiente, saldo, tildarEtapa, type Pedido } from './pedidos';
+import { LLEGO, TRABAJOS, anotarPago, armarInicio, avisoDeEstado, cambiarEstado, coincide, cortable, cuando, darPaso, destrabar, etapasDe, fotoDe, gruposDe, linkLlamar, linkWhatsApp, mezclar, origenDe, origenEnBase, pasoDe, progreso, reabrirComprobante, recortar, resolverPagoPendiente, saldo, tildar, tildarEtapa, type Pedido } from './pedidos';
 
 let n = 0;
 const id = () => `e${++n}`;
@@ -130,7 +132,8 @@ describe('inicio', () => {
   });
 
   it('dice la fecha con palabras', () => {
-    expect(cuando('2026-12-15', '2026-12-17')).toEqual({ texto: 'Atrasado 2 días', tono: 'tarde' });
+    expect(cuando('2026-12-15', '2026-12-17')).toEqual({ texto: '2 días tarde', tono: 'tarde' });
+    expect(cuando('2026-12-16', '2026-12-17')).toEqual({ texto: 'Era para ayer', tono: 'tarde' });
     expect(cuando('2026-12-17', '2026-12-17').texto).toBe('Hoy');
     expect(cuando('2026-12-18', '2026-12-17').texto).toBe('Mañana');
     expect(cuando('2026-12-22', '2026-12-17').texto).toBe('mar 22 dic');
@@ -142,6 +145,71 @@ describe('inicio', () => {
     expect(fotoDe({ tipos: ['laser', 'plegado'], etapas })?.nombre).toBe('Corte láser');
     expect(fotoDe({ tipos: ['laser', 'plegado'], etapas: etapas.map((e, i) => ({ ...e, hecha: i === 0 })) })?.nombre).toBe('Plegado');
     expect(fotoDe({ tipos: [], etapas: [] })).toBeNull();
+  });
+
+  it('cada trabajo tiene su miniatura y su franja en el sitio', () => {
+    for (const t of TRABAJOS) {
+      const foto = fotoDe({ tipos: [t.id], etapas: [] })!;
+      for (const archivo of [foto.src, foto.franja]) expect(existsSync(path.join(import.meta.dirname, '../../public', archivo)), archivo).toBe(true);
+    }
+  });
+});
+
+describe('los grupos', () => {
+  const HOY = '2026-12-17';
+
+  it('van en el orden del día y se llaman igual en todos lados', () => {
+    expect(gruposDe(armarInicio([], HOY)).map((g) => g.nombre)).toEqual(['A confirmar', 'Atrasados', 'Para hoy', 'Para mañana', 'Más adelante', 'Frenados', 'Para entregar', 'Sin cobrar']);
+  });
+
+  it('lo que no tiene fecha queda al final de Más adelante', () => {
+    const t = armarInicio([pedido({ id: 'a' }), pedido({ id: 'b', entrega: '2026-12-30' }), pedido({ id: 'c', entrega: '2026-12-22' })], HOY);
+    expect(gruposDe(t).find((g) => g.id === 'mas-adelante')?.pedidos.map((p) => p.id)).toEqual(['c', 'b', 'a']);
+  });
+});
+
+describe('el paso que sigue', () => {
+  const con = (tipos: string[], hechas: number, extra: Partial<Pedido> = {}) => {
+    const etapas = etapasDe(tipos, id).map((e, i) => ({ ...e, hecha: i < hechas }));
+    return pedido({ tipos, etapas, estado: hechas ? 'en_proceso' : 'pendiente', ...extra });
+  };
+
+  it('se dice con el nombre de lo que hay que hacer', () => {
+    expect(pasoDe(pedido({ estado: 'por_confirmar' }))?.texto).toBe('Es un pedido');
+    expect(pasoDe(con(['laser', 'soldadura'], 1))?.texto).toBe('Terminé soldadura');
+    expect(pasoDe(con(['plasma'], 0))?.texto).toBe('Ya está listo');
+    expect(pasoDe(pedido({ etapas: [] }))?.texto).toBe('Ya está listo');
+    expect(pasoDe(pedido({ estado: 'frenado', motivo: 'Falta seña' }))?.texto).toBe('Destrabar');
+    expect(pasoDe(pedido({ estado: 'terminado' }))?.texto).toBe('Ya lo entregué');
+    expect(pasoDe(pedido({ estado: 'entregado' }))?.texto).toBe('Cobrar $ 100.000');
+    expect(pasoDe(pedido({ estado: 'entregado', presupuesto: null }))).toBeNull();
+  });
+
+  it('una etapa del medio queda terminada y el pedido sigue en el taller', () => {
+    const r = darPaso(con(['laser', 'soldadura', 'pintura'], 1), AHORA)!;
+    expect([r.pedido.estado, progreso(r.pedido).hechas, r.aviso]).toEqual(['en_proceso', 2, 'Soldadura terminada']);
+    expect(darPaso(con(['laser', 'plegado'], 0), AHORA)?.aviso).toBe('Corte láser terminado');
+  });
+
+  it('una etapa escrita a mano no se fuerza a concordar', () => {
+    const p = pedido({ etapas: [{ id: 'x', nombre: 'Embalar', hecha: false, hechaEl: null }, { id: 'y', nombre: 'Entrega', hecha: false, hechaEl: null }] });
+    expect(darPaso(p, AHORA)?.aviso).toBe('Embalar: terminado');
+  });
+
+  it('la última lo manda a Para entregar', () => {
+    const r = darPaso(con(['laser', 'plegado'], 1), AHORA)!;
+    expect([r.pedido.estado, r.aviso]).toEqual(['terminado', 'Pasó a Para entregar']);
+    expect(darPaso(pedido({ etapas: [] }), AHORA)?.aviso).toBe('Pasó a Para entregar');
+  });
+
+  it('confirmar, entregar y destrabar dicen a dónde fue', () => {
+    expect(darPaso(pedido({ estado: 'por_confirmar' }), AHORA)).toMatchObject({ pedido: { estado: 'pendiente' }, aviso: 'Pasó a Sin empezar' });
+    expect(darPaso(pedido({ estado: 'terminado' }), AHORA)).toMatchObject({ pedido: { estado: 'entregado' }, aviso: 'Entregado' });
+    expect(darPaso(pedido({ estado: 'frenado', motivo: 'x', estadoAntes: 'en_proceso' }), AHORA)).toMatchObject({ pedido: { estado: 'en_proceso' }, aviso: 'Pasó a En proceso' });
+  });
+
+  it('cobrar no se da solo: hay que decir cuánto y cómo', () => {
+    expect(darPaso(pedido({ estado: 'entregado' }), AHORA)).toBeNull();
   });
 });
 
@@ -181,5 +249,95 @@ describe('lo que llega del servidor', () => {
   it('conserva un pedido recién creado y no revive uno recién sacado', () => {
     expect(mezclar([a, b], [b], new Set(['a']))).toEqual([a, b]);
     expect(mezclar([b], [a, b], new Set(['a']))).toEqual([b]);
+  });
+});
+
+describe('de dónde vino', () => {
+  const desde = (que: string) => [{ at: AHORA, que }, { at: AHORA, que: 'Sin empezar' }];
+
+  it('lo de la web se guarda como manual y se reconoce por la primera línea del historial', () => {
+    expect(origenEnBase('web')).toBe('manual');
+    expect(origenEnBase('manual')).toBe('manual');
+    expect(origenEnBase('whatsapp')).toBe('whatsapp');
+    expect(origenDe('manual', desde(LLEGO.web))).toBe('web');
+    expect(origenDe('manual', desde(LLEGO.manual))).toBe('manual');
+    expect(origenDe('manual', [])).toBe('manual');
+    expect(origenDe('whatsapp', desde(LLEGO.whatsapp))).toBe('whatsapp');
+  });
+
+  it('que alguien de WhatsApp o del mostrador escriba después por la web no le cambia el origen', () => {
+    expect(origenDe('manual', [{ at: AHORA, que: LLEGO.manual }, { at: AHORA, que: LLEGO.web }])).toBe('manual');
+    expect(origenDe('whatsapp', desde(LLEGO.web))).toBe('whatsapp');
+  });
+
+  it('por más que se lo mueva, el historial no pierde esa primera línea', () => {
+    let p = pedido({ historial: [{ at: AHORA, que: LLEGO.web }] });
+    for (let i = 0; i < 80; i++) p = tildarEtapa(p, p.etapas[i % 3].id, AHORA);
+    expect(p.historial).toHaveLength(60);
+    expect(p.historial[0].que).toBe(LLEGO.web);
+    expect(p.historial.at(-1)?.que).toContain('Plegado: listo');
+  });
+});
+
+it('recortar no parte un emoji: medio emoji hace que la base rechace la fila', () => {
+  expect(recortar('hola', 10)).toBe('hola');
+  expect(recortar('abc🔥', 4)).toBe('abc');
+  expect(recortar('abc🔥', 5)).toBe('abc🔥');
+});
+
+it('para llamar van los diez dígitos nacionales: el número guardado lleva el 9 de celular aunque sea un fijo', () => {
+  expect(linkLlamar('+5491155550101')).toBe('tel:1155550101');
+  expect(linkLlamar('+54 11 4555-0101')).toBe('tel:1145550101');
+  expect(linkLlamar('+5492235550101')).toBe('tel:2235550101');
+  expect(linkLlamar('11 5555-0101')).toBe('tel:1155550101');
+  expect(linkLlamar('+598 99 123 456')).toBe('tel:+59899123456');
+});
+
+describe('lo que dice el aviso', () => {
+  it('al tildar, qué etapa quedó; al destildar, cuál vuelve a faltar', () => {
+    const p = pedido({ tipos: ['laser', 'soldadura'], etapas: etapasDe(['laser', 'soldadura'], id) });
+    const tildada = tildar(p, p.etapas[1].id, AHORA)!;
+    expect(tildada.aviso).toBe('Soldadura terminada');
+    expect(tildar(tildada.pedido, p.etapas[1].id, AHORA)?.aviso).toBe('Soldadura: vuelve a faltar');
+    expect(tildar(tildada.pedido, p.etapas[0].id, AHORA)?.aviso).toBe('Pasó a Para entregar');
+    expect(tildar(p, 'no-existe', AHORA)).toBeNull();
+  });
+
+  it('con el pedido frenado, la última etapa no lo manda a ningún lado', () => {
+    const p = pedido({ estado: 'frenado', motivo: 'Falta seña', tipos: ['laser'], etapas: etapasDe(['laser'], id) });
+    expect(tildar(p, p.etapas[0].id, AHORA)).toMatchObject({ pedido: { estado: 'frenado' }, aviso: 'Corte láser terminado' });
+  });
+
+  it('al cambiar el estado a mano usa el nombre del estado', () => {
+    expect([avisoDeEstado('en_proceso'), avisoDeEstado('terminado'), avisoDeEstado('entregado')]).toEqual(['Pasó a En proceso', 'Pasó a Listo', 'Entregado']);
+  });
+});
+
+describe('buscar un pedido', () => {
+  const p = pedido({ cliente: 'Carolina Méndez', descripcion: 'Portón de 4 m', telefono: '+54 9 11 5555-0134' });
+  it.each([
+    ['mendez', true],
+    ['MÉNDEZ', true],
+    ['porton', true],
+    ['mendez porton', true],
+    ['1155550134', true],
+    ['5555 0134', true],
+    ['  ', true],
+    ['mendoza', false],
+    ['4', true],
+    ['99', false],
+  ])('"%s"', (texto, esta) => expect(coincide(p, texto)).toBe(esta));
+});
+
+describe('cortable', () => {
+  it('un nombre común queda igual, aunque tenga palabras largas', () => {
+    for (const n of ['Cervecería Puerto Tigre', 'Electromecánica del Oeste', 'Industrializadora San Martín', '+5491155550201']) expect(cortable(n)).toBe(n);
+  });
+
+  it('una tira sin espacios que no entraría en la tarjeta gana dónde cortarse, sin perder ni una letra', () => {
+    const nombre = 'Compras metalurgicaindustrialdelnorte@ejemplo.com.ar';
+    const r = cortable(nombre);
+    expect(r.replaceAll('\u200b', '')).toBe(nombre);
+    expect(Math.max(...r.split(/[ \u200b]/).map((x) => x.length))).toBeLessThanOrEqual(18);
   });
 });

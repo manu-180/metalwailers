@@ -1,5 +1,7 @@
 import {
+  alVincular,
   clienteConNombre,
+  codigoWeb,
   evento,
   leerMensaje,
   mensajeParaGuardar,
@@ -15,7 +17,9 @@ import {
   type MensajeWa,
   type NuevoWa,
   type PedidoWa,
+  type Vinculo,
 } from './entrada';
+import { recortar, sumarAlHistorial } from './pedidos';
 
 export type Adjunto = { base64: string; mimetype: string };
 export type Pregunta = {
@@ -38,6 +42,8 @@ export interface Almacen {
   ultimos(pedidoId: string, n: number): Promise<{ deSanti: boolean; texto: string }[]>;
   crearPedido(p: NuevoWa, m: MensajeWa): Promise<void>;
   actualizarPedido(id: string, cambios: CambiosWa & { cliente?: string }, m: MensajeWa | null): Promise<void>;
+  pedidoWeb(codigo: string): Promise<PedidoWa | null>;
+  vincular(id: string, v: Vinculo, m: MensajeWa | null): Promise<boolean>;
   guardarConexion(estado: string, motivo: string | null): Promise<void>;
 }
 
@@ -51,7 +57,7 @@ export type Deps = {
   hoy(d: Date): string;
 };
 
-export type Resultado = 'duplicado' | 'ignorado' | 'no_es_trabajo' | 'pedido_nuevo' | 'sumado' | 'conexion' | 'otro';
+export type Resultado = 'duplicado' | 'ignorado' | 'no_es_trabajo' | 'pedido_nuevo' | 'sumado' | 'vinculado' | 'web_aparte' | 'conexion' | 'otro';
 
 const TIPOS_ADJUNTO = /^(image\/(jpeg|png|webp|gif)|application\/pdf)$/;
 
@@ -70,9 +76,28 @@ async function loQueDijo(m: Entrante, d: Deps): Promise<string> {
   return ((a && (await d.transcribir(a))) || '').trim().slice(0, 2000);
 }
 
+// El texto que trae el código ya está en el pedido de la web: no se cuenta de nuevo. Un adjunto sí, y sigue el camino de siempre.
+async function conCodigoWeb(m: Entrante, abierto: PedidoWa | null, d: Deps): Promise<{ abierto: PedidoWa | null; fin?: Resultado }> {
+  const codigo = codigoWeb(m.texto);
+  const web = codigo && (await d.almacen.pedidoWeb(codigo));
+  if (!web) return { abierto };
+  const soloTexto = m.tipo === 'texto';
+  if (abierto) {
+    const que = `Escribió desde el WhatsApp del pedido abierto de ${abierto.cliente}`;
+    await d.almacen.actualizarPedido(web.id, { historial: sumarAlHistorial(web.historial, m.at, que) }, null);
+    return { abierto, fin: soloTexto ? 'web_aparte' : undefined };
+  }
+  const v = alVincular(web, m);
+  const mensaje = soloTexto ? { id: m.id, chat: m.chat, deSanti: false, tipo: m.tipo, texto: recortar(m.texto, 2000), at: m.at } : null;
+  if (!(await d.almacen.vincular(web.id, v, mensaje))) return { abierto };
+  return { abierto: { ...web, ...v }, fin: soloTexto ? 'vinculado' : undefined };
+}
+
 async function uno(crudo: Entrante, d: Deps): Promise<Resultado> {
   let m = crudo;
-  const [bloqueado, abierto] = await Promise.all([d.almacen.chatBloqueado(m.chat), d.almacen.pedidoAbierto(m.chat)]);
+  const [bloqueado, suyo] = await Promise.all([d.almacen.chatBloqueado(m.chat), d.almacen.pedidoAbierto(m.chat)]);
+  const { abierto, fin } = bloqueado || m.deSanti ? { abierto: suyo, fin: undefined } : await conCodigoWeb(m, suyo, d);
+  if (fin) return fin;
   const accion = prefiltro(m, { bloqueado, abierto: abierto != null });
   if (accion === 'ignorar') return 'ignorado';
   const ahora = d.ahora();

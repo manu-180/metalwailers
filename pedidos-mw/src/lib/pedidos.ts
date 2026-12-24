@@ -41,6 +41,12 @@ export type Movimiento = { at: string; que: string };
 // Un comprobante que llegó por WhatsApp: no suma a lo cobrado hasta que alguien lo confirma.
 export type PagoPendiente = { id: string; monto: number; fecha: string; banco: string | null };
 
+export type Origen = 'manual' | 'whatsapp' | 'web';
+
+// La primera línea del historial. El check de la base sólo admite manual y whatsapp, así que un pedido de la
+// web se guarda como manual y se reconoce por esta línea: si se cambia el texto, los ya cargados pierden su origen.
+export const LLEGO: Record<Origen, string> = { manual: 'Pedido cargado', whatsapp: 'Llegó por WhatsApp', web: 'Llegó desde la web' };
+
 export type Pedido = {
   id: string;
   numero: number | null;
@@ -56,21 +62,19 @@ export type Pedido = {
   pagos: Pago[];
   pagosPorConfirmar: PagoPendiente[];
   entrega: string | null;
-  origen: 'manual' | 'whatsapp';
+  origen: Origen;
   historial: Movimiento[];
   archivado: boolean;
   creado: string;
 };
 
-export function fotoTrabajo(id: string): string | null {
-  return IDS_TRABAJO.includes(id) ? `/procesos/${id}.webp` : null;
-}
+export type Foto = { src: string; franja: string; nombre: string };
 
-// La foto de la tarjeta es la del proceso que sigue: es lo que hay que hacer ahora.
-export function fotoDe(p: Pick<Pedido, 'etapas' | 'tipos'>): { src: string; nombre: string } | null {
+// La foto es la del proceso que sigue: es lo que hay que hacer ahora.
+export function fotoDe(p: Pick<Pedido, 'etapas' | 'tipos'>): Foto | null {
   const sigue = p.etapas.find((e) => !e.hecha && TRABAJOS.some((t) => t.nombre === e.nombre));
   const trabajo = (sigue && TRABAJOS.find((t) => t.nombre === sigue.nombre)) ?? TRABAJOS.find((t) => t.id === ordenarTipos(p.tipos).at(-1));
-  return trabajo ? { src: `/procesos/${trabajo.id}.webp`, nombre: trabajo.nombre } : null;
+  return trabajo ? { src: `/trabajos/${trabajo.id}.webp`, franja: `/trabajos/${trabajo.id}-franja.webp`, nombre: trabajo.nombre } : null;
 }
 
 export function nombreTrabajo(id: string): string {
@@ -111,8 +115,36 @@ export function saldo(p: Pick<Pedido, 'pagos' | 'presupuesto'>): number | null {
   return Math.max(0, p.presupuesto - pagado(p));
 }
 
+export function origenDe(columna: string, historial: Movimiento[]): Origen {
+  if (columna === 'whatsapp') return 'whatsapp';
+  return vinoDeLaWeb(historial) ? 'web' : 'manual';
+}
+
+export const vinoDeLaWeb = (historial: Movimiento[]) => historial[0]?.que === LLEGO.web;
+
+export function origenEnBase(origen: Origen): 'manual' | 'whatsapp' {
+  return origen === 'web' ? 'manual' : origen;
+}
+
+// Medio emoji es JSON inválido para Postgres: rechaza la fila entera.
+export function recortar(texto: string, largo: number): string {
+  return texto.slice(0, largo).replace(/[\uD800-\uDBFF]$/, '');
+}
+
+// Lo que admiten el campo "Qué pidió" y el guardado: un pedido con un texto más largo no se podría volver a guardar.
+export const TOPE_DESCRIPCION = 2000;
+
+export function enTope(descripcion: string): string {
+  return descripcion.length > TOPE_DESCRIPCION ? `${recortar(descripcion, TOPE_DESCRIPCION - 1)}…` : descripcion;
+}
+
+export function sumarAlHistorial(historial: Movimiento[], at: string, que: string): Movimiento[] {
+  const todo = [...historial, { at, que: recortar(que, 200) }];
+  return todo.length > 60 ? [todo[0], ...todo.slice(-59)] : todo;
+}
+
 function anotar(p: Pedido, que: string, ahora: string): Movimiento[] {
-  return [...p.historial, { at: ahora, que }].slice(-60);
+  return sumarAlHistorial(p.historial, ahora, que);
 }
 
 export function tildarEtapa(p: Pedido, etapaId: string, ahora: string): Pedido {
@@ -144,6 +176,55 @@ export function destrabar(p: Pedido, ahora: string): Pedido {
   if (p.estado !== 'frenado') return p;
   const vuelve = p.estadoAntes && p.estadoAntes !== 'frenado' && p.estadoAntes !== 'por_confirmar' ? p.estadoAntes : p.etapas.some((e) => e.hecha) ? 'en_proceso' : 'pendiente';
   return { ...p, estado: vuelve, estadoAntes: null, motivo: null, historial: anotar(p, `Destrabado, vuelve a ${NOMBRE_ESTADO[vuelve].toLowerCase()}`, ahora) };
+}
+
+export type Paso = { que: 'confirmar' | 'etapa' | 'listo' | 'entregar' | 'cobrar' | 'destrabar'; texto: string };
+
+// La única acción que tiene sentido ahora para este pedido. La tarjeta y el pie de la hoja muestran la misma.
+export function pasoDe(p: Pedido): Paso | null {
+  if (p.estado === 'por_confirmar') return { que: 'confirmar', texto: 'Es un pedido' };
+  if (p.estado === 'frenado') return { que: 'destrabar', texto: 'Destrabar' };
+  if (p.estado === 'terminado') return { que: 'entregar', texto: 'Ya lo entregué' };
+  if (p.estado === 'entregado') return saldo(p) ? { que: 'cobrar', texto: `Cobrar ${plata(saldo(p)!)}` } : null;
+  const sigue = siguienteEtapa(p);
+  if (!sigue) return { que: 'listo', texto: 'Ya está listo' };
+  return { que: 'etapa', texto: p.etapas.length > 1 ? `Terminé ${sigue.nombre.toLowerCase()}` : 'Ya está listo' };
+}
+
+function terminada(etapa: string): string {
+  if (/^\S+[aei]r(\s|$)/i.test(etapa)) return `${etapa}: terminado`;
+  return `${etapa} ${/^\S+a(\s|$)/i.test(etapa) ? 'terminada' : 'terminado'}`;
+}
+
+export const avisoDeEstado = (e: Estado) => (e === 'entregado' ? NOMBRE_ESTADO.entregado : `Pasó a ${NOMBRE_ESTADO[e]}`);
+
+type Hecho = { pedido: Pedido; aviso: string };
+
+export function tildar(p: Pedido, etapaId: string, ahora: string): Hecho | null {
+  const etapa = p.etapas.find((e) => e.id === etapaId);
+  if (!etapa) return null;
+  const pedido = tildarEtapa(p, etapaId, ahora);
+  if (etapa.hecha) return { pedido, aviso: `${etapa.nombre}: vuelve a faltar` };
+  return { pedido, aviso: pedido.estado === 'terminado' && p.estado !== 'terminado' ? 'Pasó a Para entregar' : terminada(etapa.nombre) };
+}
+
+export function darPaso(p: Pedido, ahora: string): Hecho | null {
+  switch (pasoDe(p)?.que) {
+    case 'confirmar':
+      return { pedido: cambiarEstado(p, 'pendiente', ahora), aviso: avisoDeEstado('pendiente') };
+    case 'destrabar': {
+      const pedido = destrabar(p, ahora);
+      return { pedido, aviso: avisoDeEstado(pedido.estado) };
+    }
+    case 'entregar':
+      return { pedido: cambiarEstado(p, 'entregado', ahora), aviso: avisoDeEstado('entregado') };
+    case 'etapa':
+      return tildar(p, siguienteEtapa(p)!.id, ahora);
+    case 'listo':
+      return { pedido: cambiarEstado(p, 'terminado', ahora), aviso: 'Pasó a Para entregar' };
+    default:
+      return null;
+  }
 }
 
 export function anotarPago(p: Pedido, pago: Pago, ahora: string): Pedido {
@@ -186,6 +267,11 @@ export function plata(n: number): string {
   return '$ ' + Math.round(n).toLocaleString('es-AR');
 }
 
+// La tarjeta le guarda al nombre el ancho de su palabra más larga: una tira sin espacios, como un mail, la desbordaría.
+export function cortable(nombre: string): string {
+  return nombre.replace(/\S{18}(?=\S)/g, '$&\u200b');
+}
+
 export function hoyEnArgentina(ahora: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(ahora);
 }
@@ -214,7 +300,7 @@ export type Cuando = { texto: string; tono: 'tarde' | 'hoy' | 'normal' | 'vacio'
 export function cuando(entrega: string | null, hoy: string): Cuando {
   if (!entrega) return { texto: 'Sin fecha', tono: 'vacio' };
   const d = diasEntre(hoy, entrega);
-  if (d < 0) return { texto: d === -1 ? 'Era para ayer' : `Atrasado ${-d} días`, tono: 'tarde' };
+  if (d < 0) return { texto: d === -1 ? 'Era para ayer' : `${-d} días tarde`, tono: 'tarde' };
   if (d === 0) return { texto: 'Hoy', tono: 'hoy' };
   if (d === 1) return { texto: 'Mañana', tono: 'normal' };
   return { texto: fechaCorta(entrega), tono: 'normal' };
@@ -255,6 +341,22 @@ export function armarInicio(pedidos: Pedido[], hoy: string): Tablero {
   };
 }
 
+export type Grupo = { id: string; nombre: string; pedidos: Pedido[] };
+
+// Los nombres y el orden de los grupos salen de acá para todas las pantallas. Lo que no tiene fecha va al final de Más adelante.
+export function gruposDe(t: Tablero): Grupo[] {
+  return [
+    { id: 'a-confirmar', nombre: 'A confirmar', pedidos: t.porConfirmar },
+    { id: 'atrasados', nombre: 'Atrasados', pedidos: t.atrasados },
+    { id: 'hoy', nombre: 'Para hoy', pedidos: t.hoy },
+    { id: 'manana', nombre: 'Para mañana', pedidos: t.manana },
+    { id: 'mas-adelante', nombre: 'Más adelante', pedidos: [...t.despues, ...t.sinFecha] },
+    { id: 'frenados', nombre: 'Frenados', pedidos: t.frenados },
+    { id: 'para-entregar', nombre: 'Para entregar', pedidos: t.listos },
+    { id: 'sin-cobrar', nombre: 'Sin cobrar', pedidos: t.sinCobrar },
+  ];
+}
+
 export function soloDigitos(tel: string): string {
   return tel.replace(/\D/g, '');
 }
@@ -264,4 +366,20 @@ export function linkWhatsApp(tel: string): string | null {
   if (d.length < 8) return null;
   const sinCero = d.replace(/^0/, '').replace(/^(11|\d{3,4})15/, '$1');
   return `https://wa.me/${sinCero.startsWith('54') ? sinCero : '549' + sinCero}`;
+}
+
+export function linkLlamar(tel: string): string {
+  const d = soloDigitos(tel);
+  return `tel:${/^549?(\d{10})$/.exec(d)?.[1] ?? (tel.trim().startsWith('+') ? `+${d}` : d)}`;
+}
+
+const sinTildes = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// Cada palabra buscada tiene que estar en algún lado; un número también se busca en el teléfono, como sea que esté escrito.
+export function coincide(p: Pick<Pedido, 'cliente' | 'descripcion' | 'telefono'>, buscado: string): boolean {
+  const texto = sinTildes(`${p.cliente} ${p.descripcion}`);
+  const palabras = sinTildes(buscado).split(/\s+/).filter(Boolean);
+  if (palabras.every((x) => texto.includes(x))) return true;
+  const numero = soloDigitos(buscado);
+  return numero.length >= 3 && !/[a-z]/i.test(buscado) && soloDigitos(p.telefono).includes(numero);
 }

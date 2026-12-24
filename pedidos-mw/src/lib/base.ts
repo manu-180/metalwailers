@@ -1,6 +1,6 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
-import { ESTADOS, diasEntre, hoyEnArgentina, reabrirComprobante, resolverPagoPendiente, sumarDias, type Estado, type Etapa, type Movimiento, type Pago, type PagoPendiente, type Pedido } from './pedidos';
+import { ESTADOS, diasEntre, hoyEnArgentina, origenDe, origenEnBase, reabrirComprobante, recortar, resolverPagoPendiente, sumarDias, type Estado, type Etapa, type Movimiento, type Pago, type PagoPendiente, type Pedido } from './pedidos';
 
 export type Fila = {
   id: string;
@@ -53,7 +53,7 @@ function aPedido(f: Fila): Pedido {
     pagos: f.pagos ?? [],
     pagosPorConfirmar: f.pagos_por_confirmar ?? [],
     entrega: f.entrega,
-    origen: f.origen === 'whatsapp' ? 'whatsapp' : 'manual',
+    origen: origenDe(f.origen, f.historial ?? []),
     historial: f.historial ?? [],
     archivado: f.archivado,
     creado: f.created_at,
@@ -96,15 +96,16 @@ async function demoAlDia(filas: Fila[], hoy: string): Promise<Fila[]> {
 export async function traerPedidos(): Promise<{ pedidos: Pedido[]; hoy: string; demo: boolean }> {
   const hoy = hoyEnArgentina();
   const desde = sumarDias(hoy, -45);
-  const { data, error } = await base()
-    .from('mw_pedidos')
-    .select(COLUMNAS)
-    .eq('archivado', false)
-    .or(`estado.neq.entregado,updated_at.gte.${desde}`)
-    .order('created_at', { ascending: false })
-    .limit(400);
-  if (error) throw new Error(`No se pudieron leer los pedidos: ${error.message}`);
-  const filas = await demoAlDia((data ?? []) as Fila[], hoy);
+  // Lo que está por confirmar va aparte y con su propio tope: a la web le puede escribir cualquiera, y en una sola lista
+  // una tanda de consultas falsas dejaría afuera los pedidos en curso.
+  const vivos = () => base().from('mw_pedidos').select(COLUMNAS).eq('archivado', false).order('created_at', { ascending: false });
+  const listas = await Promise.all([
+    vivos().eq('estado', 'por_confirmar').limit(100),
+    vivos().neq('estado', 'por_confirmar').or(`estado.neq.entregado,updated_at.gte.${desde}`).limit(400),
+  ]);
+  for (const { error } of listas) if (error) throw new Error(`No se pudieron leer los pedidos: ${error.message}`);
+  const leidas = listas.flatMap(({ data }) => (data ?? []) as Fila[]).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const filas = await demoAlDia(leidas, hoy);
   return { pedidos: filas.map(aPedido), hoy, demo: filas.some((f) => f.es_demo) };
 }
 
@@ -123,24 +124,26 @@ export async function guardarPedido(p: Omit<Pedido, 'pagosPorConfirmar'>): Promi
     presupuesto: p.presupuesto,
     pagos: p.pagos,
     entrega: p.entrega,
-    origen: p.origen,
+    origen: origenEnBase(p.origen),
     historial: p.historial,
     archivado: p.archivado,
     updated_at: new Date().toISOString(),
   };
-  // `chat` y `pagos_por_confirmar` los escribe sólo el webhook: el navegador no los manda y acá no se pisan.
-  const { data: previo } = await db.from('mw_pedidos').select('chat,archivado').eq('id', p.id).maybeSingle();
+  // `chat` y `pagos_por_confirmar` los escribe sólo el servidor: el navegador no los manda y acá no se pisan.
+  const { data } = await db.from('mw_pedidos').select('chat,archivado,origen,historial').eq('id', p.id).maybeSingle();
   const { error } = await db.from('mw_pedidos').upsert(fila, { onConflict: 'id' });
   if (error) throw new Error(`No se pudo guardar el pedido: ${error.message}`);
-  const chat = (previo as { chat: string | null; archivado: boolean } | null)?.chat;
-  if (!chat) return;
-  const estabaArchivado = (previo as { archivado: boolean }).archivado;
-  if (p.archivado && !estabaArchivado && p.estado === 'por_confirmar') {
-    // "No es un pedido": el chat queda como personal para siempre y de este pedido no queda nada.
-    await db.from('mw_wa_chats').upsert({ chat, nombre: p.cliente.slice(0, 60), motivo: 'descartado' }, { onConflict: 'chat', ignoreDuplicates: true });
+  const antes = data as Pick<Fila, 'chat' | 'archivado' | 'origen' | 'historial'> | null;
+  if (!antes) return;
+  const { chat } = antes;
+  const deLaWeb = origenDe(antes.origen, antes.historial) === 'web';
+  if (p.archivado && !antes.archivado && p.estado === 'por_confirmar' && (chat || deLaWeb)) {
+    // "No es un pedido": no queda nada de lo que escribió. Si vino por WhatsApp, además el chat queda como personal
+    // para siempre; si usó el formulario de la web no, porque le estaba escribiendo al taller.
+    if (chat && !deLaWeb) await db.from('mw_wa_chats').upsert({ chat, nombre: recortar(p.cliente, 60), motivo: 'descartado' }, { onConflict: 'chat', ignoreDuplicates: true });
     await db.from('mw_wa_mensajes').delete().eq('pedido_id', p.id);
     await db.from('mw_pedidos').update({ descripcion: '', historial: [], pagos_por_confirmar: [] }).eq('id', p.id);
-  } else if (!p.archivado && estabaArchivado) {
+  } else if (chat && !p.archivado && antes.archivado) {
     await db.from('mw_wa_chats').delete().eq('chat', chat).eq('motivo', 'descartado');
   }
 }

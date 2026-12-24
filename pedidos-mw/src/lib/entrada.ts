@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { TRABAJOS, etapasDe, ordenarTipos, type Etapa, type Movimiento, type PagoPendiente } from './pedidos';
+import { LLEGO, TRABAJOS, enTope, etapasDe, ordenarTipos, recortar, sumarAlHistorial, vinoDeLaWeb, type Etapa, type Movimiento, type PagoPendiente } from './pedidos';
 
 // Todo lo de acá es puro (sin red ni base) para poder probarlo con mensajes reales.
 
@@ -110,8 +110,14 @@ export function claveDeTexto(texto: string): string | null {
   if (d.length < 8) return null;
   if (d.startsWith('54') && (internacional || d.length >= 12)) return claveChat(d);
   if (internacional) return d;
-  const local = d.replace(/^0/, '').replace(/^(11|\d{3,4})15(?=\d{6,8}$)/, '$1');
+  const local = d.replace(/^0|^9(?=\d{10}$)/, '').replace(/^(11|\d{3,4})15(?=\d{6,8}$)/, '$1');
   return `549${local}`;
+}
+
+// La web termina el mensaje que deja armado con "Pedido web 7F3A91C2", el principio del id del pedido. Si la persona
+// nombró otro en el detalle, el suyo es el último.
+export function codigoWeb(texto: string): string | null {
+  return [...texto.matchAll(/\bpedido web\s{0,5}[:#]?\s{0,5}([0-9a-f]{8})\b/gi)].at(-1)?.[1].toLowerCase() ?? null;
 }
 
 export type Contexto = { bloqueado: boolean; abierto: boolean };
@@ -126,7 +132,8 @@ const sinTildes = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '
 
 export function esSaludoVacio(texto: string): boolean {
   const t = sinTildes(texto);
-  if (SOLO_RUIDO.test(t) || RISA.test(t)) return true;
+  // El tope no es estético: RISA prueba cada corte posible, y un "jaaa…" de miles de letras traba el webhook.
+  if (SOLO_RUIDO.test(t) || (t.length < 300 && RISA.test(t))) return true;
   if (t.length > 45 || /\d/.test(t)) return false;
   const palabras = t.split(/[^a-zñ]+/).filter(Boolean);
   return palabras.length > 0 && palabras.every((p) => SALUDO.has(p));
@@ -168,7 +175,7 @@ export type Clasificacion = z.infer<typeof Clasificacion>;
 export function leerRespuestaIA(texto: string): Clasificacion {
   const ini = texto.indexOf('{');
   const fin = texto.lastIndexOf('}');
-  if (ini < 0 || fin < ini) throw new Error('La IA no devolvió un JSON: ' + texto.slice(0, 200));
+  if (ini < 0 || fin < ini) throw new Error('La IA no devolvió un JSON');
   return Clasificacion.parse(JSON.parse(texto.slice(ini, fin + 1)));
 }
 
@@ -182,6 +189,7 @@ export type PedidoWa = {
   chat: string;
   estado: string;
   cliente: string;
+  telefono: string;
   descripcion: string;
   tipos: string[];
   etapas: Etapa[];
@@ -191,10 +199,8 @@ export type PedidoWa = {
   pagosPorConfirmar: PagoPendiente[];
 };
 
-export type NuevoWa = Omit<PedidoWa, 'id' | 'estado'> & { telefono: string };
+export type NuevoWa = Omit<PedidoWa, 'id' | 'estado'>;
 export type MensajeWa = { id: string; chat: string; deSanti: boolean; tipo: string; texto: string; at: string };
-
-const historia = (h: Movimiento[], at: string, que: string) => [...h, { at, que }].slice(-60);
 
 function telefonoLegible(tel: string): string {
   return tel ? `+${tel}` : '';
@@ -209,8 +215,8 @@ function pagoDe(c: Clasificacion, hoy: string, nuevoId: () => string): PagoPendi
 export function pedidoNuevo(m: Entrante, c: Clasificacion, hoy: string, nuevoId: () => string): NuevoWa {
   const tipos = ordenarTipos(c.tipos);
   const pago = pagoDe(c, hoy, nuevoId);
-  const cliente = (c.cliente || m.nombre || telefonoLegible(m.telefono) || 'Sin nombre').slice(0, 120);
-  const historial: Movimiento[] = [{ at: m.at, que: 'Llegó por WhatsApp' }];
+  const cliente = recortar(c.cliente || m.nombre || telefonoLegible(m.telefono) || 'Sin nombre', 120);
+  const historial: Movimiento[] = [{ at: m.at, que: LLEGO.whatsapp }];
   if (c.comprobante && !pago) historial.push({ at: m.at, que: 'Mandó un comprobante, no se pudo leer el monto' });
   return {
     chat: m.chat,
@@ -219,7 +225,7 @@ export function pedidoNuevo(m: Entrante, c: Clasificacion, hoy: string, nuevoId:
     descripcion: c.resumen || c.nota,
     tipos,
     etapas: etapasDe(tipos, nuevoId),
-    presupuesto: c.presupuesto,
+    presupuesto: null,
     entrega: c.entrega,
     historial,
     pagosPorConfirmar: pago ? [pago] : [],
@@ -229,39 +235,61 @@ export function pedidoNuevo(m: Entrante, c: Clasificacion, hoy: string, nuevoId:
 export type CambiosWa = Partial<Pick<PedidoWa, 'descripcion' | 'tipos' | 'etapas' | 'presupuesto' | 'entrega' | 'historial' | 'pagosPorConfirmar'>>;
 
 const SIN_NOMBRE = /^(\+?\d[\d\s-]*|sin nombre)$/i;
+const POR_WHATSAPP = 'Por WhatsApp: ';
+const plano = (t: string) => sinTildes(t).replace(/[^\p{L}\d]+/gu, ' ').trim();
+
+// Lo que la persona escribió en el formulario de la web no lo reemplaza el resumen de la IA: va abajo, en un renglón
+// que se va actualizando. El mensaje que la web deja armado repite el formulario, así que no agrega nada.
+function conResumen(p: PedidoWa, m: Entrante, resumen: string): string {
+  if (!vinoDeLaWeb(p.historial)) return resumen;
+  const escrito = p.descripcion.split('\n').filter((l) => !l.startsWith(POR_WHATSAPP));
+  const dice = plano(m.texto);
+  if (m.tipo === 'texto' && escrito.map(plano).some((l) => l.length > 12 && dice.includes(l))) return p.descripcion;
+  return enTope([...escrito, `${POR_WHATSAPP}${resumen.replace(/\s+/g, ' ')}`].join('\n').trim());
+}
 
 // El mensaje se suma al pedido abierto del chat. Lo que Santi o Clau ya confirmaron o escribieron no se pisa:
-// la descripción sólo la reescribe la IA mientras el pedido sigue por confirmar, y precio y fecha sólo se completan si estaban vacíos.
+// la descripción sólo la reescribe la IA mientras el pedido sigue por confirmar, y precio y fecha sólo se completan si
+// estaban vacíos. El precio lo pone el taller: el que escribe el cliente queda en el historial y no en el pedido.
 export function sumarAlPedido(p: PedidoWa, m: Entrante, c: Clasificacion, hoy: string, nuevoId: () => string): CambiosWa {
   const cambios: CambiosWa = {};
   const porConfirmar = p.estado === 'por_confirmar';
-  if (porConfirmar && c.resumen && c.resumen !== p.descripcion) cambios.descripcion = c.resumen;
+  const descripcion = porConfirmar && c.resumen ? conResumen(p, m, c.resumen) : p.descripcion;
+  if (descripcion !== p.descripcion) cambios.descripcion = descripcion;
   const tipos = ordenarTipos([...p.tipos, ...c.tipos]);
   if (porConfirmar && tipos.join() !== ordenarTipos(p.tipos).join()) {
     cambios.tipos = tipos;
     cambios.etapas = etapasDe(tipos, nuevoId, p.etapas);
   }
-  if (p.presupuesto == null && c.presupuesto != null) cambios.presupuesto = c.presupuesto;
+  if (m.deSanti && p.presupuesto == null && c.presupuesto != null) cambios.presupuesto = c.presupuesto;
   if (p.entrega == null && c.entrega != null) cambios.entrega = c.entrega;
   const pago = pagoDe(c, hoy, nuevoId);
   if (pago) cambios.pagosPorConfirmar = [...p.pagosPorConfirmar, pago];
   const quien = m.deSanti ? 'Santi' : 'Escribió';
   const que = pago ? `Comprobante de $ ${Math.round(pago.monto).toLocaleString('es-AR')} por confirmar` : c.nota ? `${quien}: ${c.nota}` : `${quien} por WhatsApp`;
-  cambios.historial = historia(p.historial, m.at, que.slice(0, 200));
+  cambios.historial = sumarAlHistorial(p.historial, m.at, que);
   return cambios;
 }
 
+// Mandar el código prueba que quien escribe es quien completó el formulario: su número vale más que el que puso ahí.
+export type Vinculo = Pick<PedidoWa, 'chat' | 'telefono' | 'historial'>;
+export function alVincular(p: PedidoWa, m: Entrante): Vinculo {
+  const elMismo = claveDeTexto(p.telefono) === m.chat;
+  const que = elMismo ? 'Escribió por WhatsApp' : `Escribió por WhatsApp desde otro número. En la web puso ${p.telefono}`;
+  return { chat: m.chat, telefono: elMismo ? p.telefono : telefonoLegible(m.telefono), historial: sumarAlHistorial(p.historial, m.at, que) };
+}
+
 export function sumarAudio(p: PedidoWa, m: Entrante): CambiosWa {
-  return { historial: historia(p.historial, m.at, `Mandó un audio de ${m.segundos || '?'} s`) };
+  return { historial: sumarAlHistorial(p.historial, m.at, `Mandó un audio de ${m.segundos || '?'} s`) };
 }
 
 export function clienteConNombre(p: Pick<PedidoWa, 'cliente'>, m: Entrante, c: Clasificacion): string | null {
   const nuevo = (c.cliente || m.nombre).trim();
-  return nuevo && SIN_NOMBRE.test(p.cliente) && nuevo !== p.cliente ? nuevo.slice(0, 120) : null;
+  return nuevo && SIN_NOMBRE.test(p.cliente) && nuevo !== p.cliente ? recortar(nuevo, 120) : null;
 }
 
 export function mensajeParaGuardar(m: Entrante, c: Clasificacion): MensajeWa {
   const cuerpo = m.texto || c.nota;
   const marca = m.tipo === 'imagen' ? '[foto] ' : m.tipo === 'documento' ? `[archivo ${m.archivo}] ` : m.tipo === 'audio' ? '[audio] ' : '';
-  return { id: m.id, chat: m.chat, deSanti: m.deSanti, tipo: m.tipo, texto: `${marca}${cuerpo}`.trim().slice(0, 2000), at: m.at };
+  return { id: m.id, chat: m.chat, deSanti: m.deSanti, tipo: m.tipo, texto: recortar(`${marca}${cuerpo}`.trim(), 2000), at: m.at };
 }
