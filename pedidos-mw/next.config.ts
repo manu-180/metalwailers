@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "microphone=(), camera=(), geolocation=()" },
         ],
       },
-      // Un día y no para siempre: las fotos finales van a pisar el mismo nombre.
+      // Un día y no para siempre: volver a hacer las miniaturas pisa el mismo nombre.
       ...["fondos", "texturas", "trabajos"].map((carpeta) => ({
         source: `/${carpeta}/:archivo*`,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],

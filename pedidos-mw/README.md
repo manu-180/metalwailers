@@ -16,6 +16,11 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 - **Acceso**: una sola clave que Manuel pasa a Santi (`MW_PEDIDOS_CLAVE`, la define Manuel; el valor no va en el repo) que deja una cookie firmada. El link que se comparte es
   `https://crm.metalwailers.com/entrar#<clave>`: va después del `#` para que no llegue al servidor ni a los logs.
   Los usuarios por persona de la definición todavía no están.
+- **La clave no se puede probar sin fin** (`limites.ts`): 10 pruebas cada 15 minutos por conexión, contadas en `mw_wa_vistos`
+  (`clave:ip:<código>`; la IP no se guarda) y borradas al entrar bien. Si la base no contesta queda el freno en memoria, así
+  un corte no deja afuera al taller.
+- **La cookie lleva su vencimiento firmado**: 30 días. Las de antes del 24/12/2026, que no lo tenían, valen hasta el
+  26/01/2027; después de esa fecha se sacan `SIN_VENCIMIENTO_HASTA` y el renglón que la usa en `sesion.ts`.
 - **La tabla no tiene policies**: sólo entra el servidor con la service role. El proyecto de Supabase lo comparte
   Fogoneros, que tiene usuarios propios, así que nunca un `using (true)` ni un grant a `anon` o `authenticated`.
 - **Datos de prueba**: filas con `es_demo = true`. `envkit run -- node scripts/demo.mjs` las vuelve a sembrar y
@@ -51,12 +56,14 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
   sin guardarse. Un `.dxf`/`.dwg`/`.step` es trabajo directo.
 - **Agrupado**: un chat tiene un solo pedido abierto (`mw_pedidos.chat`, sin entregar ni archivado); el mensaje se suma a
   ese. Mientras está en A confirmar la IA reescribe la descripción y suma tipos; confirmado, nada se pisa y sólo se
-  completan precio y fecha vacíos. Un comprobante queda en `pagos_por_confirmar` y no suma a lo cobrado hasta "Confirmar pago".
+  completan precio y fecha vacíos; el precio, sólo si lo escribe el taller (el que diga el cliente queda en el historial). Un comprobante queda en `pagos_por_confirmar` y no suma a lo cobrado hasta "Confirmar pago".
 - **Consultas desde la web** (`POST /api/consultas`, abierta sólo a `metalwailers.com` y `www`; en desarrollo también a
   localhost): el formulario abre WhatsApp y en paralelo manda la consulta, que entra sola en A confirmar. `consulta.ts`
   (puro) valida, pasa los servicios de la web a trabajos y arma la descripción. `consulta-base.ts` reclama el envío en
   `mw_wa_vistos` (`web:<uuid>`; el pedido lleva ese mismo id, así un reintento nunca lo duplica) y aplica el límite: 6 por
   hora por conexión y 60 entre todos; las marcas llevan un hash, la IP no se guarda.
+- **A confirmar se pide aparte, con su propio tope de 100** (`base.ts`): una tanda de consultas falsas no puede tapar los
+  pedidos en curso.
 - **El teléfono del formulario no está verificado** (cualquiera puede escribir el de otro): la consulta siempre crea un
   pedido nuevo, sin `chat`, y no toca nada de lo que ya estaba. Si hay otro abierto con ese número sólo lo avisa en la
   descripción ("Puso el mismo teléfono que el pedido abierto de … Fijate que sea la misma persona.").

@@ -8,12 +8,12 @@ import sharp from 'sharp';
 // `foco` es el centro de lo que se tiene que reconocer a 48 px, en fracción del 4:5, y `zoom` cuánto ancho entra.
 const TRABAJOS = {
   laser: { slug: 'corte-laser', foco: [0.4, 0.5], zoom: 0.66 },
-  plasma: { slug: 'corte-plasma', foco: [0.62, 0.54], zoom: 0.7 },
-  guillotina: { slug: 'guillotinado', foco: [0.4, 0.52], zoom: 0.68 },
-  punzonado: { slug: 'punzonado', foco: [0.42, 0.55], zoom: 0.84 },
-  plegado: { slug: 'plegado', foco: [0.46, 0.7], zoom: 0.72 },
+  plasma: { slug: 'corte-plasma', foco: [0.52, 0.36], zoom: 0.72 },
+  guillotina: { slug: 'guillotinado', foco: [0.6, 0.36], zoom: 0.8 },
+  punzonado: { slug: 'punzonado', foco: [0.56, 0.28], zoom: 0.66 },
+  plegado: { slug: 'plegado', foco: [0.55, 0.36], zoom: 0.74 },
   curvado: { slug: 'curvado', foco: [0.42, 0.52], zoom: 0.9 },
-  cilindrado: { slug: 'cilindrado', foco: [0.42, 0.5], zoom: 0.9 },
+  cilindrado: { slug: 'cilindrado', foco: [0.57, 0.4], zoom: 0.86 },
   soldadura: { slug: 'soldadura', foco: [0.62, 0.4], zoom: 0.76 },
   pintura: { slug: 'pintura-a-horno', foco: [0.5, 0.46], zoom: 0.92 },
 };
