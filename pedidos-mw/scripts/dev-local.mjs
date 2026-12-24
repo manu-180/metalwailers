@@ -38,10 +38,12 @@ async function deMentira() {
   };
 }
 
-const env = { ...process.env, ...(process.argv.includes('--base-local') ? await deMentira() : {}), MW_PEDIDOS_CLAVE: 'local', MW_PEDIDOS_SECRETO: 'solo-para-desarrollo-local' };
+const conBaseLocal = process.argv.includes('--base-local');
+const env = { ...process.env, ...(conBaseLocal ? await deMentira() : {}), MW_PEDIDOS_CLAVE: 'local', MW_PEDIDOS_SECRETO: 'solo-para-desarrollo-local' };
 const opciones = { cwd: raiz, stdio: 'inherit', env };
 if (compilado && !yaCompilado && spawnSync(process.execPath, [next, 'build'], opciones).status !== 0) process.exit(1);
 
-const hijo = spawn(process.execPath, [next, compilado ? 'start' : 'dev', '-p', puerto], opciones);
+// Con la base de verdad sólo se atiende a esta máquina: la clave es "local" y cualquiera de la misma red podría entrar.
+const hijo = spawn(process.execPath, [next, compilado ? 'start' : 'dev', '-p', puerto, ...(conBaseLocal ? [] : ['-H', '127.0.0.1'])], opciones);
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => hijo.kill(s));
 hijo.on('exit', (codigo) => process.exit(codigo ?? 0));

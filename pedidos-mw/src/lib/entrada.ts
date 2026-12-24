@@ -117,7 +117,7 @@ export function claveDeTexto(texto: string): string | null {
 // La web termina el mensaje que deja armado con "Pedido web 7F3A91C2", el principio del id del pedido. Si la persona
 // nombró otro en el detalle, el suyo es el último.
 export function codigoWeb(texto: string): string | null {
-  return [...texto.matchAll(/\bpedido web\s*[:#]?\s*([0-9a-f]{8})\b/gi)].at(-1)?.[1].toLowerCase() ?? null;
+  return [...texto.matchAll(/\bpedido web\s{0,5}[:#]?\s{0,5}([0-9a-f]{8})\b/gi)].at(-1)?.[1].toLowerCase() ?? null;
 }
 
 export type Contexto = { bloqueado: boolean; abierto: boolean };
@@ -132,7 +132,8 @@ const sinTildes = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '
 
 export function esSaludoVacio(texto: string): boolean {
   const t = sinTildes(texto);
-  if (SOLO_RUIDO.test(t) || RISA.test(t)) return true;
+  // El tope no es estético: RISA prueba cada corte posible, y un "jaaa…" de miles de letras traba el webhook.
+  if (SOLO_RUIDO.test(t) || (t.length < 300 && RISA.test(t))) return true;
   if (t.length > 45 || /\d/.test(t)) return false;
   const palabras = t.split(/[^a-zñ]+/).filter(Boolean);
   return palabras.length > 0 && palabras.every((p) => SALUDO.has(p));
@@ -174,7 +175,7 @@ export type Clasificacion = z.infer<typeof Clasificacion>;
 export function leerRespuestaIA(texto: string): Clasificacion {
   const ini = texto.indexOf('{');
   const fin = texto.lastIndexOf('}');
-  if (ini < 0 || fin < ini) throw new Error('La IA no devolvió un JSON: ' + texto.slice(0, 200));
+  if (ini < 0 || fin < ini) throw new Error('La IA no devolvió un JSON');
   return Clasificacion.parse(JSON.parse(texto.slice(ini, fin + 1)));
 }
 
@@ -224,7 +225,7 @@ export function pedidoNuevo(m: Entrante, c: Clasificacion, hoy: string, nuevoId:
     descripcion: c.resumen || c.nota,
     tipos,
     etapas: etapasDe(tipos, nuevoId),
-    presupuesto: c.presupuesto,
+    presupuesto: null,
     entrega: c.entrega,
     historial,
     pagosPorConfirmar: pago ? [pago] : [],
@@ -248,7 +249,8 @@ function conResumen(p: PedidoWa, m: Entrante, resumen: string): string {
 }
 
 // El mensaje se suma al pedido abierto del chat. Lo que Santi o Clau ya confirmaron o escribieron no se pisa:
-// la descripción sólo la reescribe la IA mientras el pedido sigue por confirmar, y precio y fecha sólo se completan si estaban vacíos.
+// la descripción sólo la reescribe la IA mientras el pedido sigue por confirmar, y precio y fecha sólo se completan si
+// estaban vacíos. El precio lo pone el taller: el que escribe el cliente queda en el historial y no en el pedido.
 export function sumarAlPedido(p: PedidoWa, m: Entrante, c: Clasificacion, hoy: string, nuevoId: () => string): CambiosWa {
   const cambios: CambiosWa = {};
   const porConfirmar = p.estado === 'por_confirmar';
@@ -259,7 +261,7 @@ export function sumarAlPedido(p: PedidoWa, m: Entrante, c: Clasificacion, hoy: s
     cambios.tipos = tipos;
     cambios.etapas = etapasDe(tipos, nuevoId, p.etapas);
   }
-  if (p.presupuesto == null && c.presupuesto != null) cambios.presupuesto = c.presupuesto;
+  if (m.deSanti && p.presupuesto == null && c.presupuesto != null) cambios.presupuesto = c.presupuesto;
   if (p.entrega == null && c.entrega != null) cambios.entrega = c.entrega;
   const pago = pagoDe(c, hoy, nuevoId);
   if (pago) cambios.pagosPorConfirmar = [...p.pagosPorConfirmar, pago];

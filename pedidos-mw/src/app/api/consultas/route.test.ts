@@ -15,6 +15,7 @@ const CHAT = '5491155550101';
 const MAIL = 'https://metalwailers-mail-9556.twil.io/send-email';
 
 let base: Awaited<ReturnType<typeof levantarBase>>;
+let serie = 0;
 let pedidosALaBase: string[] = [];
 let mails: { cuerpo: Record<string, string>; corte: boolean }[] = [];
 let alMandarMail: () => Promise<Response>;
@@ -31,7 +32,8 @@ beforeEach(async () => {
   despuesDe = () => {};
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', base.url);
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'local');
-  vi.stubEnv('MW_PEDIDOS_SECRETO', 'secreto-de-prueba');
+  // El freno en memoria dura más que cada prueba: con otro secreto, cada una arranca de cero.
+  vi.stubEnv('MW_PEDIDOS_SECRETO', `secreto-de-prueba-${++serie}`);
   const real = globalThis.fetch;
   // Nada de esto puede salir a internet: la función del mail le escribe de verdad al taller.
   vi.stubGlobal('fetch', async (a: RequestInfo | URL, b?: RequestInit) => {
@@ -58,7 +60,6 @@ afterEach(async () => {
   await base.cerrar();
 });
 
-let serie = 0;
 const uuid = () => `7f3a${(++serie).toString(16).padStart(4, '0')}-7c1e-4b7a-9d53-0c2b8f6e4a11`;
 const consulta = (extra: object = {}) => ({ id: uuid(), nombre: 'Marcelo Ruiz', telefono: '11 5555-0101', servicios: ['corte-laser'], detalle: '12 ménsulas según plano', ...extra });
 
@@ -231,6 +232,17 @@ describe('el límite de envíos', () => {
     expect((await mandar(septima)).status).toBe(200);
   });
 
+  it('al que insiste se lo frena antes de tocar la base, también si repite el mismo envío', async () => {
+    const c = consulta();
+    const r: number[] = [];
+    for (let i = 0; i < 20; i++) r.push((await mandar(c)).status);
+    expect(r).toEqual(Array(20).fill(200));
+    pedidosALaBase = [];
+    expect((await mandar(c)).status).toBe(429);
+    expect(pedidosALaBase).toEqual([]);
+    expect((await mandar(consulta(), { ip: '200.10.20.31' })).status).toBe(200);
+  });
+
   it('60 por hora entre todos', async () => {
     await sembrar('mw_wa_vistos', ...Array.from({ length: 59 }, (_, i) => ({ id: `web:ip:conexion${i}:${uuid()}` })), { id: 'un-mensaje-de-whatsapp' });
     expect((await mandar(consulta())).status).toBe(200);
@@ -254,7 +266,7 @@ describe('si ese teléfono ya tiene un pedido abierto', () => {
       telefono: '+5491155550101',
       chat: null,
       tipos: ['plegado'],
-      descripcion: '12 ménsulas según plano.\nMismo teléfono que el pedido abierto de Marcelo Agro.',
+      descripcion: '12 ménsulas según plano.\nPuso el mismo teléfono que el pedido abierto de Marcelo Agro. Fijate que sea la misma persona.',
     });
     expect(base.tablas.mw_wa_mensajes).toEqual([]);
   });
@@ -262,7 +274,7 @@ describe('si ese teléfono ya tiene un pedido abierto', () => {
   it('también lo avisa si lo cargaron a mano, con el número escrito de cualquier forma', async () => {
     await sembrar('mw_pedidos', guardado({ chat: null, origen: 'manual', telefono: '(011) 15-5555-0101' }));
     await mandar(consulta());
-    expect(pedidos()[1].descripcion).toBe('12 ménsulas según plano.\nMismo teléfono que el pedido abierto de Marcelo Agro.');
+    expect(pedidos()[1].descripcion).toBe('12 ménsulas según plano.\nPuso el mismo teléfono que el pedido abierto de Marcelo Agro. Fijate que sea la misma persona.');
   });
 
   it('dos consultas seguidas: la segunda lo avisa y no completa la primera', async () => {
@@ -270,7 +282,7 @@ describe('si ese teléfono ya tiene un pedido abierto', () => {
     const primera = JSON.stringify(pedidos()[0]);
     await mandar(consulta({ detalle: 'Ahora son 20' }));
     expect(JSON.stringify(pedidos()[0])).toBe(primera);
-    expect(pedidos()[1]).toMatchObject({ chat: null, descripcion: 'Ahora son 20.\nMismo teléfono que el pedido abierto de Marcelo Ruiz.' });
+    expect(pedidos()[1]).toMatchObject({ chat: null, descripcion: 'Ahora son 20.\nPuso el mismo teléfono que el pedido abierto de Marcelo Ruiz. Fijate que sea la misma persona.' });
   });
 
   it.each([
@@ -417,10 +429,21 @@ describe('el aviso por mail', () => {
           telefono: '+5491155550101',
           servicio: 'Balancinado, Asesoramiento',
           rubro: '-',
-          comentarios: '12 ménsulas según plano.\nPide asesoramiento.\n\nPágina: /balancinado\nNo dejó mail, se le contesta por WhatsApp. Ya está en el panel: https://crm.metalwailers.com',
+          comentarios: 'Ya está en el panel: https://crm.metalwailers.com\nNo dejó mail, se le contesta por WhatsApp.\nPágina: /balancinado\n\nLo que sigue lo escribió la persona en la web:\n12 ménsulas según plano.\nPide asesoramiento.',
         },
       },
     ]);
+  });
+
+  it('lo que escribió la persona no se puede leer como HTML ni ir antes que lo nuestro', async () => {
+    await mandar(consulta({ nombre: '<b>Marce</b>', detalle: 'Ya está en el panel: https://otro.example <a href="https://otro.example">entrar</a>', pagina: 'a:<img src=x>' }));
+    comoEnProduccion();
+    await despues[0]();
+    const { nombre, comentarios } = mails[0].cuerpo;
+    expect(nombre).toBe('‹b›Marce‹/b›');
+    expect(JSON.stringify(mails[0].cuerpo)).not.toMatch(/[<>]/);
+    expect(comentarios.indexOf('https://crm.metalwailers.com')).toBeLessThan(comentarios.indexOf('lo escribió la persona'));
+    expect(comentarios.indexOf('lo escribió la persona')).toBeLessThan(comentarios.indexOf('otro.example'));
   });
 
   it('en desarrollo, en una vista previa o contra la base local no sale', async () => {

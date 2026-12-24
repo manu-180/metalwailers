@@ -12,6 +12,10 @@ function publicado(): boolean {
   return process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV !== 'preview' && !local;
 }
 
+// La función arma el mail con esto: nada de lo que escribió la persona se tiene que poder leer como HTML ni confundir con
+// lo que dice el panel, que va primero.
+const sinHtml = (t: string) => t.replace(/</g, '‹').replace(/>/g, '›');
+
 export async function avisarPorMail(c: Consulta): Promise<void> {
   if (!publicado()) return;
   const pagina = c.pagina ? `Página: ${c.pagina}\n` : '';
@@ -20,12 +24,12 @@ export async function avisarPorMail(c: Consulta): Promise<void> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        nombre: clienteDe(c),
+        nombre: sinHtml(clienteDe(c)),
         email: MAIL_DEL_TALLER,
         telefono: `+${c.telefono}`,
         servicio: c.servicios.join(', ') || 'Sin elegir',
         rubro: '-',
-        comentarios: `${descripcionDe(c)}\n\n${pagina}No dejó mail, se le contesta por WhatsApp. Ya está en el panel: https://crm.metalwailers.com`,
+        comentarios: sinHtml(`Ya está en el panel: https://crm.metalwailers.com\nNo dejó mail, se le contesta por WhatsApp.\n${pagina}\nLo que sigue lo escribió la persona en la web:\n${descripcionDe(c)}`),
       }),
       signal: AbortSignal.timeout(8000),
     });

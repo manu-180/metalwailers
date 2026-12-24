@@ -23,8 +23,9 @@ const ILEGIBLE = 'No pudimos leer el formulario. Recargá la página y probá de
 const PEDIR_TELEFONO = 'Poné el teléfono con código de área, por ejemplo 11 2345-6789';
 const PEDIR_SERVICIOS = 'No pudimos leer los servicios que elegiste';
 
-// Postgres rechaza la fila entera si un texto trae un carácter nulo o medio emoji.
-const limpiar = (t: string) => t.toWellFormed().replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(/[^\P{Cc}\n]/gu, '').replace(/\n{3,}/g, '\n\n').trim();
+// Postgres rechaza la fila entera si un texto trae un carácter nulo o medio emoji. Los que no se ven (Cf) dejan pasar un
+// nombre en blanco o dan vuelta el texto.
+const limpiar = (t: string) => t.toWellFormed().replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(/(?!\n)[\p{Cc}\p{Cf}]/gu, '').replace(/\n{3,}/g, '\n\n').trim();
 const unaLinea = (t: string) => limpiar(t).replace(/\s+/g, ' ');
 
 function campo(limpia: (t: string) => string, largo: number, muyLargo: string, falta?: string) {
@@ -32,9 +33,15 @@ function campo(limpia: (t: string) => string, largo: number, muyLargo: string, f
   return z.preprocess((v) => (typeof v === 'string' || typeof v === 'number' ? limpia(String(v)) : (v ?? '')), falta ? cadena.min(1, falta) : cadena);
 }
 
+function rutaDe(v: unknown): string {
+  const url = typeof v === 'string' && v.trim() ? URL.parse(v, 'https://www.metalwailers.com') : null;
+  return url && /^https?:$/.test(url.protocol) ? recortar(url.pathname, 120) : '';
+}
+
 const formulario = z.object(
   {
-    id: z.guid(ILEGIBLE).transform((x) => x.toLowerCase()),
+    // Tan estricto como `guardar`: con un id que ese rechaza, el pedido no se podría ni confirmar ni descartar.
+    id: z.uuid(ILEGIBLE).transform((x) => x.toLowerCase()),
     nombre: campo(unaLinea, 80, 'El nombre es muy largo (hasta 80 letras)', 'Poné tu nombre'),
     empresa: campo(unaLinea, 80, 'El nombre de la empresa es muy largo (hasta 80 letras)'),
     telefono: campo(unaLinea, 40, PEDIR_TELEFONO, 'Poné tu teléfono').transform((t, ctx) => {
@@ -48,7 +55,7 @@ const formulario = z.object(
     cantidad: campo(unaLinea, 60, 'La cantidad es muy larga (hasta 60 letras)'),
     detalle: campo(limpiar, 1500, 'El detalle es muy largo (hasta 1500 letras)', 'Contanos qué necesitás'),
     // Sólo la ruta: lo que sigue al "?" puede traer datos de la persona o de la publicidad.
-    pagina: z.preprocess((v) => (typeof v === 'string' && v.trim() ? recortar(URL.parse(v, 'https://www.metalwailers.com')?.pathname ?? '', 120) : ''), z.string()),
+    pagina: z.preprocess(rutaDe, z.string()),
   },
   ILEGIBLE,
 );
@@ -96,7 +103,7 @@ export function pedidoDeConsulta(c: Consulta, otro: string | null, at: string, n
   return {
     cliente: clienteDe(c),
     telefono: `+${c.telefono}`,
-    descripcion: descripcionDe(c) + (otro ? `\n${conPunto(`Mismo teléfono que el pedido abierto de ${otro}`)}` : ''),
+    descripcion: descripcionDe(c) + (otro ? `\n${conPunto(`Puso el mismo teléfono que el pedido abierto de ${otro}`)} Fijate que sea la misma persona.` : ''),
     tipos: c.tipos,
     etapas: etapasDe(c.tipos, nuevoId),
     historial: [{ at, que: LLEGO.web }],

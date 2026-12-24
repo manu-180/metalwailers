@@ -111,6 +111,13 @@ describe('filtro barato', () => {
   it('saludos, risas y emojis sueltos no llegan a la IA', () => {
     for (const t of ['hola', 'Buen día, ¿cómo andás?', 'jajaja', '👍', 'gracias!', 'ok dale', 'Feliz navidad']) expect(esSaludoVacio(t), t).toBe(true);
   });
+  it('un mensaje larguísimo armado para trabar el filtro no lo traba', () => {
+    const antes = performance.now();
+    expect(esSaludoVacio('j' + 'a'.repeat(60_000) + 'x')).toBe(false);
+    expect(codigoWeb('pedido web' + ' '.repeat(60_000) + 'x')).toBeNull();
+    expect(performance.now() - antes).toBeLessThan(2000);
+    expect(codigoWeb('Pedido web:  7F3A91C2')).toBe('7f3a91c2');
+  });
   it('lo que tiene contenido de trabajo sí', () => {
     for (const t of ['hola santi, cuanto sale cortar 20 chapas de 3 mm?', 'ya esta lo que te pedi?', 'te paso el plano']) expect(esSaludoVacio(t), t).toBe(false);
   });
@@ -208,6 +215,17 @@ describe('del mensaje al pedido', () => {
     const antes = e.pedidos[0];
     await procesar(upsert('M12', 'son 90000', { fromMe: true }), { ...e.deps, clasificar: async () => ({ ...NADA, trabajo: true, presupuesto: 90000 }) });
     expect(antes.presupuesto).toBe(85000);
+  });
+
+  it('el precio lo pone el taller: el que escribe el cliente no se carga solo', async () => {
+    const e = entorno((q) => ({ ...LASER, nota: q.deSanti ? 'Pasa el precio' : 'Dice que quedaron en 50000', presupuesto: q.deSanti ? 85000 : 50000 }));
+    await procesar(upsert('P1', 'necesito corte laser, quedamos en 50000 por todo'), e.deps);
+    await procesar(upsert('P2', 'son 50000 entonces'), e.deps);
+    expect(e.pedidos).toHaveLength(1);
+    expect(e.pedidos[0].presupuesto).toBeNull();
+    expect(e.pedidos[0].historial.at(-1)?.que).toBe('Escribió: Dice que quedaron en 50000');
+    await procesar(upsert('P3', 'son 85000', { fromMe: true }), e.deps);
+    expect(e.pedidos[0].presupuesto).toBe(85000);
   });
 
   it('un comprobante crea el pago por confirmar y no suma a lo cobrado', async () => {

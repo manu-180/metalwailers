@@ -2,11 +2,13 @@ import { after } from 'next/server';
 import { avisarPorMail } from '@/lib/aviso-mail';
 import { esTrampa, leerConsulta } from '@/lib/consulta';
 import { recibirConsulta } from '@/lib/consulta-base';
+import { crearFreno, ipDe, marcaDe } from '@/lib/limites';
 
 export const maxDuration = 30;
 
 const LA_WEB = ['https://www.metalwailers.com', 'https://metalwailers.com'];
 const TOPE_BYTES = 10 * 1024;
+const insiste = crearFreno(20);
 
 function permitido(origen: string | null): origen is string {
   if (origen == null) return false;
@@ -61,9 +63,8 @@ export async function POST(req: Request) {
   if ('errores' in leida) return responder(400, { errores: leida.errores });
 
   try {
-    // Vercel pisa estas cabeceras con la conexión real: la persona no las puede inventar.
-    const ip = req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'sin-ip';
-    const resultado = await recibirConsulta(leida.consulta, ip);
+    const ip = ipDe(req.headers);
+    const resultado = insiste(marcaDe('web', ip)) ? 'limite' : await recibirConsulta(leida.consulta, ip);
     if (resultado === 'limite') return responder(429, { error: 'Recibimos muchas consultas seguidas. Escribinos por WhatsApp o probá más tarde' });
     if (resultado === 'guardada') after(() => avisarPorMail(leida.consulta));
     return responder(200, { ok: true });

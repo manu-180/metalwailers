@@ -67,6 +67,8 @@ describe('lo que llega del formulario', () => {
   it('la página de origen nunca frena una consulta', () => {
     expect(leer({ pagina: 9 }).pagina).toBe('');
     expect(leer({ pagina: 'http://[roto' }).pagina).toBe('');
+    expect(leer({ pagina: 'a:<img src=x>' }).pagina).toBe('');
+    expect(leer({ pagina: '/<b>' }).pagina).toBe('/%3Cb%3E');
     expect(leer({ pagina: '/' + 'x'.repeat(900) }).pagina).toHaveLength(120);
   });
 
@@ -74,6 +76,18 @@ describe('lo que llega del formulario', () => {
     const c = leer({ nombre: 'Marcelo\u0000\nRuiz\t', detalle: 'Dos cosas:\r\n\r\n\r\n- ménsulas\u0007\n- tapas 🔥\ud83d' });
     expect(c.nombre).toBe('Marcelo Ruiz');
     expect(c.detalle).toBe('Dos cosas:\n\n- ménsulas\n- tapas 🔥\ufffd');
+  });
+});
+
+describe('lo que se usa para hacer trampa', () => {
+  it('un id que el panel después no podría guardar no entra', () => {
+    for (const id of ['7f3a91c2-aaaa-0aaa-0aaa-aaaaaaaaaaaa', 'no-es-un-id', '', 7]) expect(Object.keys(errores(cuerpo({ id }))), String(id)).toEqual(['id']);
+    expect(leer({ id: ID.toUpperCase() }).id).toBe(ID);
+  });
+
+  it('los caracteres que no se ven no cuentan como nombre ni dan vuelta el texto', () => {
+    expect(errores(cuerpo({ nombre: '\u200b\u200b\u2060' }))).toEqual({ nombre: 'Poné tu nombre' });
+    expect(leer({ nombre: 'Marce\u200blo \u202eziuR', detalle: 'uno\ufeff\ndos' })).toMatchObject({ nombre: 'Marcelo ziuR', detalle: 'uno\ndos' });
   });
 });
 
@@ -147,7 +161,7 @@ describe('el pedido que se crea', () => {
   it('si el teléfono coincide con el de otro pedido abierto, lo avisa en el último renglón', () => {
     expect(pedidoDeConsulta(leer({ cantidad: 12 }), 'Agro Don Mario', AHORA, nuevoId)).toMatchObject({
       telefono: '+5491155550101',
-      descripcion: '12 ménsulas según plano.\nCantidad: 12.\nMismo teléfono que el pedido abierto de Agro Don Mario.',
+      descripcion: '12 ménsulas según plano.\nCantidad: 12.\nPuso el mismo teléfono que el pedido abierto de Agro Don Mario. Fijate que sea la misma persona.',
       historial: [{ at: AHORA, que: LLEGO.web }],
     });
   });
@@ -157,6 +171,6 @@ describe('el pedido que se crea', () => {
     expect(p.cliente).toHaveLength(120);
     expect(p.cliente.endsWith('e)')).toBe(true);
     expect(p.descripcion.length).toBeLessThanOrEqual(TOPE_DESCRIPCION);
-    expect(p.descripcion.endsWith('o.')).toBe(true);
+    expect(p.descripcion.endsWith('oo. Fijate que sea la misma persona.')).toBe(true);
   });
 });

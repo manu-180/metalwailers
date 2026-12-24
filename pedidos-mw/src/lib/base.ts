@@ -96,15 +96,16 @@ async function demoAlDia(filas: Fila[], hoy: string): Promise<Fila[]> {
 export async function traerPedidos(): Promise<{ pedidos: Pedido[]; hoy: string; demo: boolean }> {
   const hoy = hoyEnArgentina();
   const desde = sumarDias(hoy, -45);
-  const { data, error } = await base()
-    .from('mw_pedidos')
-    .select(COLUMNAS)
-    .eq('archivado', false)
-    .or(`estado.neq.entregado,updated_at.gte.${desde}`)
-    .order('created_at', { ascending: false })
-    .limit(400);
-  if (error) throw new Error(`No se pudieron leer los pedidos: ${error.message}`);
-  const filas = await demoAlDia((data ?? []) as Fila[], hoy);
+  // Lo que está por confirmar va aparte y con su propio tope: a la web le puede escribir cualquiera, y en una sola lista
+  // una tanda de consultas falsas dejaría afuera los pedidos en curso.
+  const vivos = () => base().from('mw_pedidos').select(COLUMNAS).eq('archivado', false).order('created_at', { ascending: false });
+  const listas = await Promise.all([
+    vivos().eq('estado', 'por_confirmar').limit(100),
+    vivos().neq('estado', 'por_confirmar').or(`estado.neq.entregado,updated_at.gte.${desde}`).limit(400),
+  ]);
+  for (const { error } of listas) if (error) throw new Error(`No se pudieron leer los pedidos: ${error.message}`);
+  const leidas = listas.flatMap(({ data }) => (data ?? []) as Fila[]).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const filas = await demoAlDia(leidas, hoy);
   return { pedidos: filas.map(aPedido), hoy, demo: filas.some((f) => f.es_demo) };
 }
 

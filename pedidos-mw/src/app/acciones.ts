@@ -1,9 +1,11 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { z } from 'zod';
 import { guardarPedido, reabrirPago, resolverPago } from '@/lib/base';
 import { claveDeTexto } from '@/lib/entrada';
 import { excluirChat, listarExcluidos, quitarExcluido } from '@/lib/entrada-base';
+import { ipDe, olvidarPruebas, puedeProbarClave } from '@/lib/limites';
 import { ESTADOS, TOPE_DESCRIPCION, linkWhatsApp, type PagoPendiente, type Pedido } from '@/lib/pedidos';
 import { desvincularWhatsApp, estadoWhatsApp, vincularWhatsApp, type Vinculo } from '@/lib/whatsapp';
 import { abrirSesion, cerrarSesion, claveCorrecta, haySesion } from '@/lib/sesion';
@@ -44,9 +46,12 @@ export async function guardar(pedido: Pedido): Promise<{ ok: boolean }> {
   }
 }
 
-export async function entrar(clave: string): Promise<{ ok: boolean }> {
+export async function entrar(clave: string): Promise<{ ok: boolean; espera?: true }> {
   await new Promise((r) => setTimeout(r, 350));
+  const ip = ipDe(await headers());
+  if (!(await puedeProbarClave(ip))) return { ok: false, espera: true };
   if (typeof clave !== 'string' || clave.length > 80 || !claveCorrecta(clave)) return { ok: false };
+  await olvidarPruebas(ip);
   await abrirSesion();
   return { ok: true };
 }
