@@ -3,7 +3,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { gruposDe, plata, type Grupo } from '@/lib/pedidos';
-import { Marca } from './marcas';
+import { Fijo, Marca } from './marcas';
 import { usePanel } from './panel';
 import { Tarjeta } from './tarjeta';
 
@@ -129,7 +129,7 @@ function Anclas({ grupos }: { grupos: Grupo[] }) {
               llevar(e, g.id);
             }}
           >
-            {g.nombre}
+            <Fijo>{g.nombre}</Fijo>
             <span className="mono">{g.pedidos.length}</span>
           </a>
         ))}

@@ -31,7 +31,7 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
   pantalla `pendiente` se llama "Sin empezar" y `terminado` "Listo": los ids de la base no cambiaron.
 - **La acción de un pedido es una sola** (`pasoDe` y `darPaso` en `pedidos.ts`): la tarjeta y el pie de la hoja leen de ahí, así
   nunca ofrecen cosas distintas.
-- **La marca se escribe "Metalwailers"**, en una palabra, en todo lo que ve la persona (Manuel, 12/2026).
+- **La marca se escribe "Metalwailers"**, en una palabra como en el logo, en todo lo que ve la persona.
 - **El diseño es el de www.metalwailers.com**: colores, chaflán y curvas están en `globals.css` con los mismos valores. Óxido
   sólo para la acción principal de cada pantalla, lo atrasado y lo nuevo. La paleta de Tailwind está apagada a propósito.
 - **La miniatura de la tarjeta es la del proceso que sigue** (`fotoDe`), de `public/trabajos/<id>.webp`; la hoja usa
@@ -57,7 +57,7 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
   hora por conexión y 60 entre todos; las marcas llevan un hash, la IP no se guarda.
 - **El teléfono del formulario no está verificado** (cualquiera puede escribir el de otro): la consulta siempre crea un
   pedido nuevo, sin `chat`, y no toca nada de lo que ya estaba. Si hay otro abierto con ese número sólo lo avisa en la
-  descripción ("Mismo teléfono que el pedido abierto de …").
+  descripción ("Puso el mismo teléfono que el pedido abierto de … Fijate que sea la misma persona.").
 - **El código lo vincula con su WhatsApp**: el mensaje que la web deja armado termina con `Pedido web 7F3A91C2`, los primeros
   8 del `id` del formulario, que es también el `id` del pedido. Cuando llega (`conCodigoWeb` en `procesar.ts`), el pedido se
   queda con el `chat` y el teléfono de quien escribe, y ese texto no se cuenta otra vez; una foto o un plano sí. No vincula si

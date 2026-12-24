@@ -196,23 +196,32 @@ function terminada(etapa: string): string {
   return `${etapa} ${/^\S+a(\s|$)/i.test(etapa) ? 'terminada' : 'terminado'}`;
 }
 
-export function darPaso(p: Pedido, ahora: string): { pedido: Pedido; aviso: string } | null {
-  const paso = pasoDe(p);
-  switch (paso?.que) {
+export const avisoDeEstado = (e: Estado) => (e === 'entregado' ? NOMBRE_ESTADO.entregado : `Pasó a ${NOMBRE_ESTADO[e]}`);
+
+type Hecho = { pedido: Pedido; aviso: string };
+
+export function tildar(p: Pedido, etapaId: string, ahora: string): Hecho | null {
+  const etapa = p.etapas.find((e) => e.id === etapaId);
+  if (!etapa) return null;
+  const pedido = tildarEtapa(p, etapaId, ahora);
+  if (etapa.hecha) return { pedido, aviso: `${etapa.nombre}: vuelve a faltar` };
+  return { pedido, aviso: pedido.estado === 'terminado' && p.estado !== 'terminado' ? 'Pasó a Para entregar' : terminada(etapa.nombre) };
+}
+
+export function darPaso(p: Pedido, ahora: string): Hecho | null {
+  switch (pasoDe(p)?.que) {
     case 'confirmar':
-      return { pedido: cambiarEstado(p, 'pendiente', ahora), aviso: `Pasó a ${NOMBRE_ESTADO.pendiente}` };
+      return { pedido: cambiarEstado(p, 'pendiente', ahora), aviso: avisoDeEstado('pendiente') };
     case 'destrabar': {
       const pedido = destrabar(p, ahora);
-      return { pedido, aviso: `Pasó a ${NOMBRE_ESTADO[pedido.estado]}` };
+      return { pedido, aviso: avisoDeEstado(pedido.estado) };
     }
     case 'entregar':
-      return { pedido: cambiarEstado(p, 'entregado', ahora), aviso: NOMBRE_ESTADO.entregado };
+      return { pedido: cambiarEstado(p, 'entregado', ahora), aviso: avisoDeEstado('entregado') };
+    case 'etapa':
+      return tildar(p, siguienteEtapa(p)!.id, ahora);
     case 'listo':
-    case 'etapa': {
-      const sigue = siguienteEtapa(p);
-      const pedido = sigue ? tildarEtapa(p, sigue.id, ahora) : cambiarEstado(p, 'terminado', ahora);
-      return { pedido, aviso: pedido.estado === 'terminado' ? 'Pasó a Para entregar' : terminada(sigue!.nombre) };
-    }
+      return { pedido: cambiarEstado(p, 'terminado', ahora), aviso: 'Pasó a Para entregar' };
     default:
       return null;
   }
@@ -357,4 +366,15 @@ export function linkWhatsApp(tel: string): string | null {
 export function linkLlamar(tel: string): string {
   const d = soloDigitos(tel);
   return `tel:${/^549?(\d{10})$/.exec(d)?.[1] ?? (tel.trim().startsWith('+') ? `+${d}` : d)}`;
+}
+
+const sinTildes = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// Cada palabra buscada tiene que estar en algún lado; un número también se busca en el teléfono, como sea que esté escrito.
+export function coincide(p: Pick<Pedido, 'cliente' | 'descripcion' | 'telefono'>, buscado: string): boolean {
+  const texto = sinTildes(`${p.cliente} ${p.descripcion}`);
+  const palabras = sinTildes(buscado).split(/\s+/).filter(Boolean);
+  if (palabras.every((x) => texto.includes(x))) return true;
+  const numero = soloDigitos(buscado);
+  return numero.length >= 3 && !/[a-z]/i.test(buscado) && soloDigitos(p.telefono).includes(numero);
 }

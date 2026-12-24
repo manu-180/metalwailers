@@ -138,7 +138,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
   if (estado === 'conectado') {
     return (
       <Hoja titulo={titulo} cerrar={cerrar} corta>
-        <div className="bloque entra flex items-center gap-3.5 p-4">
+        <div className="bloque mt-5 flex items-center gap-3.5 p-4">
           <span className="grid h-11 w-11 flex-none place-items-center rounded-[4px] bg-verde-fondo text-verde">
             <Check size={22} strokeWidth={2.6} />
           </span>
@@ -149,7 +149,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
         </div>
         <p className="mt-3 text-[14px] text-pizarra">Sólo escucha: desde acá nunca se manda un mensaje. Lo que no es trabajo no se guarda.</p>
 
-        <p className="rotulo mt-6">Contactos que nunca se leen</p>
+        <p className="rotulo mt-6 mb-1">Contactos que nunca se leen</p>
         <p className="mb-2 text-[13px] text-pizarra">Familia, amigos o quien no quieras que entre al panel.</p>
         {lista.length > 0 && (
           <ul className="bloque mb-3 divide-y divide-linea">
@@ -211,15 +211,15 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
   if (estado === 'sin_configurar' || estado === 'error') {
     return (
       <Hoja titulo={titulo} cerrar={cerrar} corta>
-        <p className="bloque p-4 text-[15px]">{estado === 'error' ? 'No pudimos hablar con WhatsApp. Probá de nuevo en un rato.' : 'Todavía no está habilitado en este panel.'}</p>
+        <p className="bloque mt-5 p-4 text-[15px]">{estado === 'error' ? 'No pudimos hablar con WhatsApp. Probá de nuevo en un rato.' : 'Todavía no está habilitado en este panel.'}</p>
       </Hoja>
     );
   }
 
   return (
     <Hoja titulo={titulo} cerrar={cerrar} corta>
-      {caida && <p className="bloque mb-4 p-3.5 text-[14px] font-medium text-oxido">Se cayó la conexión con el WhatsApp. Mientras no se vuelva a vincular no entra ningún pedido.</p>}
-      <div className="mb-4 flex gap-2" role="radiogroup" aria-label="Cómo conectar">
+      {caida && <p className="bloque mt-5 p-3.5 text-[14px] font-medium text-oxido">Se cayó la conexión con el WhatsApp. Mientras no se vuelva a vincular no entra ningún pedido.</p>}
+      <div className="mt-5 mb-4 flex gap-2" role="radiogroup" aria-label="Cómo conectar">
         <button className="opcion flex-1" role="radio" aria-checked={modo === 'qr'} onClick={() => setModo('qr')}>
           Escanear el código
         </button>
@@ -270,7 +270,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
             pedirCodigo();
           }}
         >
-          <label className="rotulo" htmlFor="wa-numero">
+          <label className="rotulo mb-2" htmlFor="wa-numero">
             Tu número de WhatsApp
           </label>
           <input id="wa-numero" className="campo" type="tel" inputMode="tel" autoComplete="tel" placeholder="11 2345-6789" value={telefono} maxLength={30} aria-invalid={mal} onChange={(e) => setTelefono(e.target.value)} />

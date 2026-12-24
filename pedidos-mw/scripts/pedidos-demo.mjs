@@ -80,7 +80,7 @@ const SOLO_LOCAL = [
   reciente(6, { cliente: 'Carolina Méndez (Muebles del Río)', tel: '+5491155550203', pide: 'Patas de mesa plegadas, con una planchuela soldada arriba para atornillar la madera.\nMaterial: Chapa de 3 mm.\nCantidad: 30.', tipos: ['laser', 'plegado', 'soldadura'] }, { llego: 'Llegó desde la web' }),
   reciente(18, { cliente: '+5491155550201', tel: '+5491155550201', pide: '4 tapas de 500 x 500 mm en chapa antideslizante de 3 mm.', tipos: ['guillotina'], origen: 'whatsapp' }, { chat: '5491155550201', dice: ['Escribió: Pide precio por 4 tapas de chapa antideslizante', 'Mandó un audio de 34 s'] }),
   reciente(95, { cliente: 'Ramiro Quiroga', tel: '+5491155550202', pide: 'Mandó el archivo soporte-motor.dxf', tipos: [], origen: 'whatsapp' }, { chat: '5491155550202' }),
-  reciente(240, { cliente: 'Oscar Ledesma', tel: '+5491155550204', pide: 'Una puerta que haga juego con el portón, de 0,9 x 2 m.\nPide asesoramiento.\nMismo teléfono que el pedido abierto de Viveros del Norte.', tipos: ['soldadura', 'pintura'] }, { llego: 'Llegó desde la web' }),
+  reciente(240, { cliente: 'Oscar Ledesma', tel: '+5491155550204', pide: 'Una puerta que haga juego con el portón, de 0,9 x 2 m.\nPide asesoramiento.\nPuso el mismo teléfono que el pedido abierto de Viveros del Norte. Fijate que sea la misma persona.', tipos: ['soldadura', 'pintura'] }, { llego: 'Llegó desde la web' }),
   {
     ...pedido({ cliente: 'Viveros del Norte', tel: '+5491155550204', pide: 'Portón corredizo de 4 m con rejas cortadas a láser, pintado de verde inglés.', tipos: ['laser', 'soldadura', 'pintura'], hechas: 1, estado: 'en_proceso', entrega: 4, precio: 1250000, pagos: [{ monto: 625000, dia: -5, medio: T }], creado: -6, origen: 'whatsapp' }),
     chat: '5491155550204',

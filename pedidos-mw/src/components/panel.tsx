@@ -4,16 +4,18 @@ import { Banknote, House, LayoutList, LogOut, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { guardar, reabrirComprobante as reabrir, resolverComprobante, salir, whatsapp } from '@/app/acciones';
-import { NOMBRE_ESTADO, armarInicio, cambiarEstado, fechaCorta, mezclar, reabrirComprobante, resolverPagoPendiente, type Estado, type Pedido, type Tablero } from '@/lib/pedidos';
+import { armarInicio, avisoDeEstado, cambiarEstado, fechaCorta, fotoDe, mezclar, reabrirComprobante, resolverPagoPendiente, type Estado, type Pedido, type Tablero } from '@/lib/pedidos';
 import type { EstadoWa } from '@/lib/whatsapp';
-import { Detalle, Frenar, Nuevo } from './hoja';
+import { Detalle, Frenar } from './detalle';
 import { Inicio } from './inicio';
 import { Isotipo, LogoWhatsApp } from './marcas';
-import { Cobros, Pedidos } from './vistas';
+import { Nuevo } from './nuevo';
+import { Pedidos } from './tablero';
+import { Cobros } from './vistas';
 import { ConectarWhatsApp } from './whatsapp';
 
 type Vista = 'inicio' | 'pedidos' | 'cobros';
-type HojaAbierta = { tipo: 'pedido'; id: string } | { tipo: 'frenar'; id: string } | { tipo: 'nuevo' } | { tipo: 'whatsapp' };
+type HojaAbierta = { tipo: 'pedido'; id: string; enPlata?: boolean } | { tipo: 'frenar'; id: string } | { tipo: 'nuevo' } | { tipo: 'whatsapp' };
 type Wa = { estado: EstadoWa; numero: string | null };
 type Aviso = { id: number; texto: string; deshacer?: () => void; dura: number };
 
@@ -27,7 +29,7 @@ type Contexto = {
   mover: (id: string, estado: Estado) => void;
   resaltado: string | null;
   esNuevo: (p: Pedido) => boolean;
-  abrir: (id: string) => void;
+  abrir: (id: string, enPlata?: boolean) => void;
   nuevo: () => void;
   ir: (v: Vista) => void;
   ahora: () => string;
@@ -50,6 +52,8 @@ const NOMBRE_WA: Record<EstadoWa, { corto: string; largo: string }> = {
   sin_vincular: CONECTAR,
   sin_configurar: CONECTAR,
 };
+
+const ENFOCABLES = 'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled)';
 
 const VISTAS: { id: Vista; nombre: string; Icono: typeof House }[] = [
   { id: 'inicio', nombre: 'Inicio', Icono: House },
@@ -112,7 +116,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
 
   const avisar = useCallback((texto: string, deshacer?: () => void) => {
     if (reloj.current) clearTimeout(reloj.current);
-    const dura = deshacer ? 6500 : 3200;
+    const dura = deshacer ? 6000 : 3200;
     const id = Date.now();
     setAviso({ id, texto, deshacer, dura });
     reloj.current = setTimeout(() => setAviso((a) => (a?.id === id ? null : a)), dura);
@@ -280,11 +284,22 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
   }, [resaltar]);
 
   // El "atrás" del celular cierra la hoja en vez de sacar a la persona del panel.
+  const vuelveA = useRef<{ nodo: Element | null; id: string | null } | null>(null);
   const abrirHoja = useCallback((h: NonNullable<typeof hoja>) => {
     if (!history.state?.hoja) history.pushState({ hoja: true }, '');
+    vuelveA.current ??= { nodo: document.activeElement, id: 'id' in h ? h.id : null };
     setCerrando(false);
     setHoja(h);
   }, []);
+
+  // Al cerrar, el teclado sigue desde donde estaba. Si la tarjeta cambió de grupo es otro nodo: se la busca por pedido.
+  useEffect(() => {
+    if (hoja || !vuelveA.current) return;
+    const { nodo, id } = vuelveA.current;
+    vuelveA.current = null;
+    const destino = nodo?.isConnected && nodo !== document.body ? nodo : id && document.querySelector(`[data-flip="${CSS.escape(id)}"] .tarjeta-toque`);
+    if (destino instanceof HTMLElement) destino.focus({ preventScroll: true });
+  }, [hoja]);
 
   useEffect(() => {
     const alVolver = () => cerrar();
@@ -297,10 +312,23 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     else cerrar();
   }, [cerrar]);
 
+  const capa = useRef<HTMLDivElement>(null);
+  const alPie = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!hoja) return;
     const tecla = (e: KeyboardEvent) => {
       if (e.key === 'Escape') pedirCierre();
+      if (e.key !== 'Tab') return;
+      // El fondo está inerte: falta que el tabulador dé la vuelta adentro. El "Deshacer" del aviso también es parte.
+      const nodos = [capa.current, alPie.current].flatMap((n) => [...(n?.querySelectorAll<HTMLElement>(ENFOCABLES) ?? [])]).filter((n) => n.offsetParent);
+      const primero = nodos[0];
+      const ultimo = nodos.at(-1);
+      const en = document.activeElement;
+      const adentro = nodos.some((n) => n === en);
+      if (e.shiftKey ? en === primero || !adentro : en === ultimo) {
+        e.preventDefault();
+        (e.shiftKey ? ultimo : primero)?.focus();
+      }
     };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
@@ -322,6 +350,14 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     leerWa();
     const cada = setInterval(leerWa, 60_000);
     return () => clearInterval(cada);
+  }, []);
+
+  // La cabeza de la hoja ya está bajada cuando se abre la primera.
+  useEffect(() => {
+    const franjas = new Set(inicial.flatMap((p) => fotoDe(p)?.franja ?? []));
+    const t = setTimeout(() => franjas.forEach((src) => (new Image().src = src)), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, con lo que trajo la primera carga
   }, []);
 
   const marcarVisto = useCallback((id: string) => {
@@ -349,7 +385,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       const p = ref.current.find((x) => x.id === id);
       if (!p || p.estado === estado) return;
       if (estado === 'frenado') abrirHoja({ tipo: 'frenar', id });
-      else aplicar(cambiarEstado(p, estado, new Date().toISOString()), estado === 'entregado' ? NOMBRE_ESTADO.entregado : `Pasó a ${NOMBRE_ESTADO[estado]}`);
+      else aplicar(cambiarEstado(p, estado, new Date().toISOString()), avisoDeEstado(estado));
     },
     [aplicar, abrirHoja],
   );
@@ -367,9 +403,9 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       mover,
       resaltado,
       esNuevo,
-      abrir: (id) => {
+      abrir: (id, enPlata) => {
         marcarVisto(id);
-        abrirHoja({ tipo: 'pedido', id });
+        abrirHoja({ tipo: 'pedido', id, enPlata });
       },
       nuevo: () => abrirHoja({ tipo: 'nuevo' }),
       ir: (v) => {
@@ -382,7 +418,12 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     [vivos, hoy, tablero, aplicar, resolverPago, crear, mover, resaltado, esNuevo, marcarVisto, abrirHoja],
   );
 
-  const abierto = hoja?.tipo === 'pedido' || hoja?.tipo === 'frenar' ? vivos.find((p) => p.id === hoja.id) : null;
+  // Entre todos y no entre los vivos: el que se acaba de archivar sigue ahí mientras la hoja se va.
+  const abierto = hoja?.tipo === 'pedido' || hoja?.tipo === 'frenar' ? pedidos.find((p) => p.id === hoja.id) : null;
+  const perdida = (hoja?.tipo === 'pedido' || hoja?.tipo === 'frenar') && !abierto;
+  useEffect(() => {
+    if (perdida) queueMicrotask(pedirCierre);
+  }, [perdida, pedirCierre]);
   const cuentas: Record<Vista, number> = { inicio: tablero.atrasados.length + tablero.hoy.length + tablero.porConfirmar.length, pedidos: 0, cobros: 0 };
   const abrirWa = () => abrirHoja({ tipo: 'whatsapp' });
 
@@ -395,7 +436,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
 
   return (
     <Ctx.Provider value={valor}>
-      <div className="min-h-dvh lg:pl-(--riel)">
+      <div className="min-h-dvh lg:pl-(--riel)" inert={hoja != null}>
         <aside className="riel oscuro">
           <div className="flex h-[30px] items-center gap-[11px] px-3">
             <Isotipo alto={30} />
@@ -466,25 +507,27 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       </div>
 
       {hoja && (
-        <div className={cerrando ? 'cerrando' : undefined}>
+        <div className={cerrando ? 'cerrando' : undefined} ref={capa}>
           <div className="velo" onClick={pedirCierre} />
           {hoja.tipo === 'nuevo' && <Nuevo cerrar={pedirCierre} />}
-          {hoja.tipo === 'pedido' && abierto && <Detalle pedido={abierto} cerrar={pedirCierre} />}
+          {hoja.tipo === 'pedido' && abierto && <Detalle pedido={abierto} cerrar={pedirCierre} enPlata={hoja.enPlata} />}
           {hoja.tipo === 'frenar' && abierto && <Frenar pedido={abierto} cerrar={pedirCierre} />}
           {hoja.tipo === 'whatsapp' && <ConectarWhatsApp cerrar={pedirCierre} inicial={wa} alCambiar={setWa} />}
         </div>
       )}
 
-      {aviso && (
-        <div className="aviso" key={aviso.id} role="status" style={{ ['--dura' as string]: `${aviso.dura}ms` }}>
-          <span className="min-w-0 flex-1 truncate pr-4">{aviso.texto}</span>
-          {aviso.deshacer && (
-            <button className="aviso-deshacer" onClick={aviso.deshacer}>
-              Deshacer
-            </button>
-          )}
-        </div>
-      )}
+      <div role="status" aria-live="polite" ref={alPie}>
+        {aviso && (
+          <div className="aviso" key={aviso.id} data-hoja={hoja != null} style={{ ['--dura' as string]: `${aviso.dura}ms` }}>
+            <span className="aviso-texto">{aviso.texto}</span>
+            {aviso.deshacer && (
+              <button className="aviso-deshacer" onClick={aviso.deshacer}>
+                Deshacer
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </Ctx.Provider>
   );
 }

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LLEGO, TRABAJOS, anotarPago, armarInicio, cambiarEstado, cuando, darPaso, destrabar, etapasDe, fotoDe, gruposDe, linkLlamar, linkWhatsApp, mezclar, origenDe, origenEnBase, pasoDe, progreso, reabrirComprobante, recortar, resolverPagoPendiente, saldo, tildarEtapa, type Pedido } from './pedidos';
+import { LLEGO, TRABAJOS, anotarPago, armarInicio, avisoDeEstado, cambiarEstado, coincide, cuando, darPaso, destrabar, etapasDe, fotoDe, gruposDe, linkLlamar, linkWhatsApp, mezclar, origenDe, origenEnBase, pasoDe, progreso, reabrirComprobante, recortar, resolverPagoPendiente, saldo, tildar, tildarEtapa, type Pedido } from './pedidos';
 
 let n = 0;
 const id = () => `e${++n}`;
@@ -291,4 +291,40 @@ it('para llamar van los diez dígitos nacionales: el número guardado lleva el 9
   expect(linkLlamar('+5492235550101')).toBe('tel:2235550101');
   expect(linkLlamar('11 5555-0101')).toBe('tel:1155550101');
   expect(linkLlamar('+598 99 123 456')).toBe('tel:+59899123456');
+});
+
+describe('lo que dice el aviso', () => {
+  it('al tildar, qué etapa quedó; al destildar, cuál vuelve a faltar', () => {
+    const p = pedido({ tipos: ['laser', 'soldadura'], etapas: etapasDe(['laser', 'soldadura'], id) });
+    const tildada = tildar(p, p.etapas[1].id, AHORA)!;
+    expect(tildada.aviso).toBe('Soldadura terminada');
+    expect(tildar(tildada.pedido, p.etapas[1].id, AHORA)?.aviso).toBe('Soldadura: vuelve a faltar');
+    expect(tildar(tildada.pedido, p.etapas[0].id, AHORA)?.aviso).toBe('Pasó a Para entregar');
+    expect(tildar(p, 'no-existe', AHORA)).toBeNull();
+  });
+
+  it('con el pedido frenado, la última etapa no lo manda a ningún lado', () => {
+    const p = pedido({ estado: 'frenado', motivo: 'Falta seña', tipos: ['laser'], etapas: etapasDe(['laser'], id) });
+    expect(tildar(p, p.etapas[0].id, AHORA)).toMatchObject({ pedido: { estado: 'frenado' }, aviso: 'Corte láser terminado' });
+  });
+
+  it('al cambiar el estado a mano usa el nombre del estado', () => {
+    expect([avisoDeEstado('en_proceso'), avisoDeEstado('terminado'), avisoDeEstado('entregado')]).toEqual(['Pasó a En proceso', 'Pasó a Listo', 'Entregado']);
+  });
+});
+
+describe('buscar un pedido', () => {
+  const p = pedido({ cliente: 'Carolina Méndez', descripcion: 'Portón de 4 m', telefono: '+54 9 11 5555-0134' });
+  it.each([
+    ['mendez', true],
+    ['MÉNDEZ', true],
+    ['porton', true],
+    ['mendez porton', true],
+    ['1155550134', true],
+    ['5555 0134', true],
+    ['  ', true],
+    ['mendoza', false],
+    ['4', true],
+    ['99', false],
+  ])('"%s"', (texto, esta) => expect(coincide(p, texto)).toBe(esta));
 });

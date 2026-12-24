@@ -1,5 +1,5 @@
 import { Globe } from 'lucide-react';
-import { LLEGO, NOMBRE_ESTADO, type Estado, type Origen } from '@/lib/pedidos';
+import { LLEGO, NOMBRE_ESTADO, plata, type Estado, type Origen } from '@/lib/pedidos';
 
 const FORMA: Record<Estado, { color?: string; trazo: React.ReactNode }> = {
   por_confirmar: { color: 'text-oxido', trazo: <path d="M7 .8 13.2 7 7 13.2.8 7z" fill="currentColor" /> },
@@ -45,6 +45,28 @@ export function OrigenDe({ origen }: { origen: Origen }) {
       {origen === 'web' && <Globe size={14} strokeWidth={2} aria-hidden="true" />}
       {origen === 'whatsapp' && <LogoWhatsApp size={14} />}
       {DESDE[origen]}
+    </span>
+  );
+}
+
+export function Avance({ pago, total }: { pago: number; total: number }) {
+  return (
+    <span className="avance">
+      <span className="avance-barra" aria-hidden="true">
+        <span style={{ transform: `scaleX(${total > 0 ? Math.min(1, pago / total) : 0})` }} />
+      </span>
+      <span className="mono text-pizarra">
+        Pagó {plata(pago)} de {plata(total)}
+      </span>
+    </span>
+  );
+}
+
+// Reserva el ancho de la negrita: al elegir otra opción de la fila, nada se corre.
+export function Fijo({ children }: { children: string }) {
+  return (
+    <span className="fijo" data-t={children}>
+      {children}
     </span>
   );
 }

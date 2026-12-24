@@ -181,7 +181,7 @@ function Accion({ pedido }: { pedido: Pedido }) {
   if (paso.que === 'cobrar') {
     return (
       <div className="tarjeta-accion">
-        <button className="boton" onClick={() => abrir(pedido.id)}>
+        <button className="boton" onClick={() => abrir(pedido.id, true)}>
           <Banknote size={18} strokeWidth={2} aria-hidden="true" />
           {paso.texto}
         </button>
@@ -201,7 +201,7 @@ function Accion({ pedido }: { pedido: Pedido }) {
         </button>
       )}
       {paso.que === 'entregar' && Boolean(saldo(pedido)) && (
-        <button className="boton boton-texto" onClick={() => abrir(pedido.id)}>
+        <button className="boton boton-texto" onClick={() => abrir(pedido.id, true)}>
           Cobrar
         </button>
       )}
@@ -270,7 +270,8 @@ export function Compacta({ pedido, i }: { pedido: Pedido; i: number }) {
       onDragStart={(ev) => {
         ev.dataTransfer.setData('text/plain', pedido.id);
         ev.dataTransfer.effectAllowed = 'move';
-        setArrastra(true);
+        // La copia que viaja con el mouse se saca al terminar este evento: apagarla antes la llevaría apagada.
+        requestAnimationFrame(() => setArrastra(true));
       }}
       onDragEnd={() => setArrastra(false)}
     >
@@ -278,7 +279,7 @@ export function Compacta({ pedido, i }: { pedido: Pedido; i: number }) {
       <div className="tarjeta-cuerpo gap-2 !p-3">
         <div className="flex items-center gap-2.5">
           <Miniatura pedido={pedido} />
-          <h3 className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-[19px] font-semibold tracking-[-0.01em]">{pedido.cliente}</h3>
+          <h3 className="line-clamp-2 min-w-0 flex-1 text-[15px] text-balance leading-[19px] font-semibold tracking-[-0.01em]">{pedido.cliente}</h3>
         </div>
         <Pidio pedido={pedido} />
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 empty:hidden">
