@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LLEGO, anotarPago, armarInicio, cambiarEstado, cuando, destrabar, etapasDe, fotoDe, linkLlamar, linkWhatsApp, mezclar, origenDe, origenEnBase, progreso, reabrirComprobante, recortar, resolverPagoPendiente, saldo, tildarEtapa, type Pedido } from './pedidos';
+import { LLEGO, TRABAJOS, anotarPago, armarInicio, cambiarEstado, cuando, darPaso, destrabar, etapasDe, fotoDe, gruposDe, linkLlamar, linkWhatsApp, mezclar, origenDe, origenEnBase, pasoDe, progreso, reabrirComprobante, recortar, resolverPagoPendiente, saldo, tildarEtapa, type Pedido } from './pedidos';
 
 let n = 0;
 const id = () => `e${++n}`;
@@ -130,7 +132,8 @@ describe('inicio', () => {
   });
 
   it('dice la fecha con palabras', () => {
-    expect(cuando('2026-12-15', '2026-12-17')).toEqual({ texto: 'Atrasado 2 días', tono: 'tarde' });
+    expect(cuando('2026-12-15', '2026-12-17')).toEqual({ texto: '2 días tarde', tono: 'tarde' });
+    expect(cuando('2026-12-16', '2026-12-17')).toEqual({ texto: 'Era para ayer', tono: 'tarde' });
     expect(cuando('2026-12-17', '2026-12-17').texto).toBe('Hoy');
     expect(cuando('2026-12-18', '2026-12-17').texto).toBe('Mañana');
     expect(cuando('2026-12-22', '2026-12-17').texto).toBe('mar 22 dic');
@@ -142,6 +145,71 @@ describe('inicio', () => {
     expect(fotoDe({ tipos: ['laser', 'plegado'], etapas })?.nombre).toBe('Corte láser');
     expect(fotoDe({ tipos: ['laser', 'plegado'], etapas: etapas.map((e, i) => ({ ...e, hecha: i === 0 })) })?.nombre).toBe('Plegado');
     expect(fotoDe({ tipos: [], etapas: [] })).toBeNull();
+  });
+
+  it('cada trabajo tiene su miniatura y su franja en el sitio', () => {
+    for (const t of TRABAJOS) {
+      const foto = fotoDe({ tipos: [t.id], etapas: [] })!;
+      for (const archivo of [foto.src, foto.franja]) expect(existsSync(path.join(import.meta.dirname, '../../public', archivo)), archivo).toBe(true);
+    }
+  });
+});
+
+describe('los grupos', () => {
+  const HOY = '2026-12-17';
+
+  it('van en el orden del día y se llaman igual en todos lados', () => {
+    expect(gruposDe(armarInicio([], HOY)).map((g) => g.nombre)).toEqual(['A confirmar', 'Atrasados', 'Para hoy', 'Para mañana', 'Más adelante', 'Frenados', 'Para entregar', 'Sin cobrar']);
+  });
+
+  it('lo que no tiene fecha queda al final de Más adelante', () => {
+    const t = armarInicio([pedido({ id: 'a' }), pedido({ id: 'b', entrega: '2026-12-30' }), pedido({ id: 'c', entrega: '2026-12-22' })], HOY);
+    expect(gruposDe(t).find((g) => g.id === 'mas-adelante')?.pedidos.map((p) => p.id)).toEqual(['c', 'b', 'a']);
+  });
+});
+
+describe('el paso que sigue', () => {
+  const con = (tipos: string[], hechas: number, extra: Partial<Pedido> = {}) => {
+    const etapas = etapasDe(tipos, id).map((e, i) => ({ ...e, hecha: i < hechas }));
+    return pedido({ tipos, etapas, estado: hechas ? 'en_proceso' : 'pendiente', ...extra });
+  };
+
+  it('se dice con el nombre de lo que hay que hacer', () => {
+    expect(pasoDe(pedido({ estado: 'por_confirmar' }))?.texto).toBe('Es un pedido');
+    expect(pasoDe(con(['laser', 'soldadura'], 1))?.texto).toBe('Terminé soldadura');
+    expect(pasoDe(con(['plasma'], 0))?.texto).toBe('Ya está listo');
+    expect(pasoDe(pedido({ etapas: [] }))?.texto).toBe('Ya está listo');
+    expect(pasoDe(pedido({ estado: 'frenado', motivo: 'Falta seña' }))?.texto).toBe('Destrabar');
+    expect(pasoDe(pedido({ estado: 'terminado' }))?.texto).toBe('Ya lo entregué');
+    expect(pasoDe(pedido({ estado: 'entregado' }))?.texto).toBe('Cobrar $ 100.000');
+    expect(pasoDe(pedido({ estado: 'entregado', presupuesto: null }))).toBeNull();
+  });
+
+  it('una etapa del medio queda terminada y el pedido sigue en el taller', () => {
+    const r = darPaso(con(['laser', 'soldadura', 'pintura'], 1), AHORA)!;
+    expect([r.pedido.estado, progreso(r.pedido).hechas, r.aviso]).toEqual(['en_proceso', 2, 'Soldadura terminada']);
+    expect(darPaso(con(['laser', 'plegado'], 0), AHORA)?.aviso).toBe('Corte láser terminado');
+  });
+
+  it('una etapa escrita a mano no se fuerza a concordar', () => {
+    const p = pedido({ etapas: [{ id: 'x', nombre: 'Embalar', hecha: false, hechaEl: null }, { id: 'y', nombre: 'Entrega', hecha: false, hechaEl: null }] });
+    expect(darPaso(p, AHORA)?.aviso).toBe('Embalar: terminado');
+  });
+
+  it('la última lo manda a Para entregar', () => {
+    const r = darPaso(con(['laser', 'plegado'], 1), AHORA)!;
+    expect([r.pedido.estado, r.aviso]).toEqual(['terminado', 'Pasó a Para entregar']);
+    expect(darPaso(pedido({ etapas: [] }), AHORA)?.aviso).toBe('Pasó a Para entregar');
+  });
+
+  it('confirmar, entregar y destrabar dicen a dónde fue', () => {
+    expect(darPaso(pedido({ estado: 'por_confirmar' }), AHORA)).toMatchObject({ pedido: { estado: 'pendiente' }, aviso: 'Pasó a Sin empezar' });
+    expect(darPaso(pedido({ estado: 'terminado' }), AHORA)).toMatchObject({ pedido: { estado: 'entregado' }, aviso: 'Entregado' });
+    expect(darPaso(pedido({ estado: 'frenado', motivo: 'x', estadoAntes: 'en_proceso' }), AHORA)).toMatchObject({ pedido: { estado: 'en_proceso' }, aviso: 'Pasó a En proceso' });
+  });
+
+  it('cobrar no se da solo: hay que decir cuánto y cómo', () => {
+    expect(darPaso(pedido({ estado: 'entregado' }), AHORA)).toBeNull();
   });
 });
 

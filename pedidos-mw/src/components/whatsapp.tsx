@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { conectarWhatsApp, dejarDeExcluir, desconectarWhatsApp, excluidos, excluirContacto, whatsapp, type Excluido } from '@/app/acciones';
 import type { EstadoWa } from '@/lib/whatsapp';
 import { Hoja } from './hoja';
-import { LogoWhatsApp } from './vistas';
+import { LogoWhatsApp } from './marcas';
 
 type Modo = 'qr' | 'codigo';
 
@@ -128,7 +128,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
 
   const titulo = (
     <span className="flex items-center gap-2.5">
-      <span className="text-[#1faa53]">
+      <span className="text-verde">
         <LogoWhatsApp size={24} />
       </span>
       WhatsApp
@@ -139,27 +139,27 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
     return (
       <Hoja titulo={titulo} cerrar={cerrar} corta>
         <div className="bloque entra flex items-center gap-3.5 p-4">
-          <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-verde-fondo text-verde">
+          <span className="grid h-11 w-11 flex-none place-items-center rounded-[4px] bg-verde-fondo text-verde">
             <Check size={22} strokeWidth={2.6} />
           </span>
           <div className="min-w-0">
             <p className="text-[17px] font-semibold">Conectado</p>
-            {numero && <p className="cifra text-[14px] text-tinta-2">{numero}</p>}
+            {numero && <p className="cifra text-[14px] text-pizarra">{numero}</p>}
           </div>
         </div>
-        <p className="mt-3 text-[13.5px] text-tinta-2">Sólo escucha: desde acá nunca se manda un mensaje. Lo que no es trabajo no se guarda.</p>
+        <p className="mt-3 text-[14px] text-pizarra">Sólo escucha: desde acá nunca se manda un mensaje. Lo que no es trabajo no se guarda.</p>
 
         <p className="rotulo mt-6">Contactos que nunca se leen</p>
-        <p className="mb-2 text-[13px] text-tinta-3">Familia, amigos o quien no quieras que entre al panel.</p>
+        <p className="mb-2 text-[13px] text-pizarra">Familia, amigos o quien no quieras que entre al panel.</p>
         {lista.length > 0 && (
           <ul className="bloque mb-3 divide-y divide-linea">
             {lista.map((x) => (
               <li key={x.chat} className="flex items-center gap-2 px-3 py-1.5">
                 <span className="min-w-0 flex-1 truncate">
                   {x.nombre ? `${x.nombre} · ` : ''}
-                  <span className="cifra text-tinta-3">+{x.chat}</span>
+                  <span className="cifra text-pizarra">+{x.chat}</span>
                 </span>
-                <button className="icono-boton text-tinta-3" aria-label={`Volver a leer a ${x.nombre || x.chat}`} onClick={() => quitarExcluido(x)}>
+                <button className="icono-boton text-pizarra" aria-label={`Volver a leer a ${x.nombre || x.chat}`} onClick={() => quitarExcluido(x)}>
                   <X size={16} />
                 </button>
               </li>
@@ -169,7 +169,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
         {sacado && (
           <div role="status" className="bloque entra mb-3 flex items-center gap-2 py-0.5 pr-1 pl-3">
             <span className="min-w-0 flex-1 truncate">{sacado.nombre || `+${sacado.chat}`} se vuelve a leer</span>
-            <button type="button" className="boton boton-fantasma" onClick={() => volverAExcluir(sacado)}>
+            <button type="button" className="boton boton-texto" onClick={() => volverAExcluir(sacado)}>
               Deshacer
             </button>
           </div>
@@ -190,7 +190,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
         {malExcluido && <p className="mt-1.5 text-[13px] font-medium text-oxido">No se pudo sumar. Revisá el número.</p>}
         <div className="mt-5 flex justify-center">
           {saliendo === 'no' ? (
-            <button className="boton boton-fantasma text-tinta-3" onClick={() => setSaliendo('duda')}>
+            <button className="boton boton-texto text-pizarra" onClick={() => setSaliendo('duda')}>
               Desconectar
             </button>
           ) : (
@@ -198,7 +198,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
               <button className="boton" onClick={() => setSaliendo('no')} disabled={saliendo === 'si'}>
                 Dejarlo conectado
               </button>
-              <button className="boton boton-tinta" onClick={desconectar} disabled={saliendo === 'si'}>
+              <button className="boton" onClick={desconectar} disabled={saliendo === 'si'}>
                 {saliendo === 'si' ? 'Desconectando' : 'Sí, desconectar'}
               </button>
             </div>
@@ -220,10 +220,10 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
     <Hoja titulo={titulo} cerrar={cerrar} corta>
       {caida && <p className="bloque mb-4 p-3.5 text-[14px] font-medium text-oxido">Se cayó la conexión con el WhatsApp. Mientras no se vuelva a vincular no entra ningún pedido.</p>}
       <div className="mb-4 flex gap-2" role="radiogroup" aria-label="Cómo conectar">
-        <button className="chip flex-1 justify-center" role="radio" aria-checked={modo === 'qr'} onClick={() => setModo('qr')}>
+        <button className="opcion flex-1" role="radio" aria-checked={modo === 'qr'} onClick={() => setModo('qr')}>
           Escanear el código
         </button>
-        <button className="chip flex-1 justify-center" role="radio" aria-checked={modo === 'codigo'} onClick={() => setModo('codigo')}>
+        <button className="opcion flex-1" role="radio" aria-checked={modo === 'codigo'} onClick={() => setModo('codigo')}>
           Desde este celular
         </button>
       </div>
@@ -232,7 +232,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- el QR llega como data URL y cambia cada pocos segundos */}
           <div className="qr">{qr ? <img src={qr} alt="Código QR para vincular WhatsApp" width={300} height={300} /> : <div className="esqueleto h-full w-full" />}</div>
-          <p className="mx-auto mt-4 max-w-[320px] text-center text-[14px] text-tinta-2">
+          <p className="mx-auto mt-4 max-w-[320px] text-center text-[14px] text-pizarra">
             En WhatsApp: <b className="font-semibold text-tinta">Dispositivos vinculados</b>, <b className="font-semibold text-tinta">Vincular un dispositivo</b> y apuntá al código.
           </p>
         </>
@@ -259,7 +259,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
             {copiado ? <Check size={16} strokeWidth={2.6} /> : <Copy size={16} />}
             {copiado ? 'Copiado' : 'Copiar código'}
           </button>
-          <p className="mx-auto mt-4 max-w-[330px] text-center text-[14px] text-tinta-2">
+          <p className="mx-auto mt-4 max-w-[330px] text-center text-[14px] text-pizarra">
             En WhatsApp: <b className="font-semibold text-tinta">Dispositivos vinculados</b>, <b className="font-semibold text-tinta">Vincular un dispositivo</b>, <b className="font-semibold text-tinta">Vincular con el número de teléfono</b> y pegá el código.
           </p>
         </div>
@@ -275,7 +275,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
           </label>
           <input id="wa-numero" className="campo" type="tel" inputMode="tel" autoComplete="tel" placeholder="11 2345-6789" value={telefono} maxLength={30} aria-invalid={mal} onChange={(e) => setTelefono(e.target.value)} />
           {mal && <p className="mt-1.5 text-[13px] font-medium text-oxido">No salió el código. Revisá el número y probá de nuevo.</p>}
-          <button className="boton boton-tinta mt-3 h-[52px] w-full text-[16px]" disabled={telefono.replace(/\D/g, '').length < 8 || pidiendo}>
+          <button className="boton boton-oxido mt-3 w-full" disabled={telefono.replace(/\D/g, '').length < 8 || pidiendo}>
             {pidiendo ? 'Pidiendo el código' : 'Pedir el código'}
           </button>
         </form>

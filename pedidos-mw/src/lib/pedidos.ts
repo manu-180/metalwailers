@@ -68,15 +68,13 @@ export type Pedido = {
   creado: string;
 };
 
-export function fotoTrabajo(id: string): string | null {
-  return IDS_TRABAJO.includes(id) ? `/procesos/${id}.webp` : null;
-}
+export type Foto = { src: string; franja: string; nombre: string };
 
-// La foto de la tarjeta es la del proceso que sigue: es lo que hay que hacer ahora.
-export function fotoDe(p: Pick<Pedido, 'etapas' | 'tipos'>): { src: string; nombre: string } | null {
+// La foto es la del proceso que sigue: es lo que hay que hacer ahora.
+export function fotoDe(p: Pick<Pedido, 'etapas' | 'tipos'>): Foto | null {
   const sigue = p.etapas.find((e) => !e.hecha && TRABAJOS.some((t) => t.nombre === e.nombre));
   const trabajo = (sigue && TRABAJOS.find((t) => t.nombre === sigue.nombre)) ?? TRABAJOS.find((t) => t.id === ordenarTipos(p.tipos).at(-1));
-  return trabajo ? { src: `/procesos/${trabajo.id}.webp`, nombre: trabajo.nombre } : null;
+  return trabajo ? { src: `/trabajos/${trabajo.id}.webp`, franja: `/trabajos/${trabajo.id}-franja.webp`, nombre: trabajo.nombre } : null;
 }
 
 export function nombreTrabajo(id: string): string {
@@ -180,6 +178,46 @@ export function destrabar(p: Pedido, ahora: string): Pedido {
   return { ...p, estado: vuelve, estadoAntes: null, motivo: null, historial: anotar(p, `Destrabado, vuelve a ${NOMBRE_ESTADO[vuelve].toLowerCase()}`, ahora) };
 }
 
+export type Paso = { que: 'confirmar' | 'etapa' | 'listo' | 'entregar' | 'cobrar' | 'destrabar'; texto: string };
+
+// La única acción que tiene sentido ahora para este pedido. La tarjeta y el pie de la hoja muestran la misma.
+export function pasoDe(p: Pedido): Paso | null {
+  if (p.estado === 'por_confirmar') return { que: 'confirmar', texto: 'Es un pedido' };
+  if (p.estado === 'frenado') return { que: 'destrabar', texto: 'Destrabar' };
+  if (p.estado === 'terminado') return { que: 'entregar', texto: 'Ya lo entregué' };
+  if (p.estado === 'entregado') return saldo(p) ? { que: 'cobrar', texto: `Cobrar ${plata(saldo(p)!)}` } : null;
+  const sigue = siguienteEtapa(p);
+  if (!sigue) return { que: 'listo', texto: 'Ya está listo' };
+  return { que: 'etapa', texto: p.etapas.length > 1 ? `Terminé ${sigue.nombre.toLowerCase()}` : 'Ya está listo' };
+}
+
+function terminada(etapa: string): string {
+  if (/^\S+[aei]r(\s|$)/i.test(etapa)) return `${etapa}: terminado`;
+  return `${etapa} ${/^\S+a(\s|$)/i.test(etapa) ? 'terminada' : 'terminado'}`;
+}
+
+export function darPaso(p: Pedido, ahora: string): { pedido: Pedido; aviso: string } | null {
+  const paso = pasoDe(p);
+  switch (paso?.que) {
+    case 'confirmar':
+      return { pedido: cambiarEstado(p, 'pendiente', ahora), aviso: `Pasó a ${NOMBRE_ESTADO.pendiente}` };
+    case 'destrabar': {
+      const pedido = destrabar(p, ahora);
+      return { pedido, aviso: `Pasó a ${NOMBRE_ESTADO[pedido.estado]}` };
+    }
+    case 'entregar':
+      return { pedido: cambiarEstado(p, 'entregado', ahora), aviso: NOMBRE_ESTADO.entregado };
+    case 'listo':
+    case 'etapa': {
+      const sigue = siguienteEtapa(p);
+      const pedido = sigue ? tildarEtapa(p, sigue.id, ahora) : cambiarEstado(p, 'terminado', ahora);
+      return { pedido, aviso: pedido.estado === 'terminado' ? 'Pasó a Para entregar' : terminada(sigue!.nombre) };
+    }
+    default:
+      return null;
+  }
+}
+
 export function anotarPago(p: Pedido, pago: Pago, ahora: string): Pedido {
   return { ...p, pagos: [...p.pagos, pago], historial: anotar(p, `Pago de ${plata(pago.monto)} (${pago.medio.toLowerCase()})`, ahora) };
 }
@@ -248,7 +286,7 @@ export type Cuando = { texto: string; tono: 'tarde' | 'hoy' | 'normal' | 'vacio'
 export function cuando(entrega: string | null, hoy: string): Cuando {
   if (!entrega) return { texto: 'Sin fecha', tono: 'vacio' };
   const d = diasEntre(hoy, entrega);
-  if (d < 0) return { texto: d === -1 ? 'Era para ayer' : `Atrasado ${-d} días`, tono: 'tarde' };
+  if (d < 0) return { texto: d === -1 ? 'Era para ayer' : `${-d} días tarde`, tono: 'tarde' };
   if (d === 0) return { texto: 'Hoy', tono: 'hoy' };
   if (d === 1) return { texto: 'Mañana', tono: 'normal' };
   return { texto: fechaCorta(entrega), tono: 'normal' };
@@ -287,6 +325,22 @@ export function armarInicio(pedidos: Pedido[], hoy: string): Tablero {
     sinCobrar: vivos.filter((p) => p.estado === 'entregado' && (saldo(p) ?? 0) > 0).sort(porNombre),
     aCobrar: vivos.filter((p) => p.estado !== 'por_confirmar').reduce((s, p) => s + (saldo(p) ?? 0), 0),
   };
+}
+
+export type Grupo = { id: string; nombre: string; pedidos: Pedido[] };
+
+// Los nombres y el orden de los grupos salen de acá para todas las pantallas. Lo que no tiene fecha va al final de Más adelante.
+export function gruposDe(t: Tablero): Grupo[] {
+  return [
+    { id: 'a-confirmar', nombre: 'A confirmar', pedidos: t.porConfirmar },
+    { id: 'atrasados', nombre: 'Atrasados', pedidos: t.atrasados },
+    { id: 'hoy', nombre: 'Para hoy', pedidos: t.hoy },
+    { id: 'manana', nombre: 'Para mañana', pedidos: t.manana },
+    { id: 'mas-adelante', nombre: 'Más adelante', pedidos: [...t.despues, ...t.sinFecha] },
+    { id: 'frenados', nombre: 'Frenados', pedidos: t.frenados },
+    { id: 'para-entregar', nombre: 'Para entregar', pedidos: t.listos },
+    { id: 'sin-cobrar', nombre: 'Sin cobrar', pedidos: t.sinCobrar },
+  ];
 }
 
 export function soloDigitos(tel: string): string {

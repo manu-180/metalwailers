@@ -13,7 +13,7 @@ function permitido(origen: string | null): origen is string {
   return LA_WEB.includes(origen) || (process.env.NODE_ENV !== 'production' && /^http:\/\/localhost(:\d+)?$/.test(origen));
 }
 
-const ajeno = () => Response.json({ error: 'Este formulario sólo se puede mandar desde la web de Metal Wailers' }, { status: 403, headers: { Vary: 'Origin' } });
+const ajeno = () => Response.json({ error: 'Este formulario sólo se puede mandar desde la web de Metalwailers' }, { status: 403, headers: { Vary: 'Origin' } });
 
 async function leerCuerpo(req: Request): Promise<string | null> {
   if (Number(req.headers.get('content-length')) > TOPE_BYTES) return null;

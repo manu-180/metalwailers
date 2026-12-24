@@ -4,10 +4,12 @@ import { Banknote, House, LayoutList, LogOut, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { guardar, reabrirComprobante as reabrir, resolverComprobante, salir, whatsapp } from '@/app/acciones';
-import { NOMBRE_ESTADO, armarInicio, cambiarEstado, mezclar, reabrirComprobante, resolverPagoPendiente, type Estado, type Pedido, type Tablero } from '@/lib/pedidos';
+import { NOMBRE_ESTADO, armarInicio, cambiarEstado, fechaCorta, mezclar, reabrirComprobante, resolverPagoPendiente, type Estado, type Pedido, type Tablero } from '@/lib/pedidos';
 import type { EstadoWa } from '@/lib/whatsapp';
 import { Detalle, Frenar, Nuevo } from './hoja';
-import { Cobros, Inicio, LogoWhatsApp, Pedidos } from './vistas';
+import { Inicio } from './inicio';
+import { Isotipo, LogoWhatsApp } from './marcas';
+import { Cobros, Pedidos } from './vistas';
 import { ConectarWhatsApp } from './whatsapp';
 
 type Vista = 'inicio' | 'pedidos' | 'cobros';
@@ -40,6 +42,15 @@ export function usePanel(): Contexto {
   return c;
 }
 
+const CONECTAR = { corto: 'Conectar WhatsApp', largo: 'Conectar WhatsApp' };
+const NOMBRE_WA: Record<EstadoWa, { corto: string; largo: string }> = {
+  conectado: { corto: 'WhatsApp', largo: 'WhatsApp conectado' },
+  caida: { corto: 'WhatsApp caído', largo: 'WhatsApp desconectado' },
+  conectando: CONECTAR,
+  sin_vincular: CONECTAR,
+  sin_configurar: CONECTAR,
+};
+
 const VISTAS: { id: Vista; nombre: string; Icono: typeof House }[] = [
   { id: 'inicio', nombre: 'Inicio', Icono: House },
   { id: 'pedidos', nombre: 'Pedidos', Icono: LayoutList },
@@ -55,6 +66,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
   const [vistos, setVistos] = useState<Set<string> | null>(null);
   const [wa, setWa] = useState<Wa | null>(null);
   const [cerrando, setCerrando] = useState(false);
+  const [asentado, setAsentado] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const cola = useRef(new Map<string, Promise<unknown>>());
   const pendiente = useRef<string | null>(null);
@@ -129,36 +141,41 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       const a = previo.get(n.dataset.flip!);
       const r = n.getBoundingClientRect();
       if (!a) {
-        n.animate([{ opacity: 0.01, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', id: 'viaje' });
+        n.animate([{ opacity: 0.01, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)', id: 'viaje' });
         return;
       }
       const dx = a.x - r.left;
       const dy = a.y - (r.top + window.scrollY);
       if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
-      const lejos = Math.abs(dx) + Math.abs(dy) > 120;
-      n.animate([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: 5 }, { transform: 'none', zIndex: 5 }], { duration: lejos ? 620 : 420, easing: 'cubic-bezier(.22,1,.36,1)', id: 'viaje' });
+      n.animate([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: 5 }, { transform: 'none', zIndex: 5 }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)', id: 'viaje' });
     });
   }, [pedidos]);
 
-  const principal = useRef<HTMLElement>(null);
+  // La entrada escalonada es de la primera carga: después, cambiar de vista es inmediato.
   useEffect(() => {
-    const t = setTimeout(() => principal.current?.setAttribute('data-asentado', ''), 900);
+    const t = setTimeout(() => setAsentado(true), 900);
     return () => clearTimeout(t);
-  }, [vista]);
+  }, []);
 
   const apagar = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const llevarA = useRef<string | null>(null);
   const resaltar = useCallback((id: string, llevar: boolean) => {
     if (apagar.current) clearTimeout(apagar.current);
     setResaltado(null);
     requestAnimationFrame(() => {
+      llevarA.current = llevar ? id : null;
       setResaltado(id);
-      if (llevar) {
-        const nodo = [...document.querySelectorAll<HTMLElement>('[data-flip]')].find((n) => n.dataset.flip === id && n.offsetParent);
-        nodo?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      }
     });
     apagar.current = setTimeout(() => setResaltado(null), 2800);
   }, []);
+
+  // Después de pintar y no antes: si la tarjeta estaba detrás de un "Ver más", recién ahora existe.
+  useEffect(() => {
+    if (!resaltado || llevarA.current !== resaltado) return;
+    llevarA.current = null;
+    const nodo = [...document.querySelectorAll<HTMLElement>('[data-flip]')].find((n) => n.dataset.flip === resaltado && n.offsetParent);
+    nodo?.scrollIntoView({ block: 'center' });
+  }, [resaltado]);
 
   const poner = useCallback((p: Pedido) => {
     tocar(p.id);
@@ -259,7 +276,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       const id = pendiente.current;
       pendiente.current = null;
       if (id) resaltar(id, true);
-    }, 250);
+    }, 200);
   }, [resaltar]);
 
   // El "atrás" del celular cierra la hoja en vez de sacar a la persona del panel.
@@ -332,7 +349,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       const p = ref.current.find((x) => x.id === id);
       if (!p || p.estado === estado) return;
       if (estado === 'frenado') abrirHoja({ tipo: 'frenar', id });
-      else aplicar(cambiarEstado(p, estado, new Date().toISOString()), `${p.cliente}: ${NOMBRE_ESTADO[estado].toLowerCase()}`);
+      else aplicar(cambiarEstado(p, estado, new Date().toISOString()), estado === 'entregado' ? NOMBRE_ESTADO.entregado : `Pasó a ${NOMBRE_ESTADO[estado]}`);
     },
     [aplicar, abrirHoja],
   );
@@ -357,7 +374,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       nuevo: () => abrirHoja({ tipo: 'nuevo' }),
       ir: (v) => {
         setVista(v);
-        window.scrollTo({ top: 0 });
+        window.scrollTo({ top: 0, behavior: 'instant' });
       },
       ahora: () => new Date().toISOString(),
       id: () => crypto.randomUUID(),
@@ -374,68 +391,77 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     router.replace('/entrar');
   }
 
+  const nombreWa = NOMBRE_WA[wa?.estado ?? 'sin_vincular'];
+
   return (
     <Ctx.Provider value={valor}>
-      <div className="relative z-10 min-h-dvh lg:pl-[248px]">
-        <aside className="oscuro fixed inset-y-0 left-0 hidden w-[248px] flex-col bg-negro p-4 text-white lg:flex" style={{ backgroundImage: 'radial-gradient(420px 260px at 0% 0%, rgb(255 255 255 / .1), transparent 70%)' }}>
-          <Marca demo={demo} />
-          <nav className="mt-8 grid gap-1" aria-label="Secciones">
+      <div className="min-h-dvh lg:pl-(--riel)">
+        <aside className="riel oscuro">
+          <div className="flex h-[30px] items-center gap-[11px] px-3">
+            <Isotipo alto={30} />
+            <span className="titulo text-[19px] leading-none !tracking-[-0.02em]">Metalwailers</span>
+          </div>
+          {demo && <p className="mono mt-2 px-3 text-cal-2">datos de prueba</p>}
+          <nav className="mt-9 grid gap-1" aria-label="Secciones">
             {VISTAS.map(({ id, nombre, Icono }) => (
               <button key={id} className="riel-item" aria-current={vista === id ? 'page' : undefined} onClick={() => valor.ir(id)}>
-                <Icono size={18} strokeWidth={2} />
+                <Icono size={18} strokeWidth={2} aria-hidden="true" />
                 <span className="flex-1">{nombre}</span>
-                {cuentas[id] > 0 && <span className="cuenta">{cuentas[id]}</span>}
+                {cuentas[id] > 0 && <span className="mono">{cuentas[id]}</span>}
               </button>
             ))}
           </nav>
-          <button className="boton boton-claro mt-6 w-full" onClick={valor.nuevo}>
-            <Plus size={18} strokeWidth={2.4} />
+          <button className="boton boton-oxido mt-6 w-full" onClick={valor.nuevo}>
+            <Plus size={18} strokeWidth={2.4} aria-hidden="true" />
             Nuevo pedido
           </button>
-          <button className="riel-item mt-auto" onClick={abrirWa}>
+          <button className="riel-item mt-auto" onClick={abrirWa} aria-label={nombreWa.largo}>
             <LogoWhatsApp size={18} />
-            <span className="flex-1">{wa?.estado === 'conectado' ? 'WhatsApp conectado' : wa?.estado === 'caida' ? 'WhatsApp desconectado' : 'Conectar WhatsApp'}</span>
-            <span className="wa-punto" data-e={wa?.estado} />
+            <span className="flex-1">{nombreWa.corto}</span>
+            {(wa?.estado === 'conectado' || wa?.estado === 'caida') && <span className="wa-punto" data-e={wa.estado} />}
           </button>
           <button className="riel-item" onClick={cerrarSesion}>
-            <LogOut size={18} />
+            <LogOut size={18} aria-hidden="true" />
             Salir
           </button>
         </aside>
 
-        <header className="oscuro sticky top-0 z-30 flex h-14 items-center justify-between bg-negro pl-4 pr-1 text-white lg:hidden" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(56px + env(safe-area-inset-top))' }}>
-          <Marca demo={demo} chica />
-          <div className="flex items-center">
-            <button className="icono-boton relative" onClick={abrirWa} aria-label={wa?.estado === 'conectado' ? 'WhatsApp conectado' : wa?.estado === 'caida' ? 'WhatsApp desconectado' : 'Conectar WhatsApp'}>
-              <LogoWhatsApp size={20} />
-              <span className="wa-punto absolute right-2 top-2 ring-2 ring-negro" data-e={wa?.estado} />
-            </button>
-            <button className="icono-boton" onClick={cerrarSesion} aria-label="Salir">
-              <LogOut size={18} />
-            </button>
-          </div>
+        <header className="barra oscuro">
+          <Isotipo alto={26} />
+          <span className="sr-only">Metalwailers</span>
+          <span className="mono ml-3.5 text-cal-2">
+            {fechaCorta(hoy)}
+            {demo && ' · datos de prueba'}
+          </span>
+          <button className="icono-boton ml-auto" onClick={abrirWa} aria-label={nombreWa.largo}>
+            <LogoWhatsApp size={20} />
+            <span className="wa-punto absolute top-2.5 right-2.5 ring-2 ring-carbon" data-e={wa?.estado} />
+          </button>
+          <button className="h-12 rounded-[4px] px-3 text-[15px] font-medium transition-transform duration-150 active:scale-[0.96] active:duration-75" onClick={cerrarSesion}>
+            Salir
+          </button>
         </header>
 
-        <main ref={principal} className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-5 lg:px-10 lg:pb-16 lg:pt-9" key={vista}>
-          {vista === 'inicio' && <Inicio />}
-          {vista === 'pedidos' && <Pedidos />}
-          {vista === 'cobros' && <Cobros />}
+        <main className="mx-auto w-full max-w-[1280px] px-4 pt-4 pb-[calc(var(--pie)+36px)] lg:px-10 lg:pt-8 lg:pb-16" data-asentado={asentado || undefined}>
+          <div key={vista} className={asentado ? 'vista' : undefined}>
+            {vista === 'inicio' && <Inicio />}
+            {vista === 'pedidos' && <Pedidos />}
+            {vista === 'cobros' && <Cobros />}
+          </div>
         </main>
 
-        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-hueso/90 px-3 pt-1.5 backdrop-blur-xl lg:hidden" style={{ paddingBottom: 'calc(6px + env(safe-area-inset-bottom))' }} aria-label="Secciones">
-          <div className="mx-auto flex max-w-[520px] items-center gap-1">
-            {VISTAS.map(({ id, nombre, Icono }) => (
-              <button key={id} className="pestana" aria-current={vista === id ? 'page' : undefined} onClick={() => valor.ir(id)}>
-                <Icono size={21} strokeWidth={1.9} />
-                {nombre}
-                {cuentas[id] > 0 && <span className="absolute right-[calc(50%-22px)] top-1 h-2 w-2 rounded-full bg-oxido" />}
-              </button>
-            ))}
-            <button className="boton boton-tinta ml-1 h-[52px] px-5" onClick={valor.nuevo}>
-              <Plus size={19} strokeWidth={2.4} />
-              Nuevo
+        <nav className="pie" aria-label="Secciones">
+          {VISTAS.map(({ id, nombre, Icono }) => (
+            <button key={id} className="pestana" aria-current={vista === id ? 'page' : undefined} onClick={() => valor.ir(id)}>
+              <Icono size={22} strokeWidth={1.9} aria-hidden="true" />
+              {nombre}
+              {cuentas[id] > 0 && <span className="absolute top-1.5 right-[calc(50%-18px)] h-[7px] w-[7px] rounded-full bg-oxido" />}
             </button>
-          </div>
+          ))}
+          <button className="boton boton-oxido ml-1.5 !px-5" data-chico onClick={valor.nuevo}>
+            <Plus size={19} strokeWidth={2.4} aria-hidden="true" />
+            Nuevo
+          </button>
         </nav>
       </div>
 
@@ -450,8 +476,8 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       )}
 
       {aviso && (
-        <div className="aviso" key={aviso.id} role="status" style={{ ['--dura' as string]: `${aviso.dura}ms`, paddingRight: aviso.deshacer ? 6 : 18, minHeight: 48 }}>
-          <span className="truncate">{aviso.texto}</span>
+        <div className="aviso" key={aviso.id} role="status" style={{ ['--dura' as string]: `${aviso.dura}ms` }}>
+          <span className="min-w-0 flex-1 truncate pr-4">{aviso.texto}</span>
           {aviso.deshacer && (
             <button className="aviso-deshacer" onClick={aviso.deshacer}>
               Deshacer
@@ -460,18 +486,5 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
         </div>
       )}
     </Ctx.Provider>
-  );
-}
-
-function Marca({ demo, chica }: { demo: boolean; chica?: boolean }) {
-  return (
-    <div className="flex items-center gap-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.svg" alt="" width={chica ? 34 : 44} height={chica ? 34 : 44} />
-      <div className="leading-tight">
-        <div className="titulo text-[15px] font-semibold tracking-[0.08em]">METAL WAILERS</div>
-        <div className="text-[12px] text-white/55">{demo ? 'Pedidos · datos de prueba' : 'Pedidos'}</div>
-      </div>
-    </div>
   );
 }

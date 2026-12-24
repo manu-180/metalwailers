@@ -1,4 +1,4 @@
-# Pedidos de Metal Wailers
+# Pedidos de Metalwailers
 
 Panel de pedidos del taller (crm.metalwailers.com). Aparte de `fogoneros/`: no comparte pantallas ni tablas.
 La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
@@ -25,12 +25,18 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
   que guardó. Alcanza para una o dos personas; con WhatsApp y más gente cargando hay que pasar a cambios por campo.
 - **Tildar etapas mueve el estado**: la primera lo pasa a En proceso y la última a Terminado. Frenado nunca se
   destraba solo.
-- **Inicio agrupa por fecha de entrega** (`armarInicio`): Atrasados, Para hoy, Para mañana, Más adelante, Sin fecha, y
-  aparte Frenados, Listos para entregar y Entregados sin cobrar. Un pedido cae en un solo grupo y el título vale para
-  todos los de adentro (antes "Para hoy" mezclaba lo de mañana y Manuel lo marcó). En pantalla `pendiente` se llama
-  "Sin empezar" y `terminado` "Listo": los ids de la base no cambiaron.
-- **La foto de la tarjeta es la del proceso que sigue** (`fotoDe`), de `public/procesos/<id>.webp`: son las fotos de
-  la web (`assets/images/` de la raíz) pasadas a 320 px. Un trabajo nuevo en `TRABAJOS` necesita su foto ahí.
+- **Inicio agrupa en ocho** (`gruposDe`): A confirmar, Atrasados, Para hoy, Para mañana, Más adelante (al final, lo que no
+  tiene fecha), Frenados, Para entregar y Sin cobrar. Los nombres salen de ahí para todas las pantallas. Un pedido cae en un
+  solo grupo y el título vale para todos los de adentro (antes "Para hoy" mezclaba lo de mañana y Manuel lo marcó). En
+  pantalla `pendiente` se llama "Sin empezar" y `terminado` "Listo": los ids de la base no cambiaron.
+- **La acción de un pedido es una sola** (`pasoDe` y `darPaso` en `pedidos.ts`): la tarjeta y el pie de la hoja leen de ahí, así
+  nunca ofrecen cosas distintas.
+- **La marca se escribe "Metalwailers"**, en una palabra, en todo lo que ve la persona (Manuel, 12/2026).
+- **El diseño es el de www.metalwailers.com**: colores, chaflán y curvas están en `globals.css` con los mismos valores. Óxido
+  sólo para la acción principal de cada pantalla, lo atrasado y lo nuevo. La paleta de Tailwind está apagada a propósito.
+- **La miniatura de la tarjeta es la del proceso que sigue** (`fotoDe`), de `public/trabajos/<id>.webp`; la hoja usa
+  `<id>-franja.webp`. Las dos salen de los renders de la web con `node scripts/miniaturas.mjs <carpeta>`. Un trabajo nuevo en
+  `TRABAJOS` necesita las suyas (hay un test que lo mira).
 - **WhatsApp sólo escucha**: `whatsapp.ts` no tiene función de envío y no se le agrega (`solo-escucha.test.ts` falla si
   algún archivo nombra una ruta de envío, de leído o de presencia). La clave `MW_WA_KEY` sólo tiene alcance sobre
   `metalwailers-santi`. Se vincula por QR o, desde el mismo celular, con el código de 8 letras.
@@ -86,6 +92,7 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 `npx vitest run` · `npx tsc --noEmit` · `npx eslint src` · `envkit run -- npx next build`
 
 En local: `npm run local`, en http://localhost:3210 y con la clave `local`. Arranca con pedidos, base y WhatsApp de mentira, sin ningún secreto.
+`npm run local -- --compilado` hace lo mismo con la versión de producción, que es la que sirve para mirar animaciones y velocidad.
 Contra la base de verdad: `envkit run --only NEXT_PUBLIC_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY -- node scripts/dev-local.mjs`, con la misma clave.
 
 ## Cambiar la key de Claude

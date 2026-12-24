@@ -26,7 +26,8 @@ import {
   type Pedido,
 } from '@/lib/pedidos';
 import { usePanel } from './panel';
-import { BotonWhatsApp, Foto, Tramos } from './vistas';
+import { Miniatura, Tira } from './tarjeta';
+import { BotonWhatsApp } from './vistas';
 
 export function Hoja({ titulo, bajada, cerrar, children, pie, corta }: { titulo: ReactNode; bajada?: ReactNode; cerrar: () => void; children: ReactNode; pie?: ReactNode; corta?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -40,7 +41,7 @@ export function Hoja({ titulo, bajada, cerrar, children, pie, corta }: { titulo:
   }, []);
   return (
     <div className="hoja" data-corta={corta} role="dialog" aria-modal="true" ref={ref} tabIndex={-1}>
-      <div className="mx-auto mt-2 h-1 w-9 flex-none rounded-full bg-black/15 lg:hidden" />
+      <div className="mx-auto mt-2 h-1 w-9 flex-none rounded-full bg-tinta/20 lg:hidden" />
       <div className="flex flex-none items-start justify-between gap-3 px-5 pb-3 pt-3 lg:pt-5">
         <div className="min-w-0">
           <h2 className="titulo truncate text-[24px] font-semibold leading-tight">{titulo}</h2>
@@ -78,7 +79,7 @@ function CampoPlata({ valor, alCambiar, placeholder, etiqueta, id }: { valor: st
   const n = aNumero(valor);
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-tinta-3">$</span>
+      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-pizarra">$</span>
       <input id={id} className="campo cifra !pl-8" inputMode="numeric" placeholder={placeholder ?? '0'} aria-label={etiqueta} value={n == null ? '' : n.toLocaleString('es-AR')} onChange={(e) => alCambiar(soloDigitos(e.target.value).slice(0, 11))} />
     </div>
   );
@@ -94,15 +95,15 @@ function Entrega({ valor, alCambiar }: { valor: string | null; alCambiar: (v: st
   const otra = valor != null && !rapidas.some((r) => r.f === valor);
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="button" className="chip" aria-pressed={valor == null} onClick={() => alCambiar(null)}>
+      <button type="button" className="opcion" aria-pressed={valor == null} onClick={() => alCambiar(null)}>
         Sin fecha
       </button>
       {rapidas.map((r) => (
-        <button type="button" key={r.t} className="chip" aria-pressed={valor === r.f} onClick={() => alCambiar(r.f)}>
+        <button type="button" key={r.t} className="opcion" aria-pressed={valor === r.f} onClick={() => alCambiar(r.f)}>
           {r.t}
         </button>
       ))}
-      <label className="chip relative cursor-pointer" aria-pressed={otra}>
+      <label className="opcion" data-puesta={otra}>
         {otra ? fechaCorta(valor!) : 'Otro día'}
         <input type="date" className="absolute inset-0 cursor-pointer opacity-0" aria-label="Elegir otro día" value={valor ?? ''} min={sumarDias(hoy, -60)} onChange={(e) => alCambiar(e.target.value || null)} />
       </label>
@@ -117,13 +118,8 @@ function Trabajos({ tipos, alCambiar }: { tipos: string[]; alCambiar: (t: string
         const puesto = tipos.includes(t.id);
         return (
           <button type="button" key={t.id} className="trabajo" aria-pressed={puesto} onClick={() => alCambiar(ordenarTipos(puesto ? tipos.filter((x) => x !== t.id) : [...tipos, t.id]))}>
-            <span className="trabajo-tilde">
-              <Check size={14} strokeWidth={3.2} />
-            </span>
-            <span className="foto" data-t="grande">
-              {/* eslint-disable-next-line @next/next/no-img-element -- miniatura fija de 10 KB */}
-              <img src={`/procesos/${t.id}.webp`} alt="" width={160} height={160} loading="lazy" decoding="async" />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- miniatura fija de 3 KB */}
+            <img src={`/trabajos/${t.id}.webp`} alt="" width={192} height={192} decoding="async" />
             {t.nombre}
           </button>
         );
@@ -135,11 +131,11 @@ function Trabajos({ tipos, alCambiar }: { tipos: string[]; alCambiar: (t: string
 function Motivos({ titulo, elegido, alElegir }: { titulo?: string; elegido?: string | null; alElegir: (m: string) => void }) {
   const [otro, setOtro] = useState('');
   return (
-    <div className="rounded-[18px] bg-oxido-fondo p-3.5">
-      {titulo && <p className="mb-2.5 text-[14px] font-semibold text-oxido">{titulo}</p>}
+    <div className="rounded-[4px] bg-ambar-fondo p-3.5">
+      {titulo && <p className="mb-2.5 text-[14px] font-semibold text-ambar">{titulo}</p>}
       <div className="flex flex-wrap gap-2">
         {MOTIVOS.map((m) => (
-          <button key={m} className="chip" aria-pressed={elegido === m} onClick={() => alElegir(m)}>
+          <button key={m} className="opcion" aria-pressed={elegido === m} onClick={() => alElegir(m)}>
             {m}
           </button>
         ))}
@@ -164,7 +160,7 @@ function Motivos({ titulo, elegido, alElegir }: { titulo?: string; elegido?: str
 export function Frenar({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void }) {
   const { aplicar, ahora } = usePanel();
   return (
-    <Hoja titulo="Por qué se frena" bajada={<p className="mt-1 truncate text-[14px] text-tinta-2">{pedido.cliente}</p>} cerrar={cerrar} corta>
+    <Hoja titulo="Por qué se frena" bajada={<p className="mt-1 truncate text-[14px] text-pizarra">{pedido.cliente}</p>} cerrar={cerrar} corta>
       <Motivos
         alElegir={(m) => {
           aplicar(cambiarEstado(pedido, 'frenado', ahora(), m), `${pedido.cliente}: frenado, ${m.toLowerCase()}`);
@@ -187,14 +183,14 @@ function Comprobantes({ pedido }: { pedido: Pedido }) {
           <p className="text-[13px] font-semibold text-ambar">Comprobante por confirmar</p>
           <p className="mt-0.5">
             <span className="cifra font-semibold">{plata(x.monto)}</span>
-            <span className="text-[13px] text-tinta-3">
+            <span className="text-[13px] text-pizarra">
               {' '}
               · {fechaCorta(x.fecha)}
               {x.banco ? ` · ${x.banco}` : ''}
             </span>
           </p>
           <div className="mt-2 flex gap-2">
-            <button className="boton boton-tinta flex-1" onClick={() => resolverPago(pedido, x.id, true)}>
+            <button className="boton flex-1" onClick={() => resolverPago(pedido, x.id, true)}>
               Confirmar pago
             </button>
             <button className="boton flex-1" onClick={() => resolverPago(pedido, x.id, false)}>
@@ -251,7 +247,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
   function cobrar() {
     const n = aNumero(monto) ?? debe;
     if (!n) return;
-    aplicar(anotarPago(pedido, { id: id(), monto: n, fecha: hoy, medio }, ahora()), `Pago de ${plata(n)} anotado`);
+    aplicar(anotarPago(pedido, { id: id(), monto: n, fecha: hoy, medio }, ahora()), `Cobraste ${plata(n)}`);
     setMonto('');
   }
 
@@ -268,17 +264,17 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
     <Hoja
       titulo={
         <span className="flex items-center gap-3">
-          <Foto pedido={pedido} chica />
+          <Miniatura pedido={pedido} />
           <span className="min-w-0 truncate">{pedido.cliente}</span>
         </span>
       }
       cerrar={cerrar}
       bajada={
         <div className="mt-2.5 flex flex-wrap items-center gap-2 empty:hidden">
-          {pedido.telefono && <span className="mr-1 basis-full text-[14px] text-tinta-2 lg:basis-auto">{pedido.telefono}</span>}
+          {pedido.telefono && <span className="mr-1 basis-full text-[14px] text-pizarra lg:basis-auto">{pedido.telefono}</span>}
           {wa && <BotonWhatsApp href={wa} />}
           {pedido.telefono && (
-            <a className="boton boton-chico" href={linkLlamar(pedido.telefono)}>
+            <a className="boton" href={linkLlamar(pedido.telefono)}>
               <Phone size={15} />
               Llamar
             </a>
@@ -290,13 +286,13 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
         <div className="bloque mt-1 p-4">
           <p className="text-[14px] font-semibold text-ambar">{LLEGO[pedido.origen]}, falta confirmarlo</p>
           <div className="mt-3 flex gap-2">
-            <button className="boton boton-tinta flex-1" onClick={() => aplicar(cambiarEstado(pedido, 'pendiente', ahora()), `${pedido.cliente}: confirmado`)}>
+            <button className="boton boton-oxido flex-1" onClick={() => aplicar(cambiarEstado(pedido, 'pendiente', ahora()), 'Pasó a Sin empezar')}>
               Es un pedido
             </button>
             <button
               className="boton flex-1"
               onClick={() => {
-                aplicar({ ...pedido, archivado: true }, 'Descartado');
+                aplicar({ ...pedido, archivado: true }, 'No era un pedido');
                 cerrar();
               }}
             >
@@ -309,7 +305,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
         <>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Estado">
             {ELEGIBLES.map((e) => (
-              <button key={e} role="radio" className="chip !px-3" aria-checked={marcado === e} onClick={() => elegirEstado(e)}>
+              <button key={e} role="radio" className="opcion" aria-checked={marcado === e} onClick={() => elegirEstado(e)}>
                 {NOMBRE_ESTADO[e]}
               </button>
             ))}
@@ -339,7 +335,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
 
       <Rotulo
         derecha={
-          <button className="boton boton-chico boton-fantasma -mr-2" onClick={() => setEditando((v) => !v)}>
+          <button className="boton boton-texto -mr-2" onClick={() => setEditando((v) => !v)}>
             {editando ? 'Listo' : 'Editar'}
           </button>
         }
@@ -350,7 +346,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
         <div className="bloque entra p-3.5">
           <Trabajos tipos={pedido.tipos} alCambiar={(tipos) => aplicar({ ...pedido, tipos, etapas: etapasDe(tipos, id, pedido.etapas) }, 'Etapas cambiadas')} />
           {pedido.etapas.filter((e) => !TRABAJOS.some((t) => t.nombre === e.nombre)).map((e) => (
-            <div key={e.id} className="mt-2 flex items-center justify-between rounded-[12px] bg-hueso py-1 pl-3.5 pr-1">
+            <div key={e.id} className="mt-2 flex items-center justify-between rounded-[4px] bg-hueso py-1 pl-3.5 pr-1">
               <span className="font-medium">{e.nombre}</span>
               <button className="icono-boton" aria-label={`Quitar ${e.nombre}`} onClick={() => aplicar({ ...pedido, etapas: pedido.etapas.filter((x) => x.id !== e.id) }, `Etapa ${e.nombre} quitada`)}>
                 <Trash2 size={17} />
@@ -378,8 +374,8 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
       ) : (
         <div className="bloque p-1.5">
           {pedido.etapas.length > 1 && (
-            <div className="px-3.5 pb-2 pt-3">
-              <Tramos pedido={pedido} />
+            <div className="px-3 pt-2">
+              <Tira pedido={pedido} />
             </div>
           )}
           {pedido.etapas.map((e) => (
@@ -388,7 +384,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
                 <Check size={16} strokeWidth={3} color="#fff" />
               </span>
               <span className="etapa-nombre flex-1">{e.nombre}</span>
-              {e.hechaEl && <span className="text-[12.5px] text-tinta-3">{fechaCorta(e.hechaEl)}</span>}
+              {e.hechaEl && <span className="text-[13px] text-pizarra">{fechaCorta(e.hechaEl)}</span>}
             </button>
           ))}
         </div>
@@ -401,7 +397,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
       <div className="bloque p-4">
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1.5 block text-[13px] text-tinta-3" htmlFor="precio">
+            <label className="mb-1.5 block text-[13px] text-pizarra" htmlFor="precio">
               Precio
             </label>
             <form
@@ -415,7 +411,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
             </form>
           </div>
           <div>
-            <p className="mb-1.5 text-[13px] text-tinta-3">Falta cobrar</p>
+            <p className="mb-1.5 text-[13px] text-pizarra">Falta cobrar</p>
             <p className={`cifra flex h-12 items-center text-[26px] font-semibold ${debe ? '' : 'text-verde'}`}>{debe == null ? '—' : debe === 0 ? 'Pagado' : plata(debe)}</p>
           </div>
         </div>
@@ -427,10 +423,10 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
             {pedido.pagos.map((x) => (
               <li key={x.id} className="flex items-center gap-3 py-1.5">
                 <span className="cifra font-semibold">{plata(x.monto)}</span>
-                <span className="flex-1 text-[13px] text-tinta-3">
+                <span className="flex-1 text-[13px] text-pizarra">
                   {x.medio} · {fechaCorta(x.fecha)}
                 </span>
-                <button className="icono-boton -mr-2 text-tinta-3" aria-label={`Quitar el pago de ${plata(x.monto)}`} onClick={() => aplicar(quitarPago(pedido, x.id, ahora()), 'Pago quitado')}>
+                <button className="icono-boton -mr-2 text-pizarra" aria-label={`Quitar el pago de ${plata(x.monto)}`} onClick={() => aplicar(quitarPago(pedido, x.id, ahora()), 'Pago quitado')}>
                   <Trash2 size={16} />
                 </button>
               </li>
@@ -450,13 +446,13 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
               <div className="min-w-0 flex-1">
                 <CampoPlata etiqueta="Monto que pagó" valor={monto} alCambiar={setMonto} placeholder={debe ? debe.toLocaleString('es-AR') : 'Monto'} />
               </div>
-              <button className="boton boton-tinta" disabled={!(aNumero(monto) ?? debe)}>
+              <button className="boton" disabled={!(aNumero(monto) ?? debe)}>
                 Anotar pago
               </button>
             </div>
             <div className="mt-2 flex gap-2" role="radiogroup" aria-label="Cómo pagó">
               {MEDIOS.map((m) => (
-                <button type="button" key={m} role="radio" className="chip !min-h-9 !px-3 !text-[13px]" aria-checked={medio === m} onClick={() => setMedio(m)}>
+                <button type="button" key={m} role="radio" className="opcion" aria-checked={medio === m} onClick={() => setMedio(m)}>
                   {m}
                 </button>
               ))}
@@ -468,14 +464,14 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
       {pedido.historial.length > 0 && (
         <>
           <Rotulo>Lo último</Rotulo>
-          <ul className="grid gap-1.5 text-[13.5px] text-tinta-2">
+          <ul className="grid gap-1.5 text-[14px] text-pizarra">
             {pedido.historial
               .slice(-5)
               .reverse()
               .map((m, i) => (
                 <li key={i} className="flex justify-between gap-3">
                   <span className="min-w-0 truncate">{m.que}</span>
-                  <span className="flex-none text-tinta-3">{fechaCorta(m.at)}</span>
+                  <span className="flex-none text-pizarra">{fechaCorta(m.at)}</span>
                 </li>
               ))}
           </ul>
@@ -484,14 +480,14 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
 
       {pedido.estado !== 'por_confirmar' && (
         <button
-          className="boton boton-fantasma mx-auto mt-7 flex text-tinta-3"
+          className="boton boton-texto mx-auto mt-7 flex text-pizarra"
           onClick={() => {
-            aplicar({ ...pedido, archivado: true }, 'Pedido borrado');
+            aplicar({ ...pedido, archivado: true }, 'Pedido archivado');
             cerrar();
           }}
         >
           <Trash2 size={16} />
-          Borrar pedido
+          Archivar pedido
         </button>
       )}
     </Hoja>
@@ -548,7 +544,7 @@ export function Nuevo({ cerrar }: { cerrar: () => void }) {
       titulo="Nuevo pedido"
       cerrar={cerrar}
       pie={
-        <button className="boton boton-tinta h-[52px] w-full text-[16px]" onClick={guardar}>
+        <button className="boton boton-oxido w-full" onClick={guardar}>
           Crear pedido
         </button>
       }
@@ -583,7 +579,7 @@ export function Nuevo({ cerrar }: { cerrar: () => void }) {
               <button
                 type="button"
                 key={p.id}
-                className="chip"
+                className="opcion"
                 onClick={() => {
                   setCliente(p.cliente);
                   setTelefono(p.telefono);
