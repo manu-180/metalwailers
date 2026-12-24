@@ -30,6 +30,14 @@ describe('la base local contesta como PostgREST', () => {
     expect(clientes((await db.from('mw_pedidos').select('cliente').or('estado.neq.entregado,updated_at.gte.2026-11-01').order('created_at')).data)).toEqual(['Medio', 'Nuevo']);
   });
 
+  it('busca lo que está vacío y por rango de id', async () => {
+    expect(clientes((await db.from('mw_pedidos').select('cliente').is('chat', null)).data)).toEqual(['Nuevo']);
+    await db.from('mw_pedidos').insert({ id: '7F3A91C2-7c1e-4b7a-9d53-0c2b8f6e4a11', cliente: 'De la web' });
+    const conCodigo = (c: string) => db.from('mw_pedidos').select('cliente').gte('id', `${c}-0000-0000-0000-000000000000`).lte('id', `${c}-ffff-ffff-ffff-ffffffffffff`);
+    expect(clientes((await conCodigo('7f3a91c2')).data)).toEqual(['De la web']);
+    expect((await conCodigo('7f3a91c3')).data).toEqual([]);
+  });
+
   it('devuelve sólo las columnas pedidas y avisa si una no existe', async () => {
     expect((await db.from('mw_pedidos').select('cliente,chat').eq('cliente', 'Nuevo')).data).toEqual([{ cliente: 'Nuevo', chat: null }]);
     expect((await db.from('mw_pedidos').select('inventada')).error?.message).toContain('inventada');

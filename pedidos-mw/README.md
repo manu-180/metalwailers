@@ -49,11 +49,15 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
   (puro) valida, pasa los servicios de la web a trabajos y arma la descripción. `consulta-base.ts` reclama el envío en
   `mw_wa_vistos` (`web:<uuid>`; el pedido lleva ese mismo id, así un reintento nunca lo duplica) y aplica el límite: 6 por
   hora por conexión y 60 entre todos; las marcas llevan un hash, la IP no se guarda.
-- **El teléfono del formulario no está verificado** (cualquiera puede escribir el de otro), así que una consulta siempre crea
-  un pedido nuevo y nunca toca uno existente ni `mw_wa_chats`. Si ese número ya tiene un pedido abierto, el nuevo va sin
-  `chat` y avisa "Mismo teléfono que el pedido abierto de …"; si está excluido o descartado, también va sin `chat` y se
-  sigue sin escuchar. Sólo un número limpio deja el `chat`, y ahí el WhatsApp que llega después se suma como siempre. El
-  resumen de la IA no reemplaza lo que la persona escribió: va abajo, en un renglón "Por WhatsApp: …".
+- **El teléfono del formulario no está verificado** (cualquiera puede escribir el de otro): la consulta siempre crea un
+  pedido nuevo, sin `chat`, y no toca nada de lo que ya estaba. Si hay otro abierto con ese número sólo lo avisa en la
+  descripción ("Mismo teléfono que el pedido abierto de …").
+- **El código lo vincula con su WhatsApp**: el mensaje que la web deja armado termina con `Pedido web 7F3A91C2`, los primeros
+  8 del `id` del formulario, que es también el `id` del pedido. Cuando llega (`conCodigoWeb` en `procesar.ts`), el pedido se
+  queda con el `chat` y el teléfono de quien escribe, y ese texto no se cuenta otra vez; una foto o un plano sí. No vincula si
+  el chat está excluido o descartado, si ya tiene otro pedido abierto (queda anotado en el de la web) o si lo mandó el taller.
+  Un código que no existe o de un pedido ya vinculado se pasa por alto y el mensaje sigue el camino de siempre. El resumen de
+  la IA no reemplaza lo que la persona escribió en la web: va abajo, en un renglón "Por WhatsApp: …".
 - **El origen "web" no existe en la base** (el check admite `manual` y `whatsapp`): se guarda `manual` y se reconoce por la
   primera línea del historial (`LLEGO.web`), que por eso nunca se recorta. `origenDe` y `origenEnBase` hacen la traducción.
 - **El mail al taller** (`aviso-mail.ts`) sale después de responder, por la función que ya usaba la web, y sólo desde el

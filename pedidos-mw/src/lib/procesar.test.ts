@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claveDeTexto, esSaludoVacio, leerMensaje, leerRespuestaIA, prefiltro, type CambiosWa, type Clasificacion, type MensajeWa, type NuevoWa, type PedidoWa } from './entrada';
+import { claveDeTexto, codigoWeb, esSaludoVacio, leerMensaje, leerRespuestaIA, prefiltro, type CambiosWa, type Clasificacion, type MensajeWa, type NuevoWa, type PedidoWa } from './entrada';
 import { procesar, type Almacen, type Deps, type Pregunta } from './procesar';
 import { LLEGO, TOPE_DESCRIPCION, resolverPagoPendiente, type Pedido } from './pedidos';
 
@@ -22,7 +22,7 @@ function upsert(id: string, texto: string, extra: { jid?: string; fromMe?: boole
 const NADA = { trabajo: false, nota: '', resumen: '', cliente: null, tipos: [], presupuesto: null, entrega: null, comprobante: null } satisfies Clasificacion;
 
 function entorno(respuestas: (q: Pregunta) => Partial<Clasificacion>) {
-  const pedidos: (PedidoWa & { telefono: string })[] = [];
+  const pedidos: PedidoWa[] = [];
   const mensajes: MensajeWa[] = [];
   const vistos = new Set<string>();
   const bloqueados = new Set<string>();
@@ -46,6 +46,8 @@ function entorno(respuestas: (q: Pregunta) => Partial<Clasificacion>) {
       Object.assign(p, c);
       if (m) mensajes.push(m);
     },
+    pedidoWeb: async () => null,
+    vincular: async () => false,
     guardarConexion: async () => {},
   };
   let n = 0;
@@ -301,9 +303,29 @@ describe('el WhatsApp de alguien que ya escribió en el formulario de la web', (
     expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: Son 20 ménsulas pintadas`);
   });
 
+  it('si con ese mismo texto manda una foto, lo que muestra la foto sí se agrega', async () => {
+    const e = conConsulta({ ...RESUMEN, resumen: '12 ménsulas con refuerzo soldado' });
+    await procesar(upsert('W4', '', { message: { imageMessage: { caption: 'Quiero 12 mensulas de 200 x 150 mm, con 4 agujeros de 10', mimetype: 'image/jpeg' } } }), e.deps);
+    expect(e.pedidos[0].descripcion).toBe(`${ESCRITO}\nPor WhatsApp: 12 ménsulas con refuerzo soldado`);
+  });
+
   it('nunca pasa el tope del campo del panel', async () => {
     const e = conConsulta({ ...RESUMEN, resumen: 'r'.repeat(600) }, { descripcion: 'x'.repeat(1900) });
     await procesar(upsert('W5', 'te cuento mejor'), e.deps);
     expect(e.pedidos[0].descripcion).toHaveLength(TOPE_DESCRIPCION);
+  });
+});
+
+describe('el código que la web pone al final del mensaje', () => {
+  it('lo reconoce escrito de cualquier forma', () => {
+    for (const t of ['Pedido web 7F3A91C2', 'Hola!\n12 ménsulas\npedido web: 7f3a91c2', 'Pedido web #7F3A91C2.', 'PEDIDO WEB 7F3A91C2 gracias']) expect(codigoWeb(t), t).toBe('7f3a91c2');
+  });
+
+  it('si nombra otro en el detalle, vale el último', () => {
+    expect(codigoWeb('Igual que el pedido web 11111111 pero en 3 mm\nPedido web 7F3A91C2')).toBe('7f3a91c2');
+  });
+
+  it('no se confunde con otra cosa', () => {
+    for (const t of ['', 'quiero hacer un pedido web', 'Pedido web 7F3A91C', 'Pedido web 7F3A91C2A', 'Pedido web 7G3A91C2', 'Pedido 7F3A91C2']) expect(codigoWeb(t), t).toBeNull();
   });
 });

@@ -2,13 +2,13 @@ import 'server-only';
 import { createHmac } from 'node:crypto';
 import { base } from './base';
 import { pedidoDeConsulta, type Consulta } from './consulta';
+import { claveDeTexto } from './entrada';
 import { almacen } from './entrada-base';
 import { origenEnBase } from './pedidos';
 
 const POR_CONEXION = 6;
 const ENTRE_TODOS = 60;
 const HORA = 3_600_000;
-const nuevoId = () => crypto.randomUUID();
 
 const falla = (donde: string, error: { message: string } | null) => {
   if (error) throw new Error(`${donde}: ${error.message}`);
@@ -28,23 +28,18 @@ async function pasoElLimite(deEsta: string): Promise<boolean> {
   return marcas.length > ENTRE_TODOS || marcas.filter((m) => m.id.startsWith(deEsta)).length > POR_CONEXION;
 }
 
-async function crear(c: Consulta): Promise<void> {
-  const at = new Date().toISOString();
-  const [callado, abierto] = await Promise.all([almacen.chatBloqueado(c.chat), almacen.pedidoAbierto(c.chat)]);
-  const pedido = pedidoDeConsulta(c, { chat: callado || abierto ? null : c.chat, otro: abierto?.cliente }, at, nuevoId);
-  // Lleva el id del envío: si la base lo guardó pero se cortó la respuesta, el reintento choca en vez de duplicarlo.
-  const { error } = await base().from('mw_pedidos').insert({ id: c.id, ...pedido, estado: 'por_confirmar', origen: origenEnBase('web') });
-  if (error?.code !== '23505') falla('crear el pedido', error);
-  // Ya está guardado: si esto falla, la persona no tiene que ver un error.
-  if (pedido.chat) await cederChat(c, at).catch((e: unknown) => console.error('[consultas de la web]', e instanceof Error ? e.message : e));
+async function otroConEseTelefono(telefono: string): Promise<string | null> {
+  const { data, error } = await base().from('mw_pedidos').select('cliente,telefono,chat').eq('archivado', false).neq('estado', 'entregado').order('created_at', { ascending: false }).limit(400);
+  falla('buscar otro pedido de ese teléfono', error);
+  return (data ?? []).find((f) => f.chat === telefono || claveDeTexto(f.telefono) === telefono)?.cliente ?? null;
 }
 
-// Su WhatsApp u otro envío pueden haber creado un pedido en este mismo momento: el chat es del más viejo.
-async function cederChat(c: Consulta, at: string): Promise<void> {
-  const primero = await almacen.pedidoAbierto(c.chat);
-  if (!primero || primero.id === c.id) return;
-  const { chat, descripcion } = pedidoDeConsulta(c, { chat: null, otro: primero.cliente }, at, nuevoId);
-  falla('separar el pedido', (await base().from('mw_pedidos').update({ chat, descripcion }).eq('id', c.id)).error);
+async function crear(c: Consulta): Promise<void> {
+  const pedido = pedidoDeConsulta(c, await otroConEseTelefono(c.telefono), new Date().toISOString(), () => crypto.randomUUID());
+  // El id es el del formulario por dos cosas: de ahí sale el código que manda por WhatsApp (`codigoWeb`), y si la base lo
+  // guardó pero se cortó la respuesta, el reintento choca en vez de duplicarlo.
+  const { error } = await base().from('mw_pedidos').insert({ id: c.id, ...pedido, estado: 'por_confirmar', origen: origenEnBase('web') });
+  if (error?.code !== '23505') falla('crear el pedido', error);
 }
 
 // Igual que procesar(): el envío se reclama antes y se suelta si algo falla, así el reintento entra y no se duplica.

@@ -25,7 +25,7 @@ describe('lo que llega del formulario', () => {
       id: ID,
       nombre: 'Marcelo Ruiz',
       empresa: 'Agro Ruiz',
-      chat: '5491155550101',
+      telefono: '5491155550101',
       servicios: ['Corte láser', 'Plegado'],
       tipos: ['laser', 'plegado'],
       detalle: '12 ménsulas según plano',
@@ -79,9 +79,9 @@ describe('lo que llega del formulario', () => {
 
 describe('el teléfono', () => {
   it('queda con la misma clave que usa su WhatsApp, lo escriba como lo escriba', () => {
-    for (const t of ['1155550101', '11 5555-0101', '(011) 15-5555-0101', '+54 9 11 5555-0101', '+54 11 5555 0101', '5491155550101', '9 11 5555 0101', 1155550101]) expect(leer({ telefono: t }).chat, String(t)).toBe('5491155550101');
-    expect(leer({ telefono: '0223 15 555-0101' }).chat).toBe('5492235550101');
-    expect(leer({ telefono: '2965 55-0101' }).chat).toBe('5492965550101');
+    for (const t of ['1155550101', '11 5555-0101', '(011) 15-5555-0101', '+54 9 11 5555-0101', '+54 11 5555 0101', '5491155550101', '9 11 5555 0101', 1155550101]) expect(leer({ telefono: t }).telefono, String(t)).toBe('5491155550101');
+    expect(leer({ telefono: '0223 15 555-0101' }).telefono).toBe('5492235550101');
+    expect(leer({ telefono: '2965 55-0101' }).telefono).toBe('5492965550101');
   });
 
   it('si no es argentino o le falta el código de área, lo pide con un ejemplo', () => {
@@ -126,9 +126,9 @@ describe('la trampa para bots', () => {
 
 describe('el pedido que se crea', () => {
   it('entra por confirmar con todo lo que escribió', () => {
-    const p = pedidoDeConsulta(leer({ empresa: 'Agro Ruiz', servicios: ['plegado', 'corte-laser'], material: 'Chapa de 3 mm', cantidad: '12' }), { chat: '5491155550101' }, AHORA, nuevoId);
+    const p = pedidoDeConsulta(leer({ empresa: 'Agro Ruiz', servicios: ['plegado', 'corte-laser'], material: 'Chapa de 3 mm', cantidad: '12' }), null, AHORA, nuevoId);
+    expect(p).not.toHaveProperty('chat');
     expect(p).toMatchObject({
-      chat: '5491155550101',
       cliente: 'Marcelo Ruiz (Agro Ruiz)',
       telefono: '+5491155550101',
       descripcion: '12 ménsulas según plano.\nMaterial: Chapa de 3 mm.\nCantidad: 12.',
@@ -139,14 +139,13 @@ describe('el pedido que se crea', () => {
   });
 
   it('si pide asesoramiento, lo dice la descripción', () => {
-    const p = pedidoDeConsulta(leer({ servicios: ['asesoramiento'], detalle: '¿Qué chapa me conviene?' }), { chat: '5491155550101' }, AHORA, nuevoId);
+    const p = pedidoDeConsulta(leer({ servicios: ['asesoramiento'], detalle: '¿Qué chapa me conviene?' }), null, AHORA, nuevoId);
     expect(p.descripcion).toBe('¿Qué chapa me conviene?\nPide asesoramiento.');
     expect(p.tipos).toEqual([]);
   });
 
   it('si el teléfono coincide con el de otro pedido abierto, lo avisa en el último renglón', () => {
-    expect(pedidoDeConsulta(leer({ cantidad: 12 }), { chat: null, otro: 'Agro Don Mario' }, AHORA, nuevoId)).toMatchObject({
-      chat: null,
+    expect(pedidoDeConsulta(leer({ cantidad: 12 }), 'Agro Don Mario', AHORA, nuevoId)).toMatchObject({
       telefono: '+5491155550101',
       descripcion: '12 ménsulas según plano.\nCantidad: 12.\nMismo teléfono que el pedido abierto de Agro Don Mario.',
       historial: [{ at: AHORA, que: LLEGO.web }],
@@ -154,7 +153,7 @@ describe('el pedido que se crea', () => {
   });
 
   it('entra siempre en los topes de la base y de la pantalla', () => {
-    const p = pedidoDeConsulta(leer({ nombre: 'n'.repeat(80), empresa: 'e'.repeat(80), detalle: 'd'.repeat(1500), material: 'm'.repeat(120), cantidad: 'c'.repeat(60), servicios: ['asesoramiento'] }), { chat: null, otro: 'o'.repeat(120) }, AHORA, nuevoId);
+    const p = pedidoDeConsulta(leer({ nombre: 'n'.repeat(80), empresa: 'e'.repeat(80), detalle: 'd'.repeat(1500), material: 'm'.repeat(120), cantidad: 'c'.repeat(60), servicios: ['asesoramiento'] }), 'o'.repeat(120), AHORA, nuevoId);
     expect(p.cliente).toHaveLength(120);
     expect(p.cliente.endsWith('e)')).toBe(true);
     expect(p.descripcion.length).toBeLessThanOrEqual(TOPE_DESCRIPCION);

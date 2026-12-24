@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LLEGO, TRABAJOS, enTope, etapasDe, ordenarTipos, recortar, sumarAlHistorial, type Etapa, type Movimiento, type PagoPendiente } from './pedidos';
+import { LLEGO, TRABAJOS, enTope, etapasDe, ordenarTipos, recortar, sumarAlHistorial, vinoDeLaWeb, type Etapa, type Movimiento, type PagoPendiente } from './pedidos';
 
 // Todo lo de acá es puro (sin red ni base) para poder probarlo con mensajes reales.
 
@@ -114,6 +114,12 @@ export function claveDeTexto(texto: string): string | null {
   return `549${local}`;
 }
 
+// La web termina el mensaje que deja armado con "Pedido web 7F3A91C2", el principio del id del pedido. Si la persona
+// nombró otro en el detalle, el suyo es el último.
+export function codigoWeb(texto: string): string | null {
+  return [...texto.matchAll(/\bpedido web\s*[:#]?\s*([0-9a-f]{8})\b/gi)].at(-1)?.[1].toLowerCase() ?? null;
+}
+
 export type Contexto = { bloqueado: boolean; abierto: boolean };
 export type Accion = 'ignorar' | 'clasificar' | 'directo' | 'registrar';
 
@@ -182,6 +188,7 @@ export type PedidoWa = {
   chat: string;
   estado: string;
   cliente: string;
+  telefono: string;
   descripcion: string;
   tipos: string[];
   etapas: Etapa[];
@@ -191,7 +198,7 @@ export type PedidoWa = {
   pagosPorConfirmar: PagoPendiente[];
 };
 
-export type NuevoWa = Omit<PedidoWa, 'id' | 'estado'> & { telefono: string };
+export type NuevoWa = Omit<PedidoWa, 'id' | 'estado'>;
 export type MensajeWa = { id: string; chat: string; deSanti: boolean; tipo: string; texto: string; at: string };
 
 function telefonoLegible(tel: string): string {
@@ -233,10 +240,10 @@ const plano = (t: string) => sinTildes(t).replace(/[^\p{L}\d]+/gu, ' ').trim();
 // Lo que la persona escribió en el formulario de la web no lo reemplaza el resumen de la IA: va abajo, en un renglón
 // que se va actualizando. El mensaje que la web deja armado repite el formulario, así que no agrega nada.
 function conResumen(p: PedidoWa, m: Entrante, resumen: string): string {
-  if (p.historial[0]?.que !== LLEGO.web) return resumen;
+  if (!vinoDeLaWeb(p.historial)) return resumen;
   const escrito = p.descripcion.split('\n').filter((l) => !l.startsWith(POR_WHATSAPP));
   const dice = plano(m.texto);
-  if (escrito.map(plano).some((l) => l.length > 12 && dice.includes(l))) return p.descripcion;
+  if (m.tipo === 'texto' && escrito.map(plano).some((l) => l.length > 12 && dice.includes(l))) return p.descripcion;
   return enTope([...escrito, `${POR_WHATSAPP}${resumen.replace(/\s+/g, ' ')}`].join('\n').trim());
 }
 
@@ -260,6 +267,14 @@ export function sumarAlPedido(p: PedidoWa, m: Entrante, c: Clasificacion, hoy: s
   const que = pago ? `Comprobante de $ ${Math.round(pago.monto).toLocaleString('es-AR')} por confirmar` : c.nota ? `${quien}: ${c.nota}` : `${quien} por WhatsApp`;
   cambios.historial = sumarAlHistorial(p.historial, m.at, que);
   return cambios;
+}
+
+// Mandar el código prueba que quien escribe es quien completó el formulario: su número vale más que el que puso ahí.
+export type Vinculo = Pick<PedidoWa, 'chat' | 'telefono' | 'historial'>;
+export function alVincular(p: PedidoWa, m: Entrante): Vinculo {
+  const elMismo = claveDeTexto(p.telefono) === m.chat;
+  const que = elMismo ? 'Escribió por WhatsApp' : `Escribió por WhatsApp desde otro número. En la web puso ${p.telefono}`;
+  return { chat: m.chat, telefono: elMismo ? p.telefono : telefonoLegible(m.telefono), historial: sumarAlHistorial(p.historial, m.at, que) };
 }
 
 export function sumarAudio(p: PedidoWa, m: Entrante): CambiosWa {

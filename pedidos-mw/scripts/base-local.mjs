@@ -109,6 +109,7 @@ export function crearBase(datos = {}) {
 
   function filtro(tabla, c, expresion) {
     const [tipo] = columna(tabla, c);
+    if (expresion === 'is.null') return (f) => f[c] === null;
     const op = expresion.slice(0, expresion.indexOf('.'));
     if (!COMPARAR[op]) throw falla('PGRST100', `la base local no conoce el filtro ${c}=${expresion}`);
     const valor = leer(tipo, expresion.slice(op.length + 1));

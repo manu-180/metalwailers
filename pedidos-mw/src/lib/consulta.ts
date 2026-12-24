@@ -53,7 +53,7 @@ const formulario = z.object(
   ILEGIBLE,
 );
 
-export type Consulta = Omit<z.output<typeof formulario>, 'telefono' | 'servicios'> & { chat: string; servicios: string[]; tipos: string[] };
+export type Consulta = Omit<z.output<typeof formulario>, 'servicios'> & { servicios: string[]; tipos: string[] };
 
 export function esTrampa(cuerpo: unknown): boolean {
   const web2 = (cuerpo as { web2?: unknown } | null)?.web2;
@@ -67,10 +67,10 @@ export function leerConsulta(cuerpo: unknown): { consulta: Consulta } | { errore
     for (const i of leido.error.issues) errores[String(i.path[0] ?? 'formulario')] ??= i.message;
     return { errores };
   }
-  const { telefono, servicios, ...resto } = leido.data;
+  const { servicios, ...resto } = leido.data;
   const pedidos = new Set((servicios ?? []).map((s) => s.trim().toLowerCase()));
   const elegidos = [...SERVICIOS].filter(([slug]) => pedidos.has(slug)).map(([, s]) => s);
-  return { consulta: { ...resto, chat: telefono, servicios: elegidos.map((s) => s.nombre), tipos: ordenarTipos(elegidos.flatMap((s) => s.tipo ?? [])) } };
+  return { consulta: { ...resto, servicios: elegidos.map((s) => s.nombre), tipos: ordenarTipos(elegidos.flatMap((s) => s.tipo ?? [])) } };
 }
 
 export const clienteDe = (c: Consulta) => (c.empresa ? `${c.nombre} (${recortar(c.empresa, 117 - c.nombre.length)})` : c.nombre);
@@ -88,15 +88,14 @@ export function descripcionDe(c: Consulta): string {
     .join('\n');
 }
 
-export type PedidoWeb = Omit<NuevoWa, 'chat' | 'presupuesto' | 'entrega' | 'pagosPorConfirmar'> & { chat: string | null };
+export type PedidoWeb = Omit<NuevoWa, 'chat' | 'presupuesto' | 'entrega' | 'pagosPorConfirmar'>;
 
-// El formulario no prueba de quién es el teléfono: si ya hay un pedido abierto con ese número (`otro` es su cliente),
-// ese no se toca. La consulta va aparte, sin el chat, y lo avisa.
-export function pedidoDeConsulta(c: Consulta, { chat, otro }: { chat: string | null; otro?: string }, at: string, nuevoId: () => string): PedidoWeb {
+// El formulario no prueba de quién es el teléfono: el pedido va sin chat y no se junta con ninguno. Si hay otro abierto
+// con ese número (`otro` es su cliente), sólo lo avisa.
+export function pedidoDeConsulta(c: Consulta, otro: string | null, at: string, nuevoId: () => string): PedidoWeb {
   return {
-    chat,
     cliente: clienteDe(c),
-    telefono: `+${c.chat}`,
+    telefono: `+${c.telefono}`,
     descripcion: descripcionDe(c) + (otro ? `\n${conPunto(`Mismo teléfono que el pedido abierto de ${otro}`)}` : ''),
     tipos: c.tipos,
     etapas: etapasDe(c.tipos, nuevoId),

@@ -22,7 +22,7 @@ export async function avisarPorMail(c: Consulta): Promise<void> {
       body: JSON.stringify({
         nombre: clienteDe(c),
         email: MAIL_DEL_TALLER,
-        telefono: `+${c.chat}`,
+        telefono: `+${c.telefono}`,
         servicio: c.servicios.join(', ') || 'Sin elegir',
         rubro: '-',
         comentarios: `${descripcionDe(c)}\n\n${pagina}No dejó mail, se le contesta por WhatsApp. Ya está en el panel: https://crm.metalwailers.com`,

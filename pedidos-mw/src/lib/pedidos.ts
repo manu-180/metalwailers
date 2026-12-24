@@ -119,8 +119,10 @@ export function saldo(p: Pick<Pedido, 'pagos' | 'presupuesto'>): number | null {
 
 export function origenDe(columna: string, historial: Movimiento[]): Origen {
   if (columna === 'whatsapp') return 'whatsapp';
-  return historial[0]?.que === LLEGO.web ? 'web' : 'manual';
+  return vinoDeLaWeb(historial) ? 'web' : 'manual';
 }
+
+export const vinoDeLaWeb = (historial: Movimiento[]) => historial[0]?.que === LLEGO.web;
 
 export function origenEnBase(origen: Origen): 'manual' | 'whatsapp' {
   return origen === 'web' ? 'manual' : origen;
