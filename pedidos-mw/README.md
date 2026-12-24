@@ -85,8 +85,8 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 
 `npx vitest run` · `npx tsc --noEmit` · `npx eslint src` · `envkit run -- npx next build`
 
-En local: `envkit run --only NEXT_PUBLIC_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY -- node scripts/dev-local.mjs`
-y se entra con la clave `local` (así no hace falta leer la real).
+En local: `npm run local`, en http://localhost:3210 y con la clave `local`. Arranca con pedidos, base y WhatsApp de mentira, sin ningún secreto.
+Contra la base de verdad: `envkit run --only NEXT_PUBLIC_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY -- node scripts/dev-local.mjs`, con la misma clave.
 
 ## Cambiar la key de Claude
 

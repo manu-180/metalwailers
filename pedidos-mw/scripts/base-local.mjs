@@ -1,5 +1,6 @@
 // Un PostgREST mínimo, en memoria, para ver y probar el panel sin la base real:
-//   node scripts/base-local.mjs        (o `npm run local`, que la prende junto con el panel)
+//   npm run local                  la prende junto con el panel
+//   node scripts/base-local.mjs    la prende sola, en el puerto 3211
 // Contesta sólo lo que este proyecto pide y rechaza el resto a los gritos. Los valores por defecto y los
 // checks copian los de supabase/migrations: si cambian allá y no acá, los tests dejan de proteger.
 import { randomUUID } from 'node:crypto';
@@ -255,6 +256,18 @@ async function leerCuerpo(req) {
   });
 }
 
+export async function escuchar(servidor, puerto) {
+  await new Promise((listo, mal) => servidor.once('error', mal).listen(puerto, '127.0.0.1', listo));
+  return {
+    url: `http://127.0.0.1:${servidor.address().port}`,
+    cerrar: () =>
+      new Promise((listo) => {
+        servidor.close(() => listo());
+        servidor.closeAllConnections();
+      }),
+  };
+}
+
 export async function levantarBase({ puerto = 0, datos = {} } = {}) {
   const base = crearBase(datos);
   const servidor = createServer(async (req, res) => {
@@ -276,14 +289,11 @@ export async function levantarBase({ puerto = 0, datos = {} } = {}) {
       contestar(e.status ?? 500, { code: e.code ?? 'XX000', message: e.message, details: null, hint: null });
     }
   });
-  await new Promise((listo, mal) => servidor.once('error', mal).listen(puerto, '127.0.0.1', listo));
-  return {
-    url: `http://127.0.0.1:${servidor.address().port}`,
-    tablas: base.tablas,
-    cerrar: () =>
-      new Promise((listo) => {
-        servidor.close(() => listo());
-        servidor.closeAllConnections();
-      }),
-  };
+  return { ...(await escuchar(servidor, puerto)), tablas: base.tablas };
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const { datosLocales } = await import('./pedidos-demo.mjs');
+  const { url } = await levantarBase({ puerto: Number(process.env.PORT ?? 3211), datos: datosLocales() });
+  console.log(`Base local en ${url}/rest/v1/mw_pedidos`);
 }
